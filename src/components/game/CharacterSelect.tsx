@@ -106,7 +106,7 @@ const CharacterCard = ({
           <div className="flex flex-wrap items-center justify-between gap-1">
             <p className="text-xs font-medium text-blue-600">{character.skill.name}</p>
             <Badge variant="outline" className="text-[10px]">
-              마나 {character.skill.manaCost}%
+              마나 {character.id !== "gladiator" ? character.skill.manaCost : character.skill.manaCost * 10}{character.id !== "gladiator" ? "%" : "%/s"}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
