@@ -470,7 +470,7 @@ export const useGameEngine = (
     }
 
     // Shield handling for gladiator
-    if (character.id === 'gladiator' && skillKey) {
+    if (character.id === 'gladiator' && skillKey && !updatedPlayer.isSilenced) {
       if (updatedPlayer.mana >= 3) {
         if (!updatedPlayer.isShielding) recordPlayerAction('defense');
         updatedPlayer.isShielding = true;
