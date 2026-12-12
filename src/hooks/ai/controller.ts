@@ -392,6 +392,16 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     // admitted. Existing rooted rescue remains the primary legal proposal.
     const ordinary = variants.filter((v, index) => index === 0 || !v.proposal.coilClear);
     let selected = ordinary.reduce((a, b) => a.score <= b.score ? a : b);
+    if (id === 'scientist' && player.isChargingSkill && !selected.proposal.skill && selected.proposal.castValue === 0) {
+      let safeHit: typeof selected | undefined;
+      for (const variant of ordinary) {
+        if (!variant.proposal.skill && variant.proposal.castValue > 0 && variant.motion.risk <= selected.motion.risk &&
+            (!safeHit || variant.score < safeHit.score)) safeHit = variant;
+      }
+      // A safe, paid hit must not lose to firing away solely for faster travel.
+      // Keep the original escape when re-aiming would increase exposure.
+      if (safeHit) selected = safeHit;
+    }
     if (id === 'scientist' && !player.isChargingSkill && combat.skill) {
       const starting = variants[0], waiting = variants.find(v => !v.proposal.skill);
       // Preserve an admitted charge when risk is equal. Faster travel alone
