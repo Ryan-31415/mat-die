@@ -13,6 +13,7 @@ import { scientistFlask } from './scientist';
 import { directShotOutcome } from './directShot';
 import { rootedCoilRescue, singleCoilSurvivalContext, type CoilClearOutcome } from './coilClear';
 import type { ArcherShotOutcome } from './archerShot';
+import { iceFreezeFollowup } from './iceFreeze';
 
 export interface CombatProposal {
   action: Readonly<Action>; attack: boolean; skill: boolean; castValue: number; coilClear?: CoilClearOutcome;
@@ -39,9 +40,12 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   const targetVulnerable = !opponent.isInvulnerable && !opponent.isEvading;
   const shieldFacingUs = shieldFacesX(opponent, player.x + PLAYER_SIZE / 2);
   const basicShot = basicProjectileLaunches(launch, character.attackDamage);
+  let iceBasicArrival: number | undefined, iceSkillArrival: number | undefined, iceSkillDamage = 0;
+  const captureIceBasic = id === 'ice-mage' && opponent.isFrozen ? (time: number) => { iceBasicArrival = time; } : undefined;
+  const captureIceSkill = id === 'ice-mage' && opponent.isFrozen ? (time: number) => { iceSkillArrival = time; } : undefined;
   const centered = (shot: ProjectileLaunch): ProjectileSpawn => ({ ...shot, x: launch.x + PLAYER_SIZE / 2, y: launch.y + PLAYER_SIZE / 2 });
   const canHit = (spawn: ProjectileSpawn & Partial<Pick<Projectile, 'width' | 'height'>>, range = character.attackRange,
-    breakVine = false, from = launch) => {
+    breakVine = false, from = launch, onBodyHit?: (time: number) => void) => {
     if (!allowLongRange && Math.abs(opponent.x - from.x) > range + PLAYER_SIZE / 2) return false;
     if (spawn.type === 'net' || spawn.type === 'electric-orb')
       return directShotOutcome(frame, from, opponent, spawn, targetAt).kind === 'enemy';
@@ -78,7 +82,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       const coil = findProjectileCoilContact(shot, frame.coilSnapshots.get(frame.times.findIndex(t => t >= time - 1e-9)) ?? frame.zones, previous);
       if (coil && (getProjectileCollisionTime(shot, previous, coil) ?? Infinity) < Math.min(body, sword)) return breakVine;
       if (sword < body) return false;
-      if (body < Infinity) return true;
+      if (body < Infinity) { onBodyHit?.(time); return true; }
       if (shot.x + shot.width < 0 || shot.x > ARENA.width || shot.y + shot.height < 0 || shot.y > ARENA.height) return false;
     }
     return false;
@@ -105,7 +109,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         : !!basicShot[0] && canHit(centered(basicShot[0]), range, true);
       else if (id === 'scientist') attack = scientistFlask(frame, launch, opponent, targetAt, allowLongRange) !== null;
       else if (id === 'hunter') attack = basicShot.some(shot => canHit(centered(shot), Infinity, true));
-      else attack = !!basicShot[0] && canHit(centered(basicShot[0]), range, true);
+      else attack = !!basicShot[0] && canHit(centered(basicShot[0]), range, true, launch, captureIceBasic);
     }
   }
   const findParryDirection = (candidate: Readonly<Action>): Direction | undefined => {
@@ -237,7 +241,10 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         break;
       }
       case 'reaper': skill = facingTarget && targetVulnerable && !shieldFacingUs && !frame.paths.some(p => p.projectile.ownerId === player.id && p.projectile.type === 'bat') && canHit(reaperBatLaunch(launch, character.attackDamage), 550); break;
-      case 'ice-mage': skill = facingTarget && targetVulnerable && !shieldFacingUs && Array.from({ length: 4 }, (_, i) => iceMageAvalancheLaunch(launch, character.attackDamage, i)).some(shot => canHit(shot, 600)); break;
+      case 'ice-mage': skill = facingTarget && targetVulnerable && !shieldFacingUs && Array.from({ length: 4 }, (_, i) => iceMageAvalancheLaunch(launch, character.attackDamage, i)).some(shot => {
+        iceSkillDamage = shot.damage;
+        return canHit(shot, 600, false, launch, captureIceSkill);
+      }); break;
       case 'hacker': skill = Math.abs(dy) < 130 && Math.abs(dx) < 430 * (0.5 + 0.5 * traits.skill) && !frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone') && facingTarget; break;
     }
   }
@@ -247,6 +254,11 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     skill = false; selectedCoilClear = undefined; coilCasts = [];
   }
   if (attack && traits.aggression < 1 && options && options.random() > traits.aggression) attack = false;
+  // Resolve after the original admission rolls: the basic attack must really be
+  // selected, and delaying a weak freeze break must preserve the RNG stream.
+  if (id === 'ice-mage' && skill && iceSkillArrival !== undefined && iceFreezeFollowup(frame, launch, opponent, targetAt,
+      { avalanche: iceSkillArrival, avalancheDamage: iceSkillDamage, basic: attack ? iceBasicArrival : undefined,
+        basicDamage: basicShot[0]?.damage ?? 0 }, options)) skill = false;
   const attackIntent = attack;
   const action: Readonly<Action> = { ...chosen, direction: skill && skillTurn !== undefined ? skillTurn
     : attack && parryTurn !== undefined ? parryTurn : chosen.direction };
