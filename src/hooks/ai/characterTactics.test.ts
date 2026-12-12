@@ -56,15 +56,19 @@ describe('AI decisions use character-specific opportunities', () => {
     expect(combat(world, () => ({ ...world.players[0], x: 720 })).skill).toBe(false);
   });
 
-  it('closes into shotgun range when the hunter is ready to exploit a mark', () => {
+  it('keeps hunter spacing stable across attack cooldown against a marked target', () => {
     const world = scene('hunter', 290);
     const [enemy, player] = world.players;
     const spacing = () => selectGoal(player, enemy, prepareAIFrame(world)).preferred;
     expect(spacing()).toBe(180);
     Object.assign(enemy, { isMarked: true, markOwnerId: 2, markDuration: 2000 });
-    expect(spacing()).toBe(140);
+    expect(spacing()).toBe(180);
     player.attackCooldownRemaining = 600;
     expect(spacing()).toBe(180);
+    player.hunterFocusedDuration = 5000;
+    expect(spacing()).toBe(240);
+    player.attackCooldownRemaining = 0;
+    expect(spacing()).toBe(240);
   });
 
   it('values reaper contact while flying even with a basic attack on cooldown', () => {

@@ -158,7 +158,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       case 'mage': ultimate = player.mageUltimateDuration <= 0 && eagerDistance < 420; break;
       case 'ninja': ultimate = !player.isInvisible && (eagerDistance < 350 || threatened); break;
       case 'scientist': ultimate = eagerDistance < 200 && !frame.zones.some(z => z.ownerId === player.id && z.type === 'tesla-coil'); break;
-      case 'hunter': ultimate = (player.hunterFocusedDuration ?? 0) <= 0 && Math.abs(dy) < 65 && eagerDistance < 340 && player.attackCooldownRemaining <= character.attackCooldown * 0.5; break;
+      case 'hunter': ultimate = (player.hunterFocusedDuration ?? 0) <= 0 && Math.abs(dy) < 65 && eagerDistance < 340; break;
       case 'reaper': ultimate = !player.isFlying && (eagerDistance < 300 || (lowHealth && threatened)); break;
       case 'ice-mage': ultimate = facingTarget && !shieldFacingUs && canHit(blizzardStoneLaunch(launch, character.attackDamage), 450); break;
       case 'hacker': ultimate = !opponent.isHacked && eagerDistance < 600; break;
