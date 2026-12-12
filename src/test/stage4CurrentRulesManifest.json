@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "mergedMain": "9f6250520616c1a97a785b05e9805d5b0710a760",
+  "pr": 9,
+  "branch": "work/stage4-a-current-rules",
+  "committed": false,
+  "beforeBundleSha256": "739fca632b1bec21a81af8dc7a84afe4929096eb9252cbe091348a4e05578b04",
+  "baselineBundleSha256": "30b916c75a08dbfd060d4532d1f3590f8a40442fbae520981ae89dc08ae303e3",
+  "baselineBundle": "docs/stage4-a/baseline.cjs",
+  "runtimeSourceFingerprint": "1cabefa7c73eee8361c7f02f552f581d0f1e543d7b843d8bc50545e53f0c6b6d",
+  "changedRuntimeSources": [
+    "src/hooks/ai/actionStart.ts",
+    "src/hooks/ai/controller.ts",
+    "src/hooks/ai/navigation.ts",
+    "src/hooks/ai/world.ts"
+  ],
+  "ruleSources": {
+    "src/hooks/useGameEngine.ts": "5c7c43177a17ca33a99d242dfa4f41de027bd019b5e8608adf5cc207cbb34150",
+    "src/types/ai.ts": "14395d39e020c678791722d78f54f4f18b034322fd062610a55d17e50883dbe1",
+    "src/types/combatPhysics.ts": "088140b5f4a05904b35d841b7e65b67fcfaef3ebfb020bc04cd39e2504570c56",
+    "src/types/combatVisual.ts": "d84d8ed36fa4fb65c5b9f22997322957b90ca6b5c43c88cc30691007f22dd783",
+    "src/types/engineRuntime.ts": "beb3e71bdf1e55f491fcffd02fb0239abca9756c2bd5df10b407f5e3d1bb9b55",
+    "src/types/game.ts": "72282c8c58a6f4705534b099c0db855e765b7b7f6ecc5373bbaab5f2c5a9eefc",
+    "src/types/map.ts": "7f4c54ee1f638719d040872f765f0f1a98f3df0511dc837286997274abbd86fe",
+    "src/types/platform.ts": "be8b6caa4350b2ba35ac9747f382e4cb0e658e78d9c536b509fefcf52994b449",
+    "src/types/projectile.ts": "37fd96bd356c99bd30852bccb3c516d8b9ed52d5da8b527e4317a747bc394daf"
+  },
+  "aiSources": {
+    "src/hooks/ai/actionStart.ts": "fed58092f00bf0595d16040391e028d4ec83a7b5b9cc412068957d7e46b1f440",
+    "src/hooks/ai/archerShot.ts": "a4e68674dce5e42eac99ff5af590931c201ce5e9ad1fbdd1a89352dfb23221a1",
+    "src/hooks/ai/charge.ts": "b366acfbaedd3c353f1f8931117e3e11e208290290454aa9f627619b72395201",
+    "src/hooks/ai/coil.ts": "9569f554fff242f4195d7d4284ac2fbd27a808115509d9dfbdb36919b33a3558",
+    "src/hooks/ai/coilClear.ts": "ff86eec18de73936748c3ba370c48061d763da2777a44e4151e1897d5357f068",
+    "src/hooks/ai/combat.ts": "58220ad918cbfcd484b27db8ba194d5f1f829dc727bb96eb0d9e69eb8b495d3d",
+    "src/hooks/ai/controller.ts": "a4464cf831d33f9c927aed72c03121493ea44d34f1bef3fbe86017dd364e2da3",
+    "src/hooks/ai/diagnostics.ts": "efbab9419b5a6524a4796fa2495de6dac75407a4a0699e0f18ce8ff3bc03afe3",
+    "src/hooks/ai/difficulty.ts": "561ce1188759b872d21a2522aa03ccb2e4088510e931b36d0aacaaaad429a613",
+    "src/hooks/ai/directShot.ts": "73b781b63d1211947118b6ac75056e09fdc85241000bc600956ea35dd074d78c",
+    "src/hooks/ai/estimation.ts": "ba971126af81615b8a0525b3991d7a64af1043de35d69b5e10e4325b5bd11b87",
+    "src/hooks/ai/forecast.ts": "14ac088183c45a040c470aaea233beb4f7582e10f440e0d06f2432a20af0be7c",
+    "src/hooks/ai/hunter.ts": "578fc5355446e239323d6b98bf6ca67394f39051e6409d5e10e120477a95e838",
+    "src/hooks/ai/learning.ts": "b2c8435bc75ec6a1d878a7cc83afef01f1b2c85b1774ee2f1ae2dc55a2f1312e",
+    "src/hooks/ai/matchup.ts": "4f072b10ad51d7881095833bef385a9899535911fab68a07388663f171cab6d1",
+    "src/hooks/ai/meleeOpportunity.ts": "32967577b7c86513adb66d50efe75a0de660b011bcc470726eda037e220cb3ea",
+    "src/hooks/ai/navigation.ts": "5ccab30b0fa970cc3caceeda3a1685b86667a9e0543d0164db1f36ebf547d170",
+    "src/hooks/ai/perception.ts": "297136740e106e3256394649d01d19019ae5f4ed9a379a42d35fc674e602fe86",
+    "src/hooks/ai/random.ts": "79364ea99c81c5205e9e4a1a99dd021da66c16afdd8a6ae585d4631cd8fc88ad",
+    "src/hooks/ai/rangedEnvironment.ts": "c969b2a7d9ee73b8a3b650d2d9c7f04c7844c6e08f4fc72f3f37c45950801926",
+    "src/hooks/ai/rangedShots.ts": "93ea92881f9bceea77b3f86cfb70d9e02e7d619aa96948f4c3ddd2462be85f4b",
+    "src/hooks/ai/rocketeer.ts": "fdc6ee0c0b5ee8b8f7dd0d86adecc56ac5b3c0165f0b9ce21bdbf3a7c6aafb79",
+    "src/hooks/ai/scientist.ts": "a8b13dba229930a24e9cb6cd73bb9cceb69aa10bd1bac7555ca04b7b5398dac4",
+    "src/hooks/ai/state.ts": "c59815d852b42387b0ee11d53fd95fee0866d5787196ad77a616759ccdd7f1d6",
+    "src/hooks/ai/world.ts": "214901944df032a9828dea174b7428131670d3b10bd6c2ff69b2d9e254b0c368"
+  },
+  "validation": {
+    "uniqueTests": 410,
+    "passed": 404,
+    "failed": 6,
+    "failures": [
+      "action-start self motion against the current engine rules dt16/P1/'shield below threshold'",
+      "action-start self motion against the current engine rules dt16/P2/'shield below threshold'",
+      "action-start self motion against the current engine rules dt33/P1/'shield below threshold'",
+      "action-start self motion against the current engine rules dt33/P2/'shield below threshold'",
+      "action-start self motion against the current engine rules dt100/P1/'shield below threshold'",
+      "action-start self motion against the current engine rules dt100/P2/'shield below threshold'"
+    ],
+    "baselineShieldFailures": 6,
+    "exactSameShieldMessages": true,
+    "runtimeEquivalenceTransitions": 1500,
+    "engineIntegrationPassed": 77,
+    "lint": "passed",
+    "build": "passed",
+    "typecheck": "existing HazardRenderer.tsx:128 TS2322",
+    "initialEnvironmentIssue": "Missing ignored historical fixture and summarizer; exact local copies restored, resolved perception test passed"
+  },
+  "futureEvaluation": {
+    "matchups": [
+      [
+        "mage",
+        "mage"
+      ],
+      [
+        "mage",
+        "reaper"
+      ],
+      [
+        "ice-mage",
+        "ice-mage"
+      ],
+      [
+        "ice-mage",
+        "gladiator"
+      ]
+    ],
+    "maps": [
+      "default",
+      "wasteland",
+      "graveyard",
+      "jungle",
+      "volcano"
+    ],
+    "proposedSeeds": {
+      "development": 3142590471,
+      "holdout": 1006938817
+    },
+    "seedMetadataFilesChecked": 229,
+    "oversizedFilesSkipped": 4,
+    "seedMatches": [],
+    "seedsNotGloballyProvenUnused": true,
+    "maximumGames": 160,
+    "gamesExecuted": 0,
+    "cpuBenchmarks": 0,
+    "cpuStatus": "unconfirmed"
+  }
+}
