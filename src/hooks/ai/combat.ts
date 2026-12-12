@@ -15,7 +15,7 @@ import { rootedCoilRescue, singleCoilSurvivalContext, type CoilClearOutcome } fr
 import type { ArcherShotOutcome } from './archerShot';
 
 export interface CombatProposal {
-  action: Readonly<Action>; attack: boolean; skill: boolean; castValue: number; coilClear?: CoilClearOutcome;
+  action: Readonly<Action>; attack: boolean; skill: boolean; castValue: number; aimedRelease?: boolean; coilClear?: CoilClearOutcome;
 }
 
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
@@ -87,7 +87,8 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   const rocketFacing = launchFacing;
   const normalRocket = id === 'rocketeer' && facingTarget && targetVulnerable
     ? rocketeerShot(frame, launch, opponent, targetAt, false, rocketFacing, allowLongRange) : null;
-  const guidedRocket = id === 'rocketeer' && facingTarget && targetVulnerable && !opponent.isInvisible
+  const guidedRocket = id === 'rocketeer' && facingTarget && targetVulnerable && !opponent.isInvisible &&
+    player.mana >= character.skill.manaCost && player.skillCooldownRemaining <= frame.world.deltaTime
     ? rocketeerShot(frame, launch, opponent, targetAt, true, rocketFacing, allowLongRange) === 'target' : false;
   if (facingTarget && targetVulnerable && player.attackCooldownRemaining <= 0) {
     if (isMelee(id)) {
@@ -151,13 +152,13 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     const eagerDistance = distance / Math.max(0.25, traits.ultimate);
     switch (id) {
       case 'rocketeer': ultimate = player.napalmDuration <= 0 && eagerDistance < 600 &&
-        ((normalRocket === 'target' && player.attackCooldownRemaining < 300) || (guidedRocket && player.skillCooldownRemaining < 1200)); break;
+        normalRocket === 'target' && player.attackCooldownRemaining <= frame.world.deltaTime; break;
       case 'gladiator': ultimate = player.buffDuration <= 0 && (eagerDistance < 240 || (lowHealth && threatened)); break;
       case 'archer': ultimate = !(player.archerBurstRemaining > 0) && facingTarget && !shieldFacingUs && canHit(centered(archerBurstLaunch(launch.facingRight, character.attackDamage)), 650); break;
       case 'mage': ultimate = player.mageUltimateDuration <= 0 && eagerDistance < 420; break;
       case 'ninja': ultimate = !player.isInvisible && (eagerDistance < 350 || threatened); break;
       case 'scientist': ultimate = eagerDistance < 200 && !frame.zones.some(z => z.ownerId === player.id && z.type === 'tesla-coil'); break;
-      case 'hunter': ultimate = (player.hunterFocusedDuration ?? 0) <= 0 && Math.abs(dy) < 65 && eagerDistance < 340; break;
+      case 'hunter': ultimate = (player.hunterFocusedDuration ?? 0) <= 0 && Math.abs(dy) < 65 && eagerDistance < 340 && player.attackCooldownRemaining <= character.attackCooldown * 0.5; break;
       case 'reaper': ultimate = !player.isFlying && (eagerDistance < 300 || (lowHealth && threatened)); break;
       case 'ice-mage': ultimate = facingTarget && !shieldFacingUs && canHit(blizzardStoneLaunch(launch, character.attackDamage), 450); break;
       case 'hacker': ultimate = !opponent.isHacked && eagerDistance < 600; break;
@@ -169,29 +170,44 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     switch (id) {
       case 'rocketeer': skill = guidedRocket; break;
       case 'gladiator': {
-        const incoming = frame.paths.find(path => path.projectile.ownerId !== player.id && path.projectile.canBeDeflected &&
+        const incoming = frame.paths.find(path => path.projectile.ownerId !== player.id && !path.projectile.isHackUltimate &&
           Array.from({ length: Math.min(path.endStep, 8) }, (_, i) => i + 1).some(i => getProjectileCollisionTime(
             { x: path.x[i], y: path.y[i], width: path.projectile.width, height: path.projectile.height },
             { x: path.x[i - 1], y: path.y[i - 1] }, { ...player, width: PLAYER_SIZE, height: PLAYER_SIZE }
           ) !== null));
-        if (incoming && traits.defense > 0 && player.mana >= 5) {
+        if (incoming && traits.defense > 0 && player.mana >= character.skill.manaCost) {
           skillTurn = incoming.projectile.x + incoming.projectile.width / 2 >= player.x + PLAYER_SIZE / 2 ? 1 : -1;
           skill = true;
           break;
         }
         const learnedAttackSoon = model.attackCount >= 2 && model.lastAttackAt !== undefined && now - model.lastAttackAt > model.attackInterval - 180;
-        skill = traits.defense > 0 && player.mana >= 5 && facingTarget && (threatened || (isMelee(opponent.character!.id) && distance < 140 * traits.defense && (opponent.attackCooldownRemaining < 180 || learnedAttackSoon)));
+        skill = traits.defense > 0 && player.mana >= character.skill.manaCost && facingTarget && (threatened || (isMelee(opponent.character!.id) && distance < 140 * traits.defense && (opponent.attackCooldownRemaining < 180 || learnedAttackSoon)));
         break;
       }
-      case 'archer': skill = player.poisonArrowsRemaining === 0 && targetVulnerable && !!basicShot[0] && canHit(centered({ ...basicShot[0], type: 'poison-arrow' }), 650); break;
+      case 'archer': {
+        const nextArrowAt = attack ? character.attackCooldown : player.attackCooldownRemaining;
+        const flightMs = Math.abs(opponent.x - launch.x) / (Math.abs(basicShot[0]?.velocityX ?? 1)) * 1000;
+        skill = !(player.archerBurstRemaining > 0) && player.poisonArrowsRemaining === 0 && targetVulnerable &&
+          !(opponent.isPoisoned && opponent.poisonDuration > nextArrowAt + flightMs) &&
+          !!basicShot[0] && canHit(centered({ ...basicShot[0], type: 'poison-arrow' }), 650);
+        break;
+      }
       case 'mage': {
         const fireball = mageFireballLaunch(opponent, character.attackDamage);
         const halfWidth = projectileProperties(fireball.type).width / 2;
         const halfHeight = projectileProperties(fireball.type).height / 2;
         const fallTime = Math.max(0, opponent.y - halfHeight) / fireball.velocityY;
         const landing = targetAt(fallTime);
+        const anchored = opponent.isFrozen || opponent.rootDuration > 0 || opponent.isStunned;
         const blocked = frame.vines.some(v => v.x < opponent.x + PLAYER_SIZE / 2 + halfWidth && v.x + v.width > opponent.x + PLAYER_SIZE / 2 - halfWidth && v.y < landing.y && now + fallTime * 1000 - v.createdAt <= v.duration);
-        skill = targetVulnerable && !blocked && Math.abs(landing.x - opponent.x) < (opponent.isFrozen || opponent.rootDuration > 0 ? 80 : 48) * (0.5 + 0.5 * traits.skill);
+        const offset = Math.abs(landing.x - opponent.x);
+        if (targetVulnerable && !blocked) {
+          skill = offset < (anchored ? 80 : 48) * (0.5 + 0.5 * traits.skill);
+          if (!skill && understanding >= 0.5 && offset < 90 && (anchored || Math.abs(model.velocityX) < 60)) {
+            const landed = targetAt(fallTime + 0.2);
+            skill = Math.abs(landed.x - landing.x) < 10 && Math.abs(landed.y - landing.y) < PLAYER_SIZE;
+          }
+        }
         break;
       }
       case 'ninja': {
@@ -201,16 +217,21 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         const dashStart = predictActionStart(frame.world, player, dashRaw, true);
         const landing = { x: clampPlayerX(dashStart.x + (dashStart.facingRight ? 1 : -1) * NINJA_DASH_DISTANCE), y: dashStart.y };
         const safe = mapId !== 'volcano' || platforms.some(p => p.id !== 'ground' && landing.x + PLAYER_SIZE > p.x && landing.x < p.x + p.width && p.y >= landing.y + PLAYER_SIZE && p.y < FLOOR_Y);
-        skill = !!direction && safe && (strategy === 'escape' || (facingTarget && Math.abs(dy) < 65 && Math.abs(dx) > 190 / (0.5 + 0.5 * traits.skill) && Math.abs(dx) < 460)) && zones.every(z => !hazardRisk(landing, z)) && warnings.every(s => Math.abs(landing.x + PLAYER_SIZE / 2 - s.x) >= 55);
+        const enemyAtLanding = targetAt(frame.times[1]);
+        const beforeGap = Math.abs(enemyAtLanding.x - dashStart.x);
+        const afterGap = Math.abs(enemyAtLanding.x - landing.x);
+        const improvesPosition = beforeGap - afterGap >= PLAYER_SIZE &&
+          (strategy === 'escape' || afterGap <= character.attackRange + PLAYER_SIZE);
+        skill = !!direction && safe && (strategy === 'escape' || (facingTarget && improvesPosition &&
+          Math.abs(enemyAtLanding.y - landing.y) < 65 && Math.abs(dx) > 190 / (0.5 + 0.5 * traits.skill) && Math.abs(dx) < 460)) && zones.every(z => !hazardRisk(landing, z)) && warnings.every(s => Math.abs(landing.x + PLAYER_SIZE / 2 - s.x) >= 55);
         if (skill) skillTurn = direction;
         break;
       }
       case 'scientist': {
-        const charge = now - (player.skillChargeStartTime ?? now);
-        const orb = scientistOrbLaunch(launch, player.isChargingSkill ? charge : SCIENTIST_FULL_CHARGE_MS, character.attackDamage);
-        const shot = facingTarget && targetVulnerable && !shieldFacingUs && canHit(orb, 650);
+        if (player.isChargingSkill) break;
+        const orb = scientistOrbLaunch(launch, SCIENTIST_FULL_CHARGE_MS, character.attackDamage);
         const stable = !chosen.jump && !chosen.drop && (mapId !== 'volcano' || player.isGrounded);
-        skill = player.isChargingSkill ? stable && charge < SCIENTIST_OVERCHARGE_MS && !(shot && charge >= SCIENTIST_FULL_CHARGE_MS) && !threatened : stable && shot && !threatened;
+        skill = stable && !threatened && targetVulnerable && canHit(orb, 650);
         break;
       }
       case 'hunter': {
@@ -237,8 +258,28 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         break;
       }
       case 'reaper': skill = facingTarget && targetVulnerable && !shieldFacingUs && !frame.paths.some(p => p.projectile.ownerId === player.id && p.projectile.type === 'bat') && canHit(reaperBatLaunch(launch, character.attackDamage), 550); break;
-      case 'ice-mage': skill = facingTarget && targetVulnerable && !shieldFacingUs && Array.from({ length: 4 }, (_, i) => iceMageAvalancheLaunch(launch, character.attackDamage, i)).some(shot => canHit(shot, 600)); break;
-      case 'hacker': skill = Math.abs(dy) < 130 && Math.abs(dx) < 430 * (0.5 + 0.5 * traits.skill) && !frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone') && facingTarget; break;
+      case 'ice-mage': {
+        // Prefer the middle projectile closest to the predicted target height.
+        // A clear hit may still be worth taking to interrupt an advancing foe.
+        if (!targetVulnerable || shieldFacingUs) break;
+        const atImpact = targetAt(Math.max(frame.times[1], Math.abs(dx) / 900));
+        const heightOffset = atImpact.y - launch.y;
+        const nearest = Math.max(0, Math.min(3, Math.round(heightOffset / projectileProperties('large-snowball').height + 1.5)));
+        const followUp = opponent.freezeGauge >= 3 || Math.abs(dx) < 260 || strategy === 'escape';
+        skill = canHit(iceMageAvalancheLaunch(launch, character.attackDamage, nearest), 600) ||
+          followUp && Math.abs(heightOffset) < PLAYER_SIZE &&
+          canHit(iceMageAvalancheLaunch(launch, character.attackDamage, nearest === 1 ? 2 : 1), 600);
+        break;
+      }
+      case 'hacker': {
+        if (frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone')) break;
+        const { width, height } = hazardProperties('packet-block-zone');
+        const zone = { x: launch.x + PLAYER_SIZE / 2 + launchFacing * 150 - width / 2,
+          y: launch.y + PLAYER_SIZE / 2 - height / 2, width, height };
+        skill = playerOverlapsRect(targetAt(frame.times[1]), zone) ||
+          understanding >= 0.5 && playerOverlapsRect(targetAt(0.25), zone);
+        break;
+      }
     }
   }
   // Held defense/charge inputs must not flicker just because a new decision was sampled.
@@ -284,27 +325,37 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   }
   if (id === 'scientist' && player.isChargingSkill && canCast && player.mana >= character.skill.manaCost) {
     const charge = now - (player.skillChargeStartTime ?? now);
-    if (skill && charge + frame.times[frame.steps] * 1000 > SCIENTIST_OVERCHARGE_MS)
-      alternatives.push({ action, attack, skill: false, castValue: 0 });
-    if (!skill && charge < SCIENTIST_OVERCHARGE_MS) alternatives.push({ action, attack, skill: true, castValue: 0 });
-    for (const direction of [-1, 0, 1] as const) {
-      const variant: Readonly<Action> = { ...chosen, direction };
-      const input = { left: direction < 0, right: direction > 0, jump: variant.jump, down: variant.drop };
-      const raw = player.isHacked ? { left: input.right, right: input.left, jump: input.down, down: input.jump } : input;
-      const from = { ...player, ...predictActionStart(frame.world, player, raw, false) };
-      const orb = scientistOrbLaunch(from, charge, character.attackDamage);
-      const hits = targetVulnerable && !shieldFacesX(opponent, from.x + PLAYER_SIZE / 2) &&
-        canHit(orb, 650, false, from);
-      const basic = attackIntent && scientistFlask(frame, from, opponent, targetAt, allowLongRange) !== null;
-      // Preserve the existing full-charge preference; partial release remains
-      // available when the original decision already needs to stop holding.
-      if (hits && (charge >= SCIENTIST_FULL_CHARGE_MS || !skill)) {
-        const castValue = orb.damage * 1.3 * traits.skill;
-        const released = alternatives.find(proposal => !proposal.skill && proposal.action.direction === direction);
-        if (released) released.castValue = castValue;
-        else alternatives.push({ action: variant, attack: basic, skill: false, castValue });
+    const input = options?.parameters.inputs.skill;
+    const inputDelay = input?.useCommonDelay ? options?.parameters.inputDelayMaxMs ?? 0 : input?.delayMaxMs ?? 0;
+    const nextOpportunity = Math.max(frame.world.deltaTime, options?.parameters.observationInterval ?? 0)
+      + (options?.parameters.reactionMax ?? 0) + inputDelay + frame.world.deltaTime;
+    const emergency = SCIENTIST_OVERCHARGE_MS - charge < nextOpportunity;
+    alternatives.length = 0;
+    // Holding is the safe default while there is time to recover aim. A release
+    // spends mana even if the projectile misses.
+    if (!emergency) alternatives.push({ action, attack, skill: true, castValue: 0 });
+    if (charge >= SCIENTIST_FULL_CHARGE_MS || threatened || emergency) {
+      const target = targetAt(frame.times[1]);
+      for (const direction of [-1, 0, 1] as const) {
+        const original = direction === action.direction;
+        if (!targetVulnerable && !original) continue;
+        const variant = original ? action : { ...action, direction };
+        const movement = { left: direction < 0, right: direction > 0, jump: action.jump, down: action.drop };
+        const raw = player.isHacked ? { left: movement.right, right: movement.left, jump: movement.down, down: movement.jump } : movement;
+        const from = original ? launch : { ...player, ...predictActionStart(frame.world, player, raw, false) };
+        const orb = scientistOrbLaunch(from, charge, character.attackDamage);
+        const towardTarget = orb.velocityX * (target.x - from.x) >= 0;
+        const overlapsSpawn = Math.abs(target.x - from.x) < (PLAYER_SIZE + orb.width) / 2;
+        const hits = targetVulnerable && !from.isStunned && !from.isFrozen && (towardTarget || overlapsSpawn)
+          && canHit(orb, 650, false, from);
+        if (hits || emergency && (original || towardTarget)) {
+          alternatives.push({ action: variant, attack: original && attack, skill: false,
+            castValue: hits ? orb.damage * 1.3 * traits.skill : 0, aimedRelease: hits || towardTarget });
+        }
       }
     }
+    const primary = alternatives.find(p => p.action === action && !p.skill) ?? alternatives[0];
+    return { ...primary, ultimate, alternatives };
   }
   return { attack, skill, ultimate, action, alternatives };
 }

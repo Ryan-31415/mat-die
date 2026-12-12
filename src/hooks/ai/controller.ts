@@ -1,7 +1,7 @@
 import { ARENA, PLAYER_SIZE, type Player } from '@/types/game';
 import { GRAVITY, JUMP_FORCE, MAX_FALL_SPEED, COYOTE_TIME } from '@/types/platform';
 import { checkProjectileCollision, getProjectileCollisionTime } from '@/types/projectile';
-import { clampPlayerX, FLOOR_Y, LIGHTNING_RADIUS, LIGHTNING_WARNING_MS, NINJA_DASH_DISTANCE, playerMoveSpeed, platformCollision, sandstormImpulse, shieldFacesX, stepProjectileMotion, POOL_SIZE, findProjectileCoilContact } from '@/types/combatPhysics';
+import { playerOverlapsRect, reaperContactGeometry, clampPlayerX, FLOOR_Y, LIGHTNING_RADIUS, LIGHTNING_WARNING_MS, NINJA_DASH_DISTANCE, playerMoveSpeed, platformCollision, sandstormImpulse, shieldFacesX, stepProjectileMotion, POOL_SIZE, findProjectileCoilContact } from '@/types/combatPhysics';
 import { opponentLineRisk } from './matchup';
 import type { KeyboardState } from '../useKeyboard';
 import { createOpponentModel, predictOpponent, type Direction, type OpponentModel } from './learning';
@@ -154,7 +154,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       // The current callback's shield state follows the shared movement phase.
       // Later holding is credited only with enough mana for worst-case upkeep;
       // no private shield timer or future regeneration is assumed.
-      const shielding = start.isShielding && (step === 1 || player.mana - 2 * Math.ceil(elapsed * 10) >= 5);
+      const shielding = start.isShielding && (step === 1 || player.mana >= player.character!.skill.manaCost * (1 + Math.ceil(elapsed * 10)));
       const shieldAt = { ...point, isShielding: shielding, facingRight: start.facingRight };
       const flying = player.isFlying && elapsed * 1000 < player.invulnerableDuration;
       const invulnerable = player.isInvulnerable && elapsed * 1000 < player.invulnerableDuration;
@@ -302,7 +302,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       if (step > 1 && prediction < 1) risk = priorRisk + lavaRisk + (risk - priorRisk - lavaRisk) * prediction;
       if (environmentInRange) for (const zone of frame.souls) if (now + environmentTime(zone.id, elapsed) * 1000 - zone.createdAt <= zone.duration && overlapsPlayer(point, environmentPoint(zone, elapsed))) benefit += ((1 - player.health / player.maxHealth) * 14 + (1 - player.mana / player.maxMana) * 6) * traits.recovery / frame.steps;
       const shieldFront = opponent.isShielding && (point.x - targets[step].x) * (opponent.facingRight ? 1 : -1) > 0;
-      if (opponentInRange && isMelee(id)) {
+      if (opponentInRange && id === 'reaper' && flying && !opponent.isInvulnerable &&
+          playerOverlapsRect(targets[step], reaperContactGeometry(point))) {
+        benefit += player.character!.attackDamage * (lowHealth ? 2 : 1.3) * traits.aggression / frame.steps;
+      } else if (opponentInRange && !flying && isMelee(id)) {
         // Basic melee is generated before Ninja's skill teleport. Movement risk
         // uses the landing point, but this callback cannot attack from there.
         const attackPoint = step === 1 ? start : point;
@@ -392,6 +395,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     // admitted. Existing rooted rescue remains the primary legal proposal.
     const ordinary = variants.filter((v, index) => index === 0 || !v.proposal.coilClear);
     let selected = ordinary.reduce((a, b) => a.score <= b.score ? a : b);
+    if (id === 'scientist' && player.isChargingSkill && !selected.proposal.skill && !selected.proposal.aimedRelease) {
+      const saferAim = ordinary.filter(v => v.proposal.aimedRelease && v.motion.risk <= selected.motion.risk);
+      if (saferAim.length) selected = saferAim.reduce((a, b) => a.score <= b.score ? a : b);
+    }
     if (id === 'scientist' && !player.isChargingSkill && combat.skill) {
       const starting = variants[0], waiting = variants.find(v => !v.proposal.skill);
       // Preserve an admitted charge when risk is equal. Faster travel alone
