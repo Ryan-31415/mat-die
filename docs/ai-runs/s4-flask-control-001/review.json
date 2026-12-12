@@ -1,0 +1,293 @@
+{
+  "note": "Perfect-only exploratory development panel; reused development seeds; no statistical adoption or CPU-cost claim.",
+  "candidate": {
+    "score": 0.6875,
+    "score95CI": [
+      0.4375,
+      0.9375
+    ],
+    "characters": [
+      {
+        "character": "gladiator",
+        "games": 8,
+        "score": 0.875,
+        "damage": 1018.0400000000002,
+        "received": 751.4000000000002
+      },
+      {
+        "character": "scientist",
+        "games": 8,
+        "score": 0.5,
+        "damage": 355.42400000000043,
+        "received": 585.0500000000002
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "control": "s4-current-rules-control-001",
+      "beforeScore": 0.5,
+      "differences": [
+        {
+          "id": "gladiator/gladiator/wasteland/perfect/1476252826/1",
+          "changed": [
+            "winner",
+            "score",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0.5,
+          "afterScore": 0
+        },
+        {
+          "id": "gladiator/gladiator/wasteland/perfect/1476252826/2",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0.5,
+          "afterScore": 1
+        },
+        {
+          "id": "gladiator/gladiator/wasteland/perfect/2430541141/1",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        },
+        {
+          "id": "gladiator/gladiator/wasteland/perfect/2430541141/2",
+          "changed": [
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "gladiator/scientist/wasteland/perfect/1476252826/1",
+          "changed": [
+            "seconds",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "gladiator/scientist/wasteland/perfect/1476252826/2",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "gladiator/scientist/wasteland/perfect/2430541141/1",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "gladiator/scientist/wasteland/perfect/2430541141/2",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/1476252826/1",
+          "changed": [
+            "seconds",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/1476252826/2",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/2430541141/1",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/2430541141/2",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/1476252826/1",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/1476252826/2",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/2430541141/1",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 1,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/2430541141/2",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        }
+      ]
+    },
+    {
+      "control": "s4-launch-control-001",
+      "beforeScore": 0.4375,
+      "differences": [
+        {
+          "id": "scientist/gladiator/wasteland/perfect/1476252826/1",
+          "changed": [
+            "seconds",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/1476252826/2",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/2430541141/1",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/gladiator/wasteland/perfect/2430541141/2",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/1476252826/1",
+          "changed": [
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 0
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/1476252826/2",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/2430541141/1",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        },
+        {
+          "id": "scientist/scientist/wasteland/perfect/2430541141/2",
+          "changed": [
+            "winner",
+            "score",
+            "seconds",
+            "finalHealth",
+            "metrics"
+          ],
+          "beforeScore": 0,
+          "afterScore": 1
+        }
+      ]
+    }
+  ]
+}

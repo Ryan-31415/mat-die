@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 5,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "868ffa820fbd28fc5ea12d226ccc9b52ce721b703eab2dce0cb3841940c832f6",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "93f59e68e39c72efdf54dcb4094b947c429cc2ffb4064ca7fb9f3592175c8d06",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "executorSha256": "4dbe96fc7531c96b069d13f8c3d86006c1be14ca02dc2fe9db000eb72d162568",
+  "workers": 2,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "duel",
+    "seedNamespace": "development",
+    "characters": [
+      "scientist",
+      "rocketeer"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1476252826,
+      2430541141
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 16
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"duel\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"scientist\", \"rocketeer\"],\n  \"maps\": [\"wasteland\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [1476252826, 2430541141],\n  \"roundSeconds\": 60,\n  \"startTime\": 10000,\n  \"expectedGames\": 16\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-s4-action-start-control.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T22:47:41.091Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

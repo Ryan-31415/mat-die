@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "transitions": 1200,
+  "rulesEqual": true,
+  "baselineHash": "59caee38276ec11b2fb883753046edfb6b96b5ec91f1a8465c1bdf2d082873fd",
+  "candidateHash": "24f07181189be33d3ed9d7a1c110e936e29f7db3e96fa2c8e1201cc11c075b15"
+}

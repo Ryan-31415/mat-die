@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 14592,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "b99d8799b711bf7cddbfd6b98bb71aa0a860e0aac4241c79125c17254b4736f3",
+  "testReportSha256": "3a0f313ab583f1e98e0fa555bc6ac86b3ec679541296dcfe42aaa80171e42915",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T03:29:23.679Z",
+  "wallSeconds": 35.7765647,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-melee-target-development-001\\shard-000-of-12/vitest-attempt-1.json"
+  ]
+}

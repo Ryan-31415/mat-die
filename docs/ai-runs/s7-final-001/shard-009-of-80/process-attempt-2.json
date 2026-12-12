@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 23240,
+  "attempt": 2,
+  "terminationReason": null,
+  "metadataSha256": "70e31c6675be2c90d53fdd5e3920b912b0f4e81ac831488c44cbbac89917105a",
+  "testReportSha256": "ba1490a07481e5e8acba60f1613b6624e1b68a430b211dfd66cb101ec5f11dd7",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-11T04:29:49.701Z",
+  "wallSeconds": 7.320974900000001,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s7-final-001\\shard-009-of-80/vitest-attempt-2.json"
+  ]
+}

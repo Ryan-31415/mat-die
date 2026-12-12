@@ -1,0 +1,542 @@
+{
+  "games": 80,
+  "matchedGames": 80,
+  "totals": {
+    "rocketeer": {
+      "games": 40,
+      "score": 25,
+      "draws": 4,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "scientist": {
+      "games": 40,
+      "score": 14,
+      "draws": 4,
+      "delta": {
+        "score": -5,
+        "damage": 10.91000000000031,
+        "received": 292.495,
+        "skillMana": 1305
+      }
+    }
+  },
+  "maps": {
+    "default": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "delta": {
+        "score": -1,
+        "damage": -17.651666666666664,
+        "received": 24.001666666666623,
+        "skillMana": 45
+      }
+    },
+    "wasteland": {
+      "games": 16,
+      "score": 6,
+      "draws": 0,
+      "delta": {
+        "score": -4,
+        "damage": -140.13666666666674,
+        "received": 73.30500000000004,
+        "skillMana": 315
+      }
+    },
+    "graveyard": {
+      "games": 16,
+      "score": 8,
+      "draws": 0,
+      "delta": {
+        "score": -1,
+        "damage": -8.811666666666468,
+        "received": 26.988333333333223,
+        "skillMana": 585
+      }
+    },
+    "jungle": {
+      "games": 16,
+      "score": 8,
+      "draws": 0,
+      "delta": {
+        "score": 1,
+        "damage": 177.51000000000022,
+        "received": 168.20000000000016,
+        "skillMana": 360
+      }
+    },
+    "volcano": {
+      "games": 16,
+      "score": 8,
+      "draws": 8,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    }
+  },
+  "differences": [
+    {
+      "id": "scientist/rocketeer/default/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -36.10333333333327,
+        "received": 4,
+        "skillMana": -90
+      }
+    },
+    {
+      "id": "scientist/rocketeer/default/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 11.99999999999983,
+        "received": 16,
+        "skillMana": -90
+      }
+    },
+    {
+      "id": "scientist/rocketeer/default/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 7.2916666666667,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/rocketeer/wasteland/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -103.00000000000003,
+        "received": 13,
+        "skillMana": -90
+      }
+    },
+    {
+      "id": "scientist/rocketeer/wasteland/perfect/1476252826/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 20.463333333333324,
+        "received": 0,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/rocketeer/wasteland/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 5.599999999999994,
+        "received": -42,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/rocketeer/wasteland/perfect/2430541141/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -25.200000000000045,
+        "received": -16,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/rocketeer/graveyard/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -58.59999999999994,
+        "received": 7,
+        "skillMana": -180
+      }
+    },
+    {
+      "id": "scientist/rocketeer/graveyard/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -7.8983333333333405,
+        "received": 8.799999999999997,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/rocketeer/graveyard/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 61.47166666666678,
+        "received": 4,
+        "skillMana": 180
+      }
+    },
+    {
+      "id": "scientist/rocketeer/graveyard/perfect/2430541141/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -7,
+        "received": 2,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/rocketeer/jungle/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 1,
+        "damage": 87.60000000000002,
+        "received": -4,
+        "skillMana": 225
+      }
+    },
+    {
+      "id": "scientist/rocketeer/jungle/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -40.600000000000044,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/rocketeer/jungle/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -5.600000000000051,
+        "received": 0,
+        "skillMana": -135
+      }
+    },
+    {
+      "id": "scientist/rocketeer/jungle/perfect/2430541141/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -5.961666666666673,
+        "received": 0,
+        "skillMana": -45
+      }
+    },
+    {
+      "id": "scientist/scientist/default/perfect/1476252826/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 7.105427357601002e-14,
+        "received": -23.380000000000003,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/scientist/default/perfect/1476252826/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 1.3999999999999702,
+        "received": 14.863333333333259,
+        "skillMana": 135
+      }
+    },
+    {
+      "id": "scientist/scientist/default/perfect/2430541141/1",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 1,
+        "damage": 23.799999999999947,
+        "received": -18.28166666666666,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/scientist/default/perfect/2430541141/2",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -26.039999999999914,
+        "received": 30.800000000000026,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -19.6,
+        "received": 41.99999999999997,
+        "skillMana": 225
+      }
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/1476252826/2",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -15.599999999999923,
+        "received": -18.39999999999999,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 52.19999999999999,
+        "received": 31.200000000000024,
+        "skillMana": -45
+      }
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/2430541141/2",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -55.000000000000036,
+        "received": 63.505000000000024,
+        "skillMana": 180
+      }
+    },
+    {
+      "id": "scientist/scientist/graveyard/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 1,
+        "damage": -39.20000000000006,
+        "received": -54.39999999999996,
+        "skillMana": 90
+      }
+    },
+    {
+      "id": "scientist/scientist/graveyard/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 32.200000000000045,
+        "received": -2.000000000000128,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/scientist/graveyard/perfect/2430541141/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": -6.199999999999918,
+        "received": 32.29333333333334,
+        "skillMana": 180
+      }
+    },
+    {
+      "id": "scientist/scientist/graveyard/perfect/2430541141/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 16.414999999999964,
+        "received": 29.29499999999998,
+        "skillMana": 180
+      }
+    },
+    {
+      "id": "scientist/scientist/jungle/perfect/1476252826/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": -1,
+        "damage": 28.80000000000011,
+        "received": 48.99999999999998,
+        "skillMana": 180
+      }
+    },
+    {
+      "id": "scientist/scientist/jungle/perfect/1476252826/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 39.20000000000007,
+        "received": 72.80000000000007,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/scientist/jungle/perfect/2430541141/1",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 1,
+        "damage": 58.67166666666674,
+        "received": -5.59999999999998,
+        "skillMana": 90
+      }
+    },
+    {
+      "id": "scientist/scientist/jungle/perfect/2430541141/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 15.400000000000027,
+        "received": 56.000000000000085,
+        "skillMana": 45
+      }
+    }
+  ],
+  "unchangedRocketeerControls": 40,
+  "overall": {
+    "score": 0.4875,
+    "score95CI": [
+      0.3625,
+      0.6
+    ]
+  },
+  "pairedBeforeAfter": {
+    "blocks": 40,
+    "meanScoreDifference": -0.0625,
+    "scoreDifference95CI": [
+      -0.15,
+      0.025
+    ]
+  },
+  "note": "Same80default-perfect development conditions versus preceding shared-path candidate; original current-rule opponent unchanged. Scientist delayed full-orb launch forecast versus preceding risk-only candidate; no intervening gameplay or settings changes. Only2master seeds/2characters; Hunter is absent and tested functionally only here. No broad adoption or NI proof. All condition regressions retained; no CPU acceptance from concurrent runs."
+}

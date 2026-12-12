@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "candidateSha256": "bec6990b083d5bb9bc06d30d189fb0b195bccbf519e4297a8edfbd4477de94e9",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "f1b7891488ae1c3f8178d1374d33373fa97cd743f7dd009479cc0315887228ad",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "expected": 400,
+  "completed": 400
+}

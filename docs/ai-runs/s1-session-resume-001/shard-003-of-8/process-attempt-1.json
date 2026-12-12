@@ -1,0 +1,24 @@
+{
+  "exitCode": null,
+  "signal": "SIGTERM",
+  "pid": 5836,
+  "attempt": 1,
+  "terminationReason": "time-budget",
+  "metadataSha256": null,
+  "testReportSha256": null,
+  "testReportSucceeded": false,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-09T05:32:10.712Z",
+  "wallSeconds": 8.366743999999999,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-session-resume-001\\shard-003-of-8/vitest-attempt-1.json"
+  ]
+}

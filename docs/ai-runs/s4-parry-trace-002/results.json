@@ -1,0 +1,1816 @@
+[
+  {
+    "version": "baseline",
+    "frames": [
+      {
+        "now": 10016,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": true,
+          "arrowUp": true,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 440,
+          "y": 440,
+          "vy": 0,
+          "facingRight": false,
+          "cooldown": 0
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 372,
+            "y": 439,
+            "vx": 600,
+            "vy": 0,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      },
+      {
+        "now": 10032,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": true,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 425.92,
+          "vy": -880,
+          "facingRight": true,
+          "cooldown": 0
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 381.6,
+            "y": 439,
+            "vx": 600,
+            "vy": 3.04,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      },
+      {
+        "now": 10048,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": true,
+          "arrowRight": false,
+          "arrowUp": true,
+          "arrowDown": false,
+          "enter": false,
+          "shift": true,
+          "backslash": false
+        },
+        "self": {
+          "x": 453.20000000000005,
+          "y": 412.5056,
+          "vy": -838.4,
+          "facingRight": true,
+          "cooldown": 0
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 391.20000000000005,
+            "y": 439.04864,
+            "vx": 600,
+            "vy": 6.08,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      },
+      {
+        "now": 10064,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 398.42560000000003,
+          "vy": -880,
+          "facingRight": false,
+          "cooldown": 1000
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 400.80000000000007,
+            "y": 439.14592,
+            "vx": 600,
+            "vy": 9.120000000000001,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10080,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 385.01120000000003,
+          "vy": -838.4,
+          "facingRight": false,
+          "cooldown": 984
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 410.4000000000001,
+            "y": 439.29184,
+            "vx": 600,
+            "vy": 12.16,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10096,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 372.2624,
+          "vy": -796.8,
+          "facingRight": false,
+          "cooldown": 968
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 420.0000000000001,
+            "y": 439.4864,
+            "vx": 600,
+            "vy": 15.2,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10112,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 360.17920000000004,
+          "vy": -755.1999999999999,
+          "facingRight": false,
+          "cooldown": 952
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 429.60000000000014,
+            "y": 439.7296,
+            "vx": 600,
+            "vy": 18.24,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10128,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 348.76160000000004,
+          "vy": -713.5999999999999,
+          "facingRight": false,
+          "cooldown": 936
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 439.20000000000016,
+            "y": 440.02144,
+            "vx": 600,
+            "vy": 21.279999999999998,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10144,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 338.00960000000003,
+          "vy": -671.9999999999999,
+          "facingRight": false,
+          "cooldown": 920
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 448.8000000000002,
+            "y": 440.36192,
+            "vx": 600,
+            "vy": 24.319999999999997,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10160,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 327.92320000000007,
+          "vy": -630.3999999999999,
+          "facingRight": false,
+          "cooldown": 904
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 458.4000000000002,
+            "y": 440.75104,
+            "vx": 600,
+            "vy": 27.359999999999996,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10176,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 318.5024000000001,
+          "vy": -588.7999999999998,
+          "facingRight": false,
+          "cooldown": 888
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 468.0000000000002,
+            "y": 441.1888,
+            "vx": 600,
+            "vy": 30.399999999999995,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10192,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 309.7472000000001,
+          "vy": -547.1999999999998,
+          "facingRight": false,
+          "cooldown": 872
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 477.60000000000025,
+            "y": 441.6752,
+            "vx": 600,
+            "vy": 33.44,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      }
+    ],
+    "finalHealth": [
+      110,
+      125
+    ],
+    "metrics": {
+      "attempts": [
+        1,
+        1
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "directDamage": [
+        0,
+        0
+      ],
+      "environmentDamage": [
+        0,
+        0
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        0,
+        0
+      ],
+      "receivedDamage": [
+        0,
+        0
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          0,
+          0
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          0,
+          0
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          0,
+          0
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 1,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 1,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-10051-0.02099983161315322": "attack"
+      },
+      "entityActionIds": {
+        "attack-10051-0.02099983161315322": "player:2:10051:attack"
+      },
+      "entityClones": {
+        "attack-10051-0.02099983161315322": false
+      },
+      "activeActionIds": {
+        "player:2:attack": "player:2:10051:attack"
+      },
+      "actionHitIds": [],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 1,
+          "completed": 1,
+          "contacts": 0,
+          "misses": 1,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  },
+  {
+    "version": "candidate",
+    "frames": [
+      {
+        "now": 10016,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": true,
+          "arrowUp": true,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 440,
+          "y": 440,
+          "vy": 0,
+          "facingRight": false,
+          "cooldown": 0
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 372,
+            "y": 439,
+            "vx": 600,
+            "vy": 0,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      },
+      {
+        "now": 10032,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": true,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 425.92,
+          "vy": -880,
+          "facingRight": true,
+          "cooldown": 0
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 381.6,
+            "y": 439,
+            "vx": 600,
+            "vy": 3.04,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      },
+      {
+        "now": 10048,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": true,
+          "arrowRight": false,
+          "arrowUp": true,
+          "arrowDown": false,
+          "enter": false,
+          "shift": true,
+          "backslash": false
+        },
+        "self": {
+          "x": 453.20000000000005,
+          "y": 412.5056,
+          "vy": -838.4,
+          "facingRight": true,
+          "cooldown": 0
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 391.20000000000005,
+            "y": 439.04864,
+            "vx": 600,
+            "vy": 6.08,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      },
+      {
+        "now": 10064,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 398.42560000000003,
+          "vy": -880,
+          "facingRight": false,
+          "cooldown": 1000
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 400.80000000000007,
+            "y": 439.14592,
+            "vx": 600,
+            "vy": 9.120000000000001,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10080,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 385.01120000000003,
+          "vy": -838.4,
+          "facingRight": false,
+          "cooldown": 984
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 410.4000000000001,
+            "y": 439.29184,
+            "vx": 600,
+            "vy": 12.16,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10096,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 372.2624,
+          "vy": -796.8,
+          "facingRight": false,
+          "cooldown": 968
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 420.0000000000001,
+            "y": 439.4864,
+            "vx": 600,
+            "vy": 15.2,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10112,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 360.17920000000004,
+          "vy": -755.1999999999999,
+          "facingRight": false,
+          "cooldown": 952
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 429.60000000000014,
+            "y": 439.7296,
+            "vx": 600,
+            "vy": 18.24,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10128,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 348.76160000000004,
+          "vy": -713.5999999999999,
+          "facingRight": false,
+          "cooldown": 936
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 439.20000000000016,
+            "y": 440.02144,
+            "vx": 600,
+            "vy": 21.279999999999998,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10144,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 338.00960000000003,
+          "vy": -671.9999999999999,
+          "facingRight": false,
+          "cooldown": 920
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 448.8000000000002,
+            "y": 440.36192,
+            "vx": 600,
+            "vy": 24.319999999999997,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10160,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 327.92320000000007,
+          "vy": -630.3999999999999,
+          "facingRight": false,
+          "cooldown": 904
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 458.4000000000002,
+            "y": 440.75104,
+            "vx": 600,
+            "vy": 27.359999999999996,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10176,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 318.5024000000001,
+          "vy": -588.7999999999998,
+          "facingRight": false,
+          "cooldown": 888
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 468.0000000000002,
+            "y": 441.1888,
+            "vx": 600,
+            "vy": 30.399999999999995,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": [
+          {
+            "x": 351.6,
+            "y": 388.42560000000003,
+            "width": 135,
+            "height": 44,
+            "ownerId": 2,
+            "createdAt": 10051
+          }
+        ]
+      },
+      {
+        "now": 10192,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "self": {
+          "x": 446.6,
+          "y": 309.7472000000001,
+          "vy": -547.1999999999998,
+          "facingRight": false,
+          "cooldown": 872
+        },
+        "enemy": {
+          "x": 140,
+          "y": 440
+        },
+        "shots": [
+          {
+            "type": "arrow",
+            "ownerId": 1,
+            "x": 477.60000000000025,
+            "y": 441.6752,
+            "vx": 600,
+            "vy": 33.44,
+            "width": 56,
+            "height": 12
+          }
+        ],
+        "hitboxes": []
+      }
+    ],
+    "finalHealth": [
+      110,
+      125
+    ],
+    "metrics": {
+      "attempts": [
+        1,
+        1
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "directDamage": [
+        0,
+        0
+      ],
+      "environmentDamage": [
+        0,
+        0
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        0,
+        0
+      ],
+      "receivedDamage": [
+        0,
+        0
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          0,
+          0
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          0,
+          0
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          0,
+          0
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 1,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 1,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-10051-0.02099983161315322": "attack"
+      },
+      "entityActionIds": {
+        "attack-10051-0.02099983161315322": "player:2:10051:attack"
+      },
+      "entityClones": {
+        "attack-10051-0.02099983161315322": false
+      },
+      "activeActionIds": {
+        "player:2:attack": "player:2:10051:attack"
+      },
+      "actionHitIds": [],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 1,
+          "completed": 1,
+          "contacts": 0,
+          "misses": 1,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  }
+]

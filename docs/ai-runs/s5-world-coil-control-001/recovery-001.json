@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-10",
+  "missingSessionId": 10225,
+  "priorExitCode": null,
+  "checkpointGamesBeforeResume": 63,
+  "verification": "write_stdin reports Unknown process id; Get-Process node lists only processes started at22:13, after the original19:06 invocation. Win32_Process CIM enumeration was denied; no success inferred from CIM.",
+  "sourceVerification": "All frozen candidate metadata source hashes match the current files. Original baseline SHA312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1 matches.",
+  "action": "Resume the unchanged80-condition manifest/output through the existing runner, which validates provenance and skips completed IDs. Preserve games/resources/run metadata/process.log; no production edits until completion.",
+  "resumedSessionId": 13768,
+  "note": "No previous terminal process receipt exists. The resumed runner may reuse attempt1 numbering because attempt receipts were absent; appended log and this recovery record distinguish the invocations. Do not claim the interrupted invocation exited successfully."
+}

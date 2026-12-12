@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 4,
+  "candidateSha256": "2793202220415053e21ab17bed465e0a41fdeddad7469711f2a4152dd3a27593",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "33674203ed57399be113cd1b07fab7f572c5c680249b26e87ecbc2b8c899f859",
+  "shardIndex": 2,
+  "shardCount": 4,
+  "executorSha256": "6d42132073da807669f37c4e94788ce81f245273cfceb4d0dadf73f67a23688f",
+  "workers": 2,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "session",
+    "seedNamespace": "smoke",
+    "characters": [
+      "ninja",
+      "scientist"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "medium"
+    ],
+    "seeds": [
+      2100858706
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 24
+  },
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-session-smoke.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T05:24:57.785Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

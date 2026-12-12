@@ -1,0 +1,174 @@
+{
+  "provenance": {
+    "candidateSha256": "e9f5401acbe4f006ddd92f2327f05f8f6ad5dfda264aaf630263b6dc68820316",
+    "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+    "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+    "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+    "baselineAdapterVersion": 1,
+    "traceDefinitionVersion": 2
+  },
+  "panels": [
+    {
+      "directory": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-charge-start-control-001",
+      "manifestSha256": "b418891fd555dce56865b76faf4cd3ef0f411a660e07a0ee2fa9d416936da24a"
+    },
+    {
+      "directory": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-charge-start-independent-001",
+      "manifestSha256": "9a66186a440b263d931262fe802a1bf64b2d14f906990b34eb474d70f151912c"
+    }
+  ],
+  "independent": {
+    "overall": {
+      "games": 80,
+      "wins": 33,
+      "draws": 7,
+      "score": 36.5,
+      "meanScore": 0.45625,
+      "score95CI": [
+        0.33125,
+        0.5875
+      ],
+      "damage": 4809.650000000001,
+      "received": 6031.46166666667
+    },
+    "characters": {
+      "rocketeer": {
+        "games": 40,
+        "wins": 18,
+        "draws": 5,
+        "score": 20.5,
+        "meanScore": 0.5125,
+        "score95CI": [
+          0.3375,
+          0.6875
+        ],
+        "damage": 2580.2999999999997,
+        "received": 3064.9650000000015
+      },
+      "scientist": {
+        "games": 40,
+        "wins": 15,
+        "draws": 2,
+        "score": 16,
+        "meanScore": 0.4,
+        "score95CI": [
+          0.225,
+          0.575
+        ],
+        "damage": 2229.350000000004,
+        "received": 2966.496666666668
+      }
+    }
+  },
+  "combined": {
+    "overall": {
+      "games": 160,
+      "wins": 73,
+      "draws": 15,
+      "score": 80.5,
+      "meanScore": 0.503125,
+      "score95CI": [
+        0.4125,
+        0.590625
+      ],
+      "damage": 10197.478333333334,
+      "received": 11652.855000000003
+    },
+    "characters": {
+      "rocketeer": {
+        "games": 80,
+        "wins": 41,
+        "draws": 9,
+        "score": 45.5,
+        "meanScore": 0.56875,
+        "score95CI": [
+          0.45,
+          0.69375
+        ],
+        "damage": 5315.400000000001,
+        "received": 5980.72166666667
+      },
+      "scientist": {
+        "games": 80,
+        "wins": 32,
+        "draws": 6,
+        "score": 35,
+        "meanScore": 0.4375,
+        "score95CI": [
+          0.3125,
+          0.5625
+        ],
+        "damage": 4882.0783333333375,
+        "received": 5672.133333333335
+      }
+    },
+    "maps": {
+      "default": {
+        "games": 32,
+        "wins": 15,
+        "draws": 1,
+        "score": 15.5,
+        "meanScore": 0.484375,
+        "score95CI": [
+          0.296875,
+          0.671875
+        ],
+        "damage": 2034.533333333335,
+        "received": 2242.661666666668
+      },
+      "wasteland": {
+        "games": 32,
+        "wins": 15,
+        "draws": 0,
+        "score": 15,
+        "meanScore": 0.46875,
+        "score95CI": [
+          0.28125,
+          0.65625
+        ],
+        "damage": 1847.0000000000005,
+        "received": 2631.5750000000007
+      },
+      "graveyard": {
+        "games": 32,
+        "wins": 18,
+        "draws": 0,
+        "score": 18,
+        "meanScore": 0.5625,
+        "score95CI": [
+          0.375,
+          0.75
+        ],
+        "damage": 2656.243333333335,
+        "received": 2648.981666666668
+      },
+      "jungle": {
+        "games": 32,
+        "wins": 17,
+        "draws": 0,
+        "score": 17,
+        "meanScore": 0.53125,
+        "score95CI": [
+          0.3125,
+          0.75
+        ],
+        "damage": 2105.5250000000015,
+        "received": 2449.6366666666686
+      },
+      "volcano": {
+        "games": 32,
+        "wins": 8,
+        "draws": 14,
+        "score": 15,
+        "meanScore": 0.46875,
+        "score95CI": [
+          0.28125,
+          0.65625
+        ],
+        "damage": 1554.1766666666697,
+        "received": 1680.0000000000034
+      }
+    }
+  },
+  "note": "Same frozen candidate versus the original current-rule baseline on four development masters. New80 is not an isolated risk-trial ablation. Both-side blocks assume independence; four master seeds and two characters cannot establish broad noninferiority or final strength. CPU samples from these runs are not acceptance measurements."
+}

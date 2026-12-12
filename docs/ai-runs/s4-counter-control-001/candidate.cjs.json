@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-10T04:50:30.420Z",
+  "commit": "8263adff9d9e1738ffa27e4ffe7e936a443ffdf3",
+  "worktree": "M .gitignore\n M scripts/benchmark-ai.mjs\n M scripts/compile-ai-baseline.mjs\n M src/components/game/AIDifficultySelect.test.tsx\n M src/hooks/ai/combat.ts\n M src/hooks/ai/controller.ts\n M src/hooks/ai/diagnostics.ts\n M src/hooks/ai/difficulty.test.ts\n M src/hooks/ai/difficulty.ts\n M src/hooks/ai/evaluation.test.tsx\n M src/hooks/ai/navigation.ts\n M src/hooks/ai/perception.ts\n M src/hooks/ai/rocketeer.test.ts\n M src/hooks/ai/world.ts\n M src/hooks/rocketeer.integration.test.tsx\n M src/hooks/useGameEngine.ts\n M src/types/combatPhysics.ts\n M src/types/game.ts\n M src/types/projectile.ts\n M src/types/rocketeer.test.ts\n?? src/hooks/ai/actionStart.test.tsx\n?? src/hooks/ai/actionStart.ts\n?? src/hooks/ai/baseline.test.ts\n?? src/hooks/ai/candidateMotion.test.tsx\n?? src/hooks/ai/coil.integration.test.tsx\n?? src/hooks/ai/coilPrediction.test.tsx\n?? src/hooks/ai/combatProposal.test.tsx\n?? src/hooks/ai/counter.test.tsx\n?? src/hooks/ai/diagnostics.test.tsx\n?? src/hooks/ai/evaluationDiagnostics.test.ts\n?? src/hooks/ai/evaluationHarness.test.tsx\n?? src/hooks/ai/evaluationMelee.test.tsx\n?? src/hooks/ai/evaluationScenarios.test.ts\n?? src/hooks/ai/evaluationSession.test.tsx\n?? src/hooks/ai/finisher.test.tsx\n?? src/hooks/ai/hazardParity.test.tsx\n?? src/hooks/ai/meleeOpportunity.test.tsx\n?? src/hooks/ai/meleeOpportunity.ts\n?? src/hooks/ai/meleeTiming.test.tsx\n?? src/hooks/ai/movementParity.test.tsx\n?? src/hooks/ai/observer.test.ts\n?? src/hooks/ai/parry.test.tsx\n?? src/hooks/ai/perception.test.ts\n?? src/hooks/ai/rocketeer.replay.test.tsx\n?? src/hooks/ai/scientist.test.tsx\n?? src/hooks/ai/scientist.ts\n?? src/hooks/ai/scientistOrb.test.tsx\n?? src/hooks/ai/skillDirection.test.tsx\n?? src/test/aiBaseline.ts\n?? src/test/aiEvaluation.ts\n?? src/test/aiEvaluationDiagnostics.ts\n?? src/test/aiEvaluationMelee.ts\n?? src/test/aiEvaluationRunner.ts\n?? src/test/aiEvaluationScenarios.ts\n?? src/test/aiEvaluationSession.ts\n?? src/types/combatRules.test.ts\n?? src/types/engineRuntime.ts",
+  "bundleSha256": "9c1fca2701061ca1b90932ff7a9bb2f0f731877d38b60ad0c65dcb595ea72404",
+  "external": [
+    "react"
+  ],
+  "node": "v22.18.0",
+  "sources": [
+    {
+      "path": "src/hooks/ai/actionStart.ts",
+      "sha256": "7b1e1d34ce234dea371f8912a443219077d0055ccac933d31a7d961e9c404540"
+    },
+    {
+      "path": "src/hooks/ai/combat.ts",
+      "sha256": "ec0240b3ad8b73f05d4af7a94fcf3bf8a49dedeecfd8c0f0f58bdacec4f90e9f"
+    },
+    {
+      "path": "src/hooks/ai/controller.ts",
+      "sha256": "7a62fde8e49e8b844f7a080b76066b4e6c83ba31c36b2e8536379591125969a3"
+    },
+    {
+      "path": "src/hooks/ai/diagnostics.ts",
+      "sha256": "1d61686da899cf6ceaabcb0655778dddf1d4e41987185f45c3f11131b26b087b"
+    },
+    {
+      "path": "src/hooks/ai/difficulty.ts",
+      "sha256": "0cb69e04254b1e73edda8c2b99b258cb909fbd2f5218bd877d3c17e136b52731"
+    },
+    {
+      "path": "src/hooks/ai/estimation.ts",
+      "sha256": "fd7e216b4388074ab779f49aca8d156399ff6286e124649f05df508f76d890bd"
+    },
+    {
+      "path": "src/hooks/ai/forecast.ts",
+      "sha256": "b1b38e25b6c6a865f219fba2d213dfd91db2d49a976b6d5bf1fde8bf35feb6d8"
+    },
+    {
+      "path": "src/hooks/ai/learning.ts",
+      "sha256": "21bf7896f8b459018cb530ff0ff05c39d7fd847e9501e05b886a4f64f4505da8"
+    },
+    {
+      "path": "src/hooks/ai/matchup.ts",
+      "sha256": "af783b4097bb51cc5f8ca330032cce0040faddfe9fe9850a4f76c8b59128abec"
+    },
+    {
+      "path": "src/hooks/ai/meleeOpportunity.ts",
+      "sha256": "3b983d449399b61afa43b07c364065a4d56b5e55e97e61bead9d9e00b3c22ec6"
+    },
+    {
+      "path": "src/hooks/ai/navigation.ts",
+      "sha256": "e96b5d460f983777e8e7b2372f4a51368a05d46027cce108e995dce37c48de67"
+    },
+    {
+      "path": "src/hooks/ai/perception.ts",
+      "sha256": "ae061959a9f0866790f69c9255270db10d30346311e45d5ddfa6b703d84e1c1f"
+    },
+    {
+      "path": "src/hooks/ai/random.ts",
+      "sha256": "17511d7be42bfc30b7a62f5e014f7ed0423e97ef2fe7a39260af9f0bb46a34f0"
+    },
+    {
+      "path": "src/hooks/ai/rocketeer.ts",
+      "sha256": "f50633d073504693018b3c470cb8a220edf90306f0fb51e5e2a94936525df87c"
+    },
+    {
+      "path": "src/hooks/ai/scientist.ts",
+      "sha256": "2da1d4dd6129d2bf51e5ac1bb540879c76ff6d2bfb2a7f91c62865219c4d58d2"
+    },
+    {
+      "path": "src/hooks/ai/state.ts",
+      "sha256": "6d975a8380b08b60240b6eeb3d358329c0ec1b8f6afd942e23995a40af81d3e7"
+    },
+    {
+      "path": "src/hooks/ai/world.ts",
+      "sha256": "8e066203278f8822467e6aeaab97d41c6a8a1dbe5d67a57804b9b694dde4a064"
+    },
+    {
+      "path": "src/hooks/gameAI.ts",
+      "sha256": "fdc25698625bd38a38497f9dd93c121fc636676c448a76aac36883e741b16851"
+    },
+    {
+      "path": "src/hooks/useGameEngine.ts",
+      "sha256": "321351d04069cc869586696e166e5930c2613d59df8b99b61a7d59a4966e2655"
+    },
+    {
+      "path": "src/types/ai.ts",
+      "sha256": "1d40e26dbd79eb252c290d7f2d1e4a684971617067ed07ebc40a6296ab2df79f"
+    },
+    {
+      "path": "src/types/combatPhysics.ts",
+      "sha256": "14d561fec53f01f5b486eaed8b6556b7f5d58581d8eb94b597f03536ca1c4dc4"
+    },
+    {
+      "path": "src/types/engineRuntime.ts",
+      "sha256": "090b8e236eaaf1c680a9f6bb4d4ccf7edfc73a4172890062b44b35e960cc6bee"
+    },
+    {
+      "path": "src/types/game.ts",
+      "sha256": "c5bf4806470cd56890c0c2560fc015e36ac18ab95afcaa4b63e0e69fc8776016"
+    },
+    {
+      "path": "src/types/map.ts",
+      "sha256": "7f4c54ee1f638719d040872f765f0f1a98f3df0511dc837286997274abbd86fe"
+    },
+    {
+      "path": "src/types/platform.ts",
+      "sha256": "be8b6caa4350b2ba35ac9747f382e4cb0e658e78d9c536b509fefcf52994b449"
+    },
+    {
+      "path": "src/types/projectile.ts",
+      "sha256": "aee09d227a6048776778d780611581e7ea01045df6601be2e2c4ef1886fc0c6b"
+    }
+  ],
+  "rules": [
+    {
+      "path": "src/types/game.ts",
+      "sha256": "c5bf4806470cd56890c0c2560fc015e36ac18ab95afcaa4b63e0e69fc8776016"
+    },
+    {
+      "path": "src/types/ai.ts",
+      "sha256": "1d40e26dbd79eb252c290d7f2d1e4a684971617067ed07ebc40a6296ab2df79f"
+    },
+    {
+      "path": "src/types/projectile.ts",
+      "sha256": "aee09d227a6048776778d780611581e7ea01045df6601be2e2c4ef1886fc0c6b"
+    },
+    {
+      "path": "src/types/combatPhysics.ts",
+      "sha256": "14d561fec53f01f5b486eaed8b6556b7f5d58581d8eb94b597f03536ca1c4dc4"
+    },
+    {
+      "path": "src/types/platform.ts",
+      "sha256": "be8b6caa4350b2ba35ac9747f382e4cb0e658e78d9c536b509fefcf52994b449"
+    },
+    {
+      "path": "src/types/map.ts",
+      "sha256": "7f4c54ee1f638719d040872f765f0f1a98f3df0511dc837286997274abbd86fe"
+    }
+  ]
+}

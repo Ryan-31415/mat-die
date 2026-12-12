@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 3,
+  "candidateSha256": "fb0596eeb28e3ba72f034f8831bd755cb1c15afb1cbcaf1c44fbef2f19735aac",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "4363b7143050f76928d294a5c714b8ec01e26d9d0edaf3acf61f859d3f0b3c6f",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "paired",
+    "seedNamespace": "smoke",
+    "characters": [
+      "ninja"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "medium"
+    ],
+    "seeds": [
+      2710778656
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 12
+  },
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-paired-smoke.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T05:10:37.027Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 5,
+  "candidateSha256": "500c50e58278d5fa1b821c4a7bb08ab6de1ccef782b4ea1aee182d67bc8af9d5",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "77d4cbf194987add53b2bb58a422564becacdf692b76e75829174c7bf36cf092",
+  "shardIndex": 1,
+  "shardCount": 2,
+  "executorSha256": "1adaac0409e3cf1c669bb856ffc8e6e82fbdb73a1df0736ef08c8a0ab81b0427",
+  "workers": 2,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "melee",
+    "seedNamespace": "smoke",
+    "characters": [
+      "gladiator",
+      "ninja",
+      "reaper"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      429118591
+    ],
+    "roundSeconds": 2,
+    "startTime": 10000,
+    "expectedGames": 288
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"melee\",\n  \"seedNamespace\": \"smoke\",\n  \"characters\": [\n    \"gladiator\",\n    \"ninja\",\n    \"reaper\"\n  ],\n  \"maps\": [\n    \"wasteland\"\n  ],\n  \"presets\": [\n    \"perfect\"\n  ],\n  \"seeds\": [\n    429118591\n  ],\n  \"roundSeconds\": 2,\n  \"startTime\": 10000,\n  \"expectedGames\": 288\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-melee-smoke.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T06:06:03.884Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

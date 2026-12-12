@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-10-11T04:29:07.888Z",
+  "originalStartedAt": "2026-10-11T00:52:46.206Z",
+  "originalDeadline": "2026-10-12T00:52:46.206Z",
+  "missingToolSession": 55904,
+  "processObservation": "Elevated Win32_Process node.exe query matching run-ai-evaluation/s7-final-001/vitest returned no processes; exit0.",
+  "terminalRootReceiptPresent": false,
+  "cause": "unknown",
+  "resumeHours": 20.37731,
+  "reserveSeconds": 60,
+  "policy": "Preserve all raw checkpoint rows and prior receipts; resume only remaining original24h time, no new24h budget or changed seeds/source."
+}

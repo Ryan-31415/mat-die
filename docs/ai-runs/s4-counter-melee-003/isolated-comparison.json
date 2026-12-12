@@ -1,0 +1,92 @@
+{
+  "matched": 288,
+  "isolatedChanges": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/self-cooldown/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/approach/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/approach/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/jump/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/shield-back/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/pool/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/approach/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/pool/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    }
+  ]
+}

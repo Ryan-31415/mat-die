@@ -1,0 +1,77 @@
+{
+  "purpose": "One skill input then idle for 120 x 17ms in the actual engine, not an unrestricted optimal-policy comparison. No basic attacks.",
+  "rows": [
+    {
+      "character": "hunter",
+      "blocked": false,
+      "enemyHealthLost": 3,
+      "manaSpentNetOfRegen": 26.99520000000004,
+      "largestCoilLossIncludingSelfDecay": 0,
+      "marked": true,
+      "playerHealthLost": 0
+    },
+    {
+      "character": "hunter",
+      "blocked": true,
+      "enemyHealthLost": 0,
+      "manaSpentNetOfRegen": 26.99520000000004,
+      "largestCoilLossIncludingSelfDecay": 15.25,
+      "marked": false,
+      "playerHealthLost": 25.200000000000102
+    },
+    {
+      "character": "rocketeer",
+      "blocked": false,
+      "enemyHealthLost": 16,
+      "manaSpentNetOfRegen": 16.99519999999969,
+      "largestCoilLossIncludingSelfDecay": 0,
+      "marked": false,
+      "playerHealthLost": 0
+    },
+    {
+      "character": "rocketeer",
+      "blocked": true,
+      "enemyHealthLost": 0,
+      "manaSpentNetOfRegen": 16.99519999999969,
+      "largestCoilLossIncludingSelfDecay": 28.25,
+      "marked": false,
+      "playerHealthLost": 25.200000000000102
+    },
+    {
+      "character": "reaper",
+      "blocked": false,
+      "enemyHealthLost": 22.5,
+      "manaSpentNetOfRegen": 25.97920000000019,
+      "largestCoilLossIncludingSelfDecay": 0,
+      "marked": false,
+      "playerHealthLost": 0
+    },
+    {
+      "character": "reaper",
+      "blocked": true,
+      "enemyHealthLost": 22.5,
+      "manaSpentNetOfRegen": 25.97920000000019,
+      "largestCoilLossIncludingSelfDecay": 23.5,
+      "marked": false,
+      "playerHealthLost": 8.325000000000102
+    },
+    {
+      "character": "ice-mage",
+      "blocked": false,
+      "enemyHealthLost": 24.60000000000005,
+      "manaSpentNetOfRegen": 20.369599999999807,
+      "largestCoilLossIncludingSelfDecay": 0,
+      "marked": false,
+      "playerHealthLost": 0
+    },
+    {
+      "character": "ice-mage",
+      "blocked": true,
+      "enemyHealthLost": 0,
+      "manaSpentNetOfRegen": 20.369599999999807,
+      "largestCoilLossIncludingSelfDecay": 19.44999999999999,
+      "marked": false,
+      "playerHealthLost": 25.200000000000102
+    }
+  ]
+}

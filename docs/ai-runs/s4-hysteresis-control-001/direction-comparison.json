@@ -1,0 +1,58 @@
+{
+  "totals": {
+    "before": {
+      "gladiator": {
+        "directionReversals": 1518,
+        "commandedMovementMs": 99728,
+        "commandedNoProgressMs": 96,
+        "forcedImmobilityMs": 3920,
+        "wallBlockedMs": 0,
+        "damageDuringAttackCooldown": 600.2800000000002
+      },
+      "ninja": {
+        "directionReversals": 1419,
+        "commandedMovementMs": 73824,
+        "commandedNoProgressMs": 320,
+        "forcedImmobilityMs": 448,
+        "wallBlockedMs": 16,
+        "damageDuringAttackCooldown": 380.8000000000002
+      },
+      "scientist": {
+        "directionReversals": 1342,
+        "commandedMovementMs": 132688,
+        "commandedNoProgressMs": 1024,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "damageDuringAttackCooldown": 790.6450000000002
+      }
+    },
+    "after": {
+      "gladiator": {
+        "directionReversals": 1518,
+        "commandedMovementMs": 99728,
+        "commandedNoProgressMs": 96,
+        "forcedImmobilityMs": 3920,
+        "wallBlockedMs": 0,
+        "damageDuringAttackCooldown": 600.2800000000002
+      },
+      "ninja": {
+        "directionReversals": 1419,
+        "commandedMovementMs": 73824,
+        "commandedNoProgressMs": 320,
+        "forcedImmobilityMs": 448,
+        "wallBlockedMs": 16,
+        "damageDuringAttackCooldown": 380.8000000000002
+      },
+      "scientist": {
+        "directionReversals": 1342,
+        "commandedMovementMs": 132688,
+        "commandedNoProgressMs": 1024,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "damageDuringAttackCooldown": 790.6450000000002
+      }
+    }
+  },
+  "differences": [],
+  "note": "Perfect-only two-seed development control. Trace is post-hoc and never supplied to AI. Concurrent timings are excluded."
+}

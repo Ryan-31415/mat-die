@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 21120,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "ac66a947fefa232108539323f2d1e4fd4613643540519c3d880ee64c5a787004",
+  "testReportSha256": "54d1451e8907941198a41297d6997f25b5a0eaad20522053ee6cd28d801ac35c",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-09T23:23:33.715Z",
+  "wallSeconds": 36.5748488,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-flask-control-001\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

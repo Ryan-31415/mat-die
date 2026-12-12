@@ -1,0 +1,13 @@
+{
+  "attempt": 1,
+  "startedAt": "2026-10-09T06:37:34.723Z",
+  "endedAt": "2026-10-09T06:37:40.590Z",
+  "executorSha256": "24f4ca0ba9642b728b59da77c02ea715ac189ba1472fe9ccdd1d2bc1818d4b6d",
+  "workers": 1,
+  "maxHours": 24,
+  "shardCount": 1,
+  "attemptedShards": 1,
+  "budgetExpired": false,
+  "interrupted": false,
+  "errors": []
+}

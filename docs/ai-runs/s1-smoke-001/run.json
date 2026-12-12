@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "candidateSha256": "bec6990b083d5bb9bc06d30d189fb0b195bccbf519e4297a8edfbd4477de94e9",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "f1b7891488ae1c3f8178d1374d33373fa97cd743f7dd009479cc0315887228ad",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "smoke",
+    "seedNamespace": "smoke",
+    "characters": [
+      "gladiator",
+      "archer",
+      "mage",
+      "ninja",
+      "scientist",
+      "hunter",
+      "reaper",
+      "ice-mage",
+      "hacker",
+      "rocketeer"
+    ],
+    "maps": [
+      "default",
+      "wasteland",
+      "graveyard",
+      "jungle",
+      "volcano"
+    ],
+    "presets": [
+      "easy",
+      "medium",
+      "hard",
+      "perfect"
+    ],
+    "seeds": [
+      860902634
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 400
+  },
+  "manifestPath": "scripts/fixtures/ai-eval-smoke.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T04:04:11.196Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

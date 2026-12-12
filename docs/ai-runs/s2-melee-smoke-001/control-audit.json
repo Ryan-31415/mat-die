@@ -1,0 +1,1032 @@
+{
+  "games": 288,
+  "versionPairs": 144,
+  "physicalFields": [
+    "status",
+    "winner",
+    "score",
+    "seconds",
+    "finalHealth",
+    "ledgerErrors",
+    "metrics",
+    "meleeOpportunity"
+  ],
+  "priorRunMismatches": [],
+  "currentFrozenMismatches": [],
+  "traceChanges": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/1/enemy-ready/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 23,
+        "commandedMovementMs": 1280,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 1040,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 23,
+        "commandedMovementMs": 1280,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 48,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/2/enemy-ready/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 15,
+        "commandedMovementMs": 1120,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 928,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 15,
+        "commandedMovementMs": 1120,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 16,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/1/active-swing/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 2,
+        "commandedMovementMs": 752,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 128,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 2,
+        "commandedMovementMs": 752,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 16,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/2/active-swing/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 17,
+        "commandedMovementMs": 1216,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 560,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 17,
+        "commandedMovementMs": 1216,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 16,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/1/enemy-ready/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 26,
+        "commandedMovementMs": 832,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 832,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 26,
+        "commandedMovementMs": 832,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/2/enemy-ready/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 61,
+        "commandedMovementMs": 1616,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 1440,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 61,
+        "commandedMovementMs": 1616,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/1/active-swing/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 464,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 304,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 464,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/2/active-swing/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 34,
+        "commandedMovementMs": 976,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 560,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 34,
+        "commandedMovementMs": 976,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/1/enemy-ready/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 784,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 784,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 784,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/2/enemy-ready/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 68,
+        "commandedMovementMs": 1840,
+        "commandedNoProgressMs": 32,
+        "forcedImmobilityMs": 1456,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 68,
+        "commandedMovementMs": 1840,
+        "commandedNoProgressMs": 32,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/1/active-swing/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 11,
+        "commandedMovementMs": 496,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 288,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 11,
+        "commandedMovementMs": 496,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/2/active-swing/current",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 54,
+        "commandedMovementMs": 1376,
+        "commandedNoProgressMs": 64,
+        "forcedImmobilityMs": 608,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 54,
+        "commandedMovementMs": 1376,
+        "commandedNoProgressMs": 64,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/1/enemy-ready/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 23,
+        "commandedMovementMs": 1280,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 1040,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 23,
+        "commandedMovementMs": 1280,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 48,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/2/enemy-ready/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 15,
+        "commandedMovementMs": 1120,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 928,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 15,
+        "commandedMovementMs": 1120,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 16,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/1/active-swing/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 2,
+        "commandedMovementMs": 752,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 128,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 2,
+        "commandedMovementMs": 752,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 16,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/429118591/2/active-swing/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 17,
+        "commandedMovementMs": 1216,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 560,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 17,
+        "commandedMovementMs": 1216,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 16,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/1/enemy-ready/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 26,
+        "commandedMovementMs": 832,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 832,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 26,
+        "commandedMovementMs": 832,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/2/enemy-ready/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 61,
+        "commandedMovementMs": 1616,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 1440,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 61,
+        "commandedMovementMs": 1616,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/1/active-swing/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 464,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 304,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 464,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/429118591/2/active-swing/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 34,
+        "commandedMovementMs": 976,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 560,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 34,
+        "commandedMovementMs": 976,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/1/enemy-ready/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 784,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 784,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 13,
+        "commandedMovementMs": 784,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/2/enemy-ready/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 68,
+        "commandedMovementMs": 1840,
+        "commandedNoProgressMs": 32,
+        "forcedImmobilityMs": 1456,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 68,
+        "commandedMovementMs": 1840,
+        "commandedNoProgressMs": 32,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 30,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/1/active-swing/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 11,
+        "commandedMovementMs": 496,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 288,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 11,
+        "commandedMovementMs": 496,
+        "commandedNoProgressMs": 0,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/429118591/2/active-swing/baseline",
+      "field": "candidateTrace",
+      "before": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 54,
+        "commandedMovementMs": 1376,
+        "commandedNoProgressMs": 64,
+        "forcedImmobilityMs": 608,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      },
+      "after": {
+        "frames": 118,
+        "aliveMs": 2000,
+        "directionReversals": 54,
+        "commandedMovementMs": 1376,
+        "commandedNoProgressMs": 64,
+        "forcedImmobilityMs": 0,
+        "wallBlockedMs": 0,
+        "failedJumpIncreases": 0,
+        "damageDuringAttackCooldown": 0,
+        "inputMismatchMs": {
+          "movement": 0,
+          "jump": 0,
+          "attack": 0,
+          "skill": 0,
+          "ultimate": 0
+        },
+        "inferenceErrors": {}
+      }
+    }
+  ],
+  "traceFieldChanges": {
+    "forcedImmobilityMs": 24
+  },
+  "unexpectedTraceFields": [],
+  "timingCompared": false,
+  "note": "Timing is excluded. Prior trace definition was 1; current is 2. Neither run establishes tactical improvement."
+}

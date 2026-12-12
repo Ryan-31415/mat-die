@@ -1,0 +1,41 @@
+{
+  "source": "docs/ai-runs/s4-charge-start-divergence-001/rocketeer-2430541141-p1.json",
+  "condition": {
+    "enemy": "rocketeer",
+    "seed": 2430541141,
+    "side": 1,
+    "scoreDelta": -1
+  },
+  "effectiveSeed": 455003142,
+  "beforeBundle": "b16bfae098d098ad315c5696deb65b2b1ddaf845d1c65418961b36c9fe72b7ca",
+  "afterBundle": "221fe373a907b063fc677d0c209075cdc13f308589aa1469f586f720ef868c7f",
+  "now": 16064,
+  "self": {
+    "x": 504.03999999999996,
+    "y": 255.9680000000002,
+    "charging": false
+  },
+  "enemy": {
+    "x": 557.5200000000002,
+    "y": 355.4176,
+    "velocityY": -630.3999999999999
+  },
+  "beforeKeys": [
+    "d",
+    "g"
+  ],
+  "afterKeys": [
+    "d"
+  ],
+  "beforeGoal": {
+    "x": 560,
+    "y": 300
+  },
+  "afterGoal": {
+    "x": 560,
+    "y": 300
+  },
+  "observedJumpCount": 6.071891473675897,
+  "observedJumpCadenceCount": 5.310100728223694,
+  "note": "Same permitted history. A changed admission is not proof of final victory or moving-caster forecast accuracy."
+}

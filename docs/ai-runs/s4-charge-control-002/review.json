@@ -1,0 +1,99 @@
+{
+  "games": 36,
+  "historicalMatchedGames": 36,
+  "differences": [
+    {
+      "id": "scientist/gladiator/wasteland/perfect/1476252826/2",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "scientist/ninja/wasteland/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -5.600000000000023,
+      "receivedDelta": 0
+    },
+    {
+      "id": "scientist/ninja/wasteland/perfect/2430541141/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -35,
+      "receivedDelta": 0
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/1476252826/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 42.89666666666673,
+      "receivedDelta": -6.800000000000011
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -50.00000000000009,
+      "receivedDelta": 53.69833333333334
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/2430541141/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": -9.800000000000033,
+      "receivedDelta": -69.4
+    }
+  ],
+  "totals": {
+    "gladiator": {
+      "games": 12,
+      "score": 10,
+      "damage": 1445.432000000001,
+      "received": 865.8000000000003
+    },
+    "ninja": {
+      "games": 12,
+      "score": 7.5,
+      "damage": 1139.44,
+      "received": 1064.8000000000002
+    },
+    "scientist": {
+      "games": 12,
+      "score": 4,
+      "damage": 274.01666666666694,
+      "received": 1015.9933333333335
+    }
+  },
+  "overall": {
+    "score": 0.5972222222222222,
+    "score95CI": [
+      0.3888888888888889,
+      0.8055555555555556
+    ]
+  },
+  "note": "Default perfect only; descriptive two-seed development control, not acceptance. All36conditions match the previous hysteresis panel; descriptive only. Runtime costs excluded."
+}

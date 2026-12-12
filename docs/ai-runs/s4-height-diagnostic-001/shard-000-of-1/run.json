@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "c929a38f1f447be16c26cc2161ef40b7f58e73714ef557ca2f6809a804e73f6b",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "929782ab9a4d6a486a0d1034fa41c9f712afb7bf79b79c13f1f605f5970aa0e1",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "executorSha256": "ac37876dc6b7fd5810c52207620d5caf8407e3b31c51292fcf1dadfea27cd621",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "paired",
+    "seedNamespace": "development",
+    "characters": [
+      "gladiator",
+      "archer",
+      "scientist",
+      "hunter"
+    ],
+    "maps": [
+      "default",
+      "graveyard",
+      "volcano"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1476252826
+    ],
+    "roundSeconds": 10,
+    "startTime": 10000,
+    "expectedGames": 48,
+    "patterns": [
+      "jump"
+    ]
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"paired\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"gladiator\", \"archer\", \"scientist\", \"hunter\"],\n  \"maps\": [\"default\", \"graveyard\", \"volcano\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [1476252826],\n  \"patterns\": [\"jump\"],\n  \"roundSeconds\": 10,\n  \"startTime\": 10000,\n  \"expectedGames\": 48\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-height-diagnostic.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-10T23:33:42.120Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

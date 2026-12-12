@@ -1,0 +1,21 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "metadataSha256": "0fe00edc59b14eef82489274341570bc11e7c0e0f553e094faa728698efe3086",
+  "testReportSha256": "98dc6dc7de924985f6b6496b7e74fc20a029a7bc5404d1e169229317c28dea69",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-09T05:18:48.352Z",
+  "wallSeconds": 11.1949911,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-session-smoke-001\\shard-001-of-4/vitest.json"
+  ]
+}

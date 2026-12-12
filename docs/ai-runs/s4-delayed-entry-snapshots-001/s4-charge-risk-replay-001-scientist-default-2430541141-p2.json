@@ -1,0 +1,41 @@
+{
+  "source": "docs/ai-runs/s4-charge-risk-replay-001/scientist-default-2430541141-p2.json",
+  "condition": {
+    "enemy": "scientist",
+    "map": "default",
+    "seed": 2430541141,
+    "side": 2,
+    "scoreDelta": 0
+  },
+  "effectiveSeed": 3301360656,
+  "beforeBundle": "b16bfae098d098ad315c5696deb65b2b1ddaf845d1c65418961b36c9fe72b7ca",
+  "afterBundle": "221fe373a907b063fc677d0c209075cdc13f308589aa1469f586f720ef868c7f",
+  "now": 39744,
+  "self": {
+    "x": 723.5399999999998,
+    "y": 326.79680000000013,
+    "charging": false
+  },
+  "enemy": {
+    "x": 356.7168777156984,
+    "y": 421.7216000000002,
+    "velocityY": 825.6000000000006
+  },
+  "beforeKeys": [
+    "arrowLeft"
+  ],
+  "afterKeys": [
+    "arrowLeft"
+  ],
+  "beforeGoal": {
+    "x": 479.53999999999985,
+    "y": 287.68000000000006
+  },
+  "afterGoal": {
+    "x": 479.53999999999985,
+    "y": 287.68000000000006
+  },
+  "observedJumpCount": 14.39504991540894,
+  "observedJumpCadenceCount": 14.140009109210796,
+  "note": "Same permitted history. A changed admission is not proof of final victory or moving-caster forecast accuracy."
+}

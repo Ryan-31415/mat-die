@@ -1,0 +1,16 @@
+{
+  "baseline": {
+    "eligible": 296,
+    "used": 265,
+    "completedSwings": 1227,
+    "geometricMisses": 23
+  },
+  "current": {
+    "eligible": 296,
+    "used": 292,
+    "completedSwings": 1355,
+    "geometricMisses": 4
+  },
+  "missedCases": [],
+  "note": "Development evidence only. Opportunity improvement does not waive the geometric miss gate or baseline-zero preservation."
+}

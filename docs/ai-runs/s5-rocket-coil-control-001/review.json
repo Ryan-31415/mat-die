@@ -1,0 +1,72 @@
+{
+  "games": 80,
+  "unchangedScientistMirrorControls": 20,
+  "totals": {
+    "rocketeer": {
+      "games": 40,
+      "score": 25,
+      "draws": 4,
+      "damage": 2735.1,
+      "received": 2915.7566666666685,
+      "skillMana": 9270
+    },
+    "scientist": {
+      "games": 40,
+      "score": 18,
+      "draws": 4,
+      "damage": 2756.9600000000037,
+      "received": 2702.691666666668,
+      "skillMana": 9765
+    }
+  },
+  "maps": {
+    "default": {
+      "games": 16,
+      "score": 8,
+      "draws": 0,
+      "damage": 1120.9616666666675,
+      "received": 1061.4000000000008,
+      "skillMana": 4935
+    },
+    "wasteland": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "damage": 1007.8850000000003,
+      "received": 1204.3933333333337,
+      "skillMana": 5310
+    },
+    "graveyard": {
+      "games": 16,
+      "score": 11,
+      "draws": 0,
+      "damage": 1357.8850000000016,
+      "received": 1318.418333333334,
+      "skillMana": 4050
+    },
+    "jungle": {
+      "games": 16,
+      "score": 7,
+      "draws": 0,
+      "damage": 1165.328333333334,
+      "received": 1194.2366666666671,
+      "skillMana": 4740
+    },
+    "volcano": {
+      "games": 16,
+      "score": 8,
+      "draws": 8,
+      "damage": 840.0000000000016,
+      "received": 840.0000000000016,
+      "skillMana": 0
+    }
+  },
+  "overall": {
+    "score": 0.5375,
+    "score95CI": [
+      0.4125,
+      0.6625
+    ]
+  },
+  "note": "Default perfect, two existing development seeds, original current-rule baseline. No preceding identical Rocketeer duel panel: this is not an isolated win-rate gain estimate. Skill mana totals do not alone establish efficiency; no CPU acceptance from concurrent runs."
+}

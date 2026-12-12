@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-10-11T01:03:46.280Z",
+  "games": 400,
+  "shards": [
+    {
+      "shard": 0,
+      "games": 200,
+      "valid": true,
+      "wallSeconds": 631.5841888
+    },
+    {
+      "shard": 1,
+      "games": 200,
+      "valid": true,
+      "wallSeconds": 634.2110140999999
+    }
+  ],
+  "sourcesUnchanged": true,
+  "estimatedFullPanelHours": 7.046789045555554,
+  "estimatedRemainingHours": 6.870619319416666,
+  "method": "First two concurrent 200-game terminal shards; 40 serial batches at this observed slower shard time.",
+  "limitations": "Initial shards cover a limited deterministic subset; character/map durations and later slowdown may differ. This estimate does not change the 24h cap or acceptance gates."
+}

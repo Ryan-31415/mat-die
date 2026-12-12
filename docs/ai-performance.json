@@ -1,0 +1,124 @@
+{
+  "measuredAt": "2026-10-06T16:57:55.537Z",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "platform": "win32",
+  "arch": "x64",
+  "baselinePath": "scripts/fixtures/gameAI-baseline.ts",
+  "baselineSha256": "c88547f7df74b2f2e6561617ea37bcbf7fe850606eb7c9479c8ff4f408a4604f",
+  "description": "Synthetic CPU benchmark; includes frame preparation. Does not measure browser rendering or total engine ticks.",
+  "results": [
+    {
+      "projectiles": 0,
+      "baseline": {
+        "meanMs": 0.3947,
+        "p95Ms": 0.8706,
+        "samples": 600
+      },
+      "current": {
+        "meanMs": 1.8246,
+        "p95Ms": 7.9879,
+        "samples": 600
+      },
+      "sharedWithThreeClones": {
+        "meanMs": 3.0072,
+        "p95Ms": 10.0852,
+        "samples": 600
+      },
+      "difficulty800ms": {
+        "meanMs": 1.4227,
+        "p95Ms": 4.225,
+        "samples": 600
+      },
+      "difficulty2000ms": {
+        "meanMs": 2.432,
+        "p95Ms": 9.7503,
+        "samples": 600
+      }
+    },
+    {
+      "projectiles": 20,
+      "baseline": {
+        "meanMs": 3.7729,
+        "p95Ms": 10.0784,
+        "samples": 600
+      },
+      "current": {
+        "meanMs": 5.9324,
+        "p95Ms": 19.8271,
+        "samples": 600
+      },
+      "sharedWithThreeClones": {
+        "meanMs": 9.1735,
+        "p95Ms": 23.1264,
+        "samples": 600
+      },
+      "difficulty800ms": {
+        "meanMs": 6.4104,
+        "p95Ms": 17.0257,
+        "samples": 600
+      },
+      "difficulty2000ms": {
+        "meanMs": 10.8778,
+        "p95Ms": 28.111,
+        "samples": 600
+      }
+    },
+    {
+      "projectiles": 60,
+      "baseline": {
+        "meanMs": 24.8516,
+        "p95Ms": 79.5663,
+        "samples": 600
+      },
+      "current": {
+        "meanMs": 23.9517,
+        "p95Ms": 70.9028,
+        "samples": 600
+      },
+      "sharedWithThreeClones": {
+        "meanMs": 50.826,
+        "p95Ms": 95.9394,
+        "samples": 600
+      },
+      "difficulty800ms": {
+        "meanMs": 29.6593,
+        "p95Ms": 81.8723,
+        "samples": 600
+      },
+      "difficulty2000ms": {
+        "meanMs": 42.0133,
+        "p95Ms": 86.1156,
+        "samples": 600
+      }
+    },
+    {
+      "projectiles": 120,
+      "baseline": {
+        "meanMs": 44.0589,
+        "p95Ms": 94.9073,
+        "samples": 600
+      },
+      "current": {
+        "meanMs": 34.4967,
+        "p95Ms": 67.6495,
+        "samples": 600
+      },
+      "sharedWithThreeClones": {
+        "meanMs": 69.7849,
+        "p95Ms": 160.7108,
+        "samples": 600
+      },
+      "difficulty800ms": {
+        "meanMs": 47.9262,
+        "p95Ms": 97.6212,
+        "samples": 600
+      },
+      "difficulty2000ms": {
+        "meanMs": 51.713,
+        "p95Ms": 101.0724,
+        "samples": 600
+      }
+    }
+  ]
+}

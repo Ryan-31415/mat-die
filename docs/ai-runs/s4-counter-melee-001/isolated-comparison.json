@@ -1,0 +1,528 @@
+{
+  "matched": 288,
+  "isolatedChanges": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/inside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/low-target/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/overlap/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/self-cooldown/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/self-cooldown/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/active-swing/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/active-swing/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/approach/current",
+      "fields": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/jump/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/shield-back/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/corner/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/corner/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/inside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/outside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/outside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/edge-in/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/edge-in/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/edge-touch/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/edge-touch/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/edge-out/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/edge-out/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/high-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/high-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/low-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/overlap/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/self-cooldown/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/self-cooldown/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/active-swing/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/jump/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/jump/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/corner/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/corner/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/pool/current",
+      "fields": [
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/inside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/inside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/outside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/outside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/edge-in/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/edge-touch/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/edge-touch/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/edge-out/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/edge-out/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/high-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/high-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/low-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/low-target/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/overlap/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/behind/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/self-cooldown/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/self-cooldown/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/active-swing/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/active-swing/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/approach/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/jump/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/jump/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/shield-front/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/shield-empty/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/shield-empty/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/corner/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ]
+    }
+  ]
+}

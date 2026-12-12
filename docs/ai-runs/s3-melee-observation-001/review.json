@@ -1,0 +1,506 @@
+{
+  "games": 576,
+  "totals": {
+    "medium/current": {
+      "games": 144,
+      "score": 75,
+      "damage": 2380,
+      "received": 702,
+      "eligible": 74,
+      "used": 43,
+      "completedSwings": 195,
+      "geometricMisses": 39
+    },
+    "medium/baseline": {
+      "games": 144,
+      "score": 73.5,
+      "damage": 2381,
+      "received": 681,
+      "eligible": 74,
+      "used": 43,
+      "completedSwings": 194,
+      "geometricMisses": 38
+    },
+    "hard/current": {
+      "games": 144,
+      "score": 117.5,
+      "damage": 3126,
+      "received": 600,
+      "eligible": 74,
+      "used": 55,
+      "completedSwings": 212,
+      "geometricMisses": 9
+    },
+    "hard/baseline": {
+      "games": 144,
+      "score": 117,
+      "damage": 3110,
+      "received": 615,
+      "eligible": 74,
+      "used": 55,
+      "completedSwings": 212,
+      "geometricMisses": 10
+    }
+  },
+  "differences": [
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/inside/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/2/high-target/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/hard/1029682996/1/enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0.5,
+      "damageDelta": 0,
+      "receivedDelta": -15
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/retreat/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/2/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/1/inside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/2/active-swing/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/1/shield-empty/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/retreat/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/2/jump/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/2/pool/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 6
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/2/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/hard/1029682996/2/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/2/enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0.5,
+      "damageDelta": 0,
+      "receivedDelta": -15
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/active-swing/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/2/corner/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -0.5,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/pool/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/2/outside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -1,
+      "damageDelta": -16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/2/edge-out/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -1,
+      "damageDelta": -16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/1/high-target/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 15
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/1/active-swing/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/archer/wasteland/medium/1029682996/1/unreflectable/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/2/overlap/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/behind/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/active-swing/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/jump/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/shield-back/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -1,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/hard/1029682996/1/shield-empty/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/pool/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/2/inside/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/outside/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/overlap/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0.5,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 15
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/hard/1029682996/2/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/medium/1029682996/1/shield-front/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/1/outside/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/1/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics",
+        "meleeOpportunity"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/hard/1029682996/2/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/2/retreat/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/medium/1029682996/2/shield-empty/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -1,
+      "damageDelta": -16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/overlap/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/medium/1029682996/1/enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    }
+  ],
+  "note": "One development seed, fixed 2s scenes, medium/hard only. No broad performance or noninferiority conclusion. Timings excluded."
+}

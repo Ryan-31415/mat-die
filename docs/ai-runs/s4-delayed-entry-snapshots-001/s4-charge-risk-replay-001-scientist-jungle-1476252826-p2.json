@@ -1,0 +1,41 @@
+{
+  "source": "docs/ai-runs/s4-charge-risk-replay-001/scientist-jungle-1476252826-p2.json",
+  "condition": {
+    "enemy": "scientist",
+    "map": "jungle",
+    "seed": 1476252826,
+    "side": 2,
+    "scoreDelta": 0
+  },
+  "effectiveSeed": 3797210553,
+  "beforeBundle": "b16bfae098d098ad315c5696deb65b2b1ddaf845d1c65418961b36c9fe72b7ca",
+  "afterBundle": "221fe373a907b063fc677d0c209075cdc13f308589aa1469f586f720ef868c7f",
+  "now": 65104,
+  "self": {
+    "x": 505.73999999999955,
+    "y": 288.39680000000004,
+    "charging": false
+  },
+  "enemy": {
+    "x": 506.6199999999991,
+    "y": 387.6736,
+    "velocityY": -755.1999999999999
+  },
+  "beforeKeys": [
+    "arrowRight"
+  ],
+  "afterKeys": [
+    "arrowRight"
+  ],
+  "beforeGoal": {
+    "x": 650,
+    "y": 340
+  },
+  "afterGoal": {
+    "x": 650,
+    "y": 340
+  },
+  "observedJumpCount": 9.076511537219384,
+  "observedJumpCadenceCount": 7.345743899663856,
+  "note": "Same permitted history. A changed admission is not proof of final victory or moving-caster forecast accuracy."
+}

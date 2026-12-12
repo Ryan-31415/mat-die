@@ -1,0 +1,436 @@
+{
+  "development": {
+    "panel": "development",
+    "gameCount": 80,
+    "uniqueIds": 80,
+    "beforeAfterPairs": 40,
+    "sides": {
+      "baseline": [
+        20,
+        20
+      ],
+      "current": [
+        20,
+        20
+      ]
+    },
+    "baselineHash": "7c457b45c9a656b9576aaec7db487190a338f999597b53a6d6442fe4a1c5b79b",
+    "candidateHash": "3a86661049a10004b5c4c02484ae876a9106edbee7a024a28a0024d468ea8701",
+    "scores": {
+      "baseline": {
+        "games": 40,
+        "wins": 6,
+        "draws": 2,
+        "points": 7,
+        "rate": 0.175
+      },
+      "current": {
+        "games": 40,
+        "wins": 5,
+        "draws": 1,
+        "points": 5.5,
+        "rate": 0.1375
+      }
+    },
+    "byEnemy": {
+      "archer": {
+        "baseline": {
+          "games": 10,
+          "wins": 4,
+          "draws": 2,
+          "points": 5,
+          "rate": 0.5
+        },
+        "current": {
+          "games": 10,
+          "wins": 4,
+          "draws": 1,
+          "points": 4.5,
+          "rate": 0.45
+        }
+      },
+      "gladiator": {
+        "baseline": {
+          "games": 10,
+          "wins": 0,
+          "draws": 0,
+          "points": 0,
+          "rate": 0
+        },
+        "current": {
+          "games": 10,
+          "wins": 0,
+          "draws": 0,
+          "points": 0,
+          "rate": 0
+        }
+      },
+      "ninja": {
+        "baseline": {
+          "games": 10,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.1
+        },
+        "current": {
+          "games": 10,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.1
+        }
+      },
+      "reaper": {
+        "baseline": {
+          "games": 10,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.1
+        },
+        "current": {
+          "games": 10,
+          "wins": 0,
+          "draws": 0,
+          "points": 0,
+          "rate": 0
+        }
+      }
+    },
+    "byMap": {
+      "default": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 2,
+          "draws": 0,
+          "points": 2,
+          "rate": 0.25
+        }
+      },
+      "wasteland": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        }
+      },
+      "graveyard": {
+        "baseline": {
+          "games": 8,
+          "wins": 2,
+          "draws": 0,
+          "points": 2,
+          "rate": 0.25
+        },
+        "current": {
+          "games": 8,
+          "wins": 1,
+          "draws": 1,
+          "points": 1.5,
+          "rate": 0.1875
+        }
+      },
+      "jungle": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        }
+      },
+      "volcano": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 2,
+          "points": 2,
+          "rate": 0.25
+        },
+        "current": {
+          "games": 8,
+          "wins": 0,
+          "draws": 0,
+          "points": 0,
+          "rate": 0
+        }
+      }
+    },
+    "actions": {
+      "baseline": {
+        "attackUses": 391,
+        "attackHits": 168,
+        "skillUses": 41,
+        "ultimateUses": 40,
+        "effectiveDamage": 2838.4890000000014,
+        "receivedDamage": 4231.4639999999945
+      },
+      "current": {
+        "attackUses": 360,
+        "attackHits": 169,
+        "skillUses": 30,
+        "ultimateUses": 39,
+        "effectiveDamage": 2879.034000000007,
+        "receivedDamage": 4131.127999999996
+      }
+    }
+  },
+  "holdout": {
+    "panel": "holdout",
+    "gameCount": 80,
+    "uniqueIds": 80,
+    "beforeAfterPairs": 40,
+    "sides": {
+      "baseline": [
+        20,
+        20
+      ],
+      "current": [
+        20,
+        20
+      ]
+    },
+    "baselineHash": "7c457b45c9a656b9576aaec7db487190a338f999597b53a6d6442fe4a1c5b79b",
+    "candidateHash": "de58bc499287e056c99b30b4673cc99a4f2329dbfc9d6d7dcd7ac0d87e4347bc",
+    "scores": {
+      "baseline": {
+        "games": 40,
+        "wins": 6,
+        "draws": 2,
+        "points": 7,
+        "rate": 0.175
+      },
+      "current": {
+        "games": 40,
+        "wins": 8,
+        "draws": 2,
+        "points": 9,
+        "rate": 0.225
+      }
+    },
+    "byEnemy": {
+      "archer": {
+        "baseline": {
+          "games": 10,
+          "wins": 4,
+          "draws": 2,
+          "points": 5,
+          "rate": 0.5
+        },
+        "current": {
+          "games": 10,
+          "wins": 5,
+          "draws": 2,
+          "points": 6,
+          "rate": 0.6
+        }
+      },
+      "gladiator": {
+        "baseline": {
+          "games": 10,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.1
+        },
+        "current": {
+          "games": 10,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.1
+        }
+      },
+      "ninja": {
+        "baseline": {
+          "games": 10,
+          "wins": 0,
+          "draws": 0,
+          "points": 0,
+          "rate": 0
+        },
+        "current": {
+          "games": 10,
+          "wins": 0,
+          "draws": 0,
+          "points": 0,
+          "rate": 0
+        }
+      },
+      "reaper": {
+        "baseline": {
+          "games": 10,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.1
+        },
+        "current": {
+          "games": 10,
+          "wins": 2,
+          "draws": 0,
+          "points": 2,
+          "rate": 0.2
+        }
+      }
+    },
+    "byMap": {
+      "default": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 2,
+          "draws": 0,
+          "points": 2,
+          "rate": 0.25
+        }
+      },
+      "wasteland": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        }
+      },
+      "graveyard": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 1,
+          "draws": 1,
+          "points": 1.5,
+          "rate": 0.1875
+        }
+      },
+      "jungle": {
+        "baseline": {
+          "games": 8,
+          "wins": 1,
+          "draws": 0,
+          "points": 1,
+          "rate": 0.125
+        },
+        "current": {
+          "games": 8,
+          "wins": 1,
+          "draws": 1,
+          "points": 1.5,
+          "rate": 0.1875
+        }
+      },
+      "volcano": {
+        "baseline": {
+          "games": 8,
+          "wins": 2,
+          "draws": 2,
+          "points": 3,
+          "rate": 0.375
+        },
+        "current": {
+          "games": 8,
+          "wins": 3,
+          "draws": 0,
+          "points": 3,
+          "rate": 0.375
+        }
+      }
+    },
+    "actions": {
+      "baseline": {
+        "attackUses": 378,
+        "attackHits": 129,
+        "skillUses": 39,
+        "ultimateUses": 39,
+        "effectiveDamage": 2649.038000000008,
+        "receivedDamage": 4069.9539999999924
+      },
+      "current": {
+        "attackUses": 428,
+        "attackHits": 142,
+        "skillUses": 41,
+        "ultimateUses": 40,
+        "effectiveDamage": 2668.126500000008,
+        "receivedDamage": 3908.3500000000026
+      }
+    }
+  },
+  "cpuByProjectile": {
+    "0": {
+      "p95Ratios": [
+        0.41525277008321126,
+        1.323829201102535,
+        2.2206616955044804
+      ],
+      "medianP95Ratio": 1.323829201102535
+    },
+    "20": {
+      "p95Ratios": [
+        1.073672854766714,
+        1.1440194451722079,
+        1.6883212165673451
+      ],
+      "medianP95Ratio": 1.1440194451722079
+    },
+    "60": {
+      "p95Ratios": [
+        0.9997350738181893,
+        1.1724238096391297,
+        1.475277728347636
+      ],
+      "medianP95Ratio": 1.1724238096391297
+    },
+    "120": {
+      "p95Ratios": [
+        1.2782769591205516,
+        1.3697039178547241,
+        1.4183540268965344
+      ],
+      "medianP95Ratio": 1.3697039178547241
+    }
+  }
+}

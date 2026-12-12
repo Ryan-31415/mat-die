@@ -1,0 +1,673 @@
+{
+  "controlPairsUnchanged": 1176,
+  "previous": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-melee-target-development-001",
+  "isolatedChanges": [
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/1/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/retreat/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/1/approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/1029682996/1/parry/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/1598583075/1/parry/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/4061292130/1/unreflectable/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/2/outside/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/2/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/2/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/2/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/2/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/2/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/2/retreat/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4127276169/2/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/2/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/retreat/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/retreat/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/4061292130/1/parry/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/4127276169/1/unreflectable/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/2/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/2/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/2/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/2/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/2/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1598583075/2/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/2/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/2/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1598583075/1/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/retreat/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/4127276169/1/parry/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/1029682996/1/unreflectable/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/1598583075/1/unreflectable/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/2/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/2/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/2/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/2/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/2/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/2/behind/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1598583075/2/enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/2/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/2/turn/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": 0
+    }
+  ]
+}

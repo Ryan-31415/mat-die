@@ -1,0 +1,1923 @@
+{
+  "dateKst": "2026-10-13",
+  "head": "9ec3a058fb222b158415e00749ca40447851ab2f",
+  "branch": "main",
+  "historicalCandidateCommit": "6496c5acc3004b83f895397e53e828c1b876201d",
+  "baselineCommit": "13a8ad4773e1e1c00efce97fa2468675031333e0",
+  "baselineHash": "1d09e386481bcdb536fedf13ed8f9a7cb4965ab63e84de71fd50a25a3135ce4a",
+  "measuredCandidateHash": "54f2838cdbee615111fae8b963162a56efaac56078c487c0759d6219d9bcb802",
+  "historicalRebuildHash": "54f2838cdbee615111fae8b963162a56efaac56078c487c0759d6219d9bcb802",
+  "currentBundleHash": "54f58a6239a33d924715361e30161f1f6a95914c8e396002c6f2b62d38cac316",
+  "currentNode": "v22.18.0",
+  "currentCpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "historicalSources": [
+    {
+      "path": "src/test/aiCpuScenes.ts",
+      "historicalSha256": "72169a6feb1cfe8f7889031dc048ef7bf5ab0ed423515e46e9a377b2d0f02c4a",
+      "currentSha256": "72169a6feb1cfe8f7889031dc048ef7bf5ab0ed423515e46e9a377b2d0f02c4a",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/controller.ts",
+      "historicalSha256": "a72f22b82ab0d2b7c37632d35a357570c01238cbe866720b35838a13a078e705",
+      "currentSha256": "13b70fb557b0e1aedf7d7574843d6702199b9fc9e4c9f88b0f6511ef2012e727",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/types/game.ts",
+      "historicalSha256": "db69ee60f06fb2620dc41de9aa2461d1e4afbb8c8004a7189b08b2c4960037e8",
+      "currentSha256": "72282c8c58a6f4705534b099c0db855e765b7b7f6ecc5373bbaab5f2c5a9eefc",
+      "normalizedEqual": false
+    },
+    {
+      "path": "src/types/ai.ts",
+      "historicalSha256": "220073281e5f3f2fde64bcb18141dc6a9a08ff55d5f993c23008e1e2f191f41b",
+      "currentSha256": "14395d39e020c678791722d78f54f4f18b034322fd062610a55d17e50883dbe1",
+      "normalizedEqual": false
+    },
+    {
+      "path": "src/types/projectile.ts",
+      "historicalSha256": "6cd5e5ae8f8825bfced1cf6f72204512261019c57889a7ec407016c25f989639",
+      "currentSha256": "6247480af29809de84ce126d741bb3d5cd30d67e06182fdc20123c71fbba9623",
+      "normalizedEqual": false
+    },
+    {
+      "path": "src/types/map.ts",
+      "historicalSha256": "e81819439c1dea04171bb11b78db4bd3aaaf1b0c9a918202a790bd16121c7d91",
+      "currentSha256": "7f4c54ee1f638719d040872f765f0f1a98f3df0511dc837286997274abbd86fe",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/difficulty.ts",
+      "historicalSha256": "4db04df4c62ac98845c2ff783d938781e7a4693f98c1d5cfc8c296e301cacaf2",
+      "currentSha256": "4db04df4c62ac98845c2ff783d938781e7a4693f98c1d5cfc8c296e301cacaf2",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/world.ts",
+      "historicalSha256": "5ce698f3ad164df7ed4fb3778fa4c5d41e0ecec9487b562c782fe97380883053",
+      "currentSha256": "008f7362daca973573ac4ac5de9f19eb407d5d140d0dc14191f7defc1943b207",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/perception.ts",
+      "historicalSha256": "7d4c55cddc9ac9e8fb9ec0c7cfb5b955386a4ed07b19678c2067931fd79b806f",
+      "currentSha256": "297136740e106e3256394649d01d19019ae5f4ed9a379a42d35fc674e602fe86",
+      "normalizedEqual": false
+    },
+    {
+      "path": "src/hooks/ai/learning.ts",
+      "historicalSha256": "21bf7896f8b459018cb530ff0ff05c39d7fd847e9501e05b886a4f64f4505da8",
+      "currentSha256": "21bf7896f8b459018cb530ff0ff05c39d7fd847e9501e05b886a4f64f4505da8",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/useGameEngine.ts",
+      "historicalSha256": "72b2d92dab3ee7b12c8f9e25df30e75fffc93d4e59a0b8146a1c2f851c7aa12d",
+      "currentSha256": "d0aa39910d3e18f1614a2f481caa78515c769a90bc3b5e83ae26100e0dd3b620",
+      "normalizedEqual": false
+    },
+    {
+      "path": "src/types/platform.ts",
+      "historicalSha256": "da987bf1807f943f3c4565def624cc7fa5111b874ad7d7938619cfd9efcfa601",
+      "currentSha256": "be8b6caa4350b2ba35ac9747f382e4cb0e658e78d9c536b509fefcf52994b449",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/forecast.ts",
+      "historicalSha256": "b1b38e25b6c6a865f219fba2d213dfd91db2d49a976b6d5bf1fde8bf35feb6d8",
+      "currentSha256": "b1b38e25b6c6a865f219fba2d213dfd91db2d49a976b6d5bf1fde8bf35feb6d8",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/types/combatPhysics.ts",
+      "historicalSha256": "11e88786c414099b5c14069c30c3628fc4bc37d827a2fb1a77f3054594f60e67",
+      "currentSha256": "b507c11032764e7f8f137c042b3d7fbfda9a78a2567be593f632a89b268257e4",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/navigation.ts",
+      "historicalSha256": "555060f6a4aee8d28012695005bc7f0de6793a4a887cd01bd386c3b47e14f813",
+      "currentSha256": "555060f6a4aee8d28012695005bc7f0de6793a4a887cd01bd386c3b47e14f813",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/state.ts",
+      "historicalSha256": "7be395a4dc98b4c3c1218fcd5bdd527eb755d9607c3d5ba9f9e854528a6246c4",
+      "currentSha256": "7be395a4dc98b4c3c1218fcd5bdd527eb755d9607c3d5ba9f9e854528a6246c4",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/matchup.ts",
+      "historicalSha256": "af783b4097bb51cc5f8ca330032cce0040faddfe9fe9850a4f76c8b59128abec",
+      "currentSha256": "af783b4097bb51cc5f8ca330032cce0040faddfe9fe9850a4f76c8b59128abec",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/random.ts",
+      "historicalSha256": "17511d7be42bfc30b7a62f5e014f7ed0423e97ef2fe7a39260af9f0bb46a34f0",
+      "currentSha256": "17511d7be42bfc30b7a62f5e014f7ed0423e97ef2fe7a39260af9f0bb46a34f0",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/actionStart.ts",
+      "historicalSha256": "7b1e1d34ce234dea371f8912a443219077d0055ccac933d31a7d961e9c404540",
+      "currentSha256": "7b1e1d34ce234dea371f8912a443219077d0055ccac933d31a7d961e9c404540",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/combat.ts",
+      "historicalSha256": "a40ae89e43b8758a8ca8ec9a6a6bd9b9ea165109fd3f461c9a8941c0022eb82c",
+      "currentSha256": "a40ae89e43b8758a8ca8ec9a6a6bd9b9ea165109fd3f461c9a8941c0022eb82c",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/charge.ts",
+      "historicalSha256": "117f82a7fda5108201acd54fce3a035f2e74c2ade987617c7072a1ba4267659a",
+      "currentSha256": "117f82a7fda5108201acd54fce3a035f2e74c2ade987617c7072a1ba4267659a",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/archerShot.ts",
+      "historicalSha256": "eadd4736209482b9a1caf18fff532a7a091e5795c070965ae381e205e1847dad",
+      "currentSha256": "a4e68674dce5e42eac99ff5af590931c201ce5e9ad1fbdd1a89352dfb23221a1",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/rangedShots.ts",
+      "historicalSha256": "0cf14c85cfff9f963d5fa58a12dfe781e49bfd49551e4c0507f9458930abdc32",
+      "currentSha256": "0cf14c85cfff9f963d5fa58a12dfe781e49bfd49551e4c0507f9458930abdc32",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/meleeOpportunity.ts",
+      "historicalSha256": "3b983d449399b61afa43b07c364065a4d56b5e55e97e61bead9d9e00b3c22ec6",
+      "currentSha256": "3b983d449399b61afa43b07c364065a4d56b5e55e97e61bead9d9e00b3c22ec6",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/rangedEnvironment.ts",
+      "historicalSha256": "c5fa9646d72ec4e30dcb7eb6b2d8fb726b66f630c40bbc446c2a3adb8321c651",
+      "currentSha256": "c5fa9646d72ec4e30dcb7eb6b2d8fb726b66f630c40bbc446c2a3adb8321c651",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/coilClear.ts",
+      "historicalSha256": "4b3aec8f4e77df80815b6ee1f9fbf509a1d939539475173f9d837e1fa4c182a6",
+      "currentSha256": "4b3aec8f4e77df80815b6ee1f9fbf509a1d939539475173f9d837e1fa4c182a6",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/coil.ts",
+      "historicalSha256": "6e1063159ec9382653fdddeff646b7f20d4496594a0518e84f01c37c61f3fdc6",
+      "currentSha256": "6e1063159ec9382653fdddeff646b7f20d4496594a0518e84f01c37c61f3fdc6",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/estimation.ts",
+      "historicalSha256": "fd7e216b4388074ab779f49aca8d156399ff6286e124649f05df508f76d890bd",
+      "currentSha256": "fd7e216b4388074ab779f49aca8d156399ff6286e124649f05df508f76d890bd",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/types/engineRuntime.ts",
+      "historicalSha256": "090b8e236eaaf1c680a9f6bb4d4ccf7edfc73a4172890062b44b35e960cc6bee",
+      "currentSha256": "090b8e236eaaf1c680a9f6bb4d4ccf7edfc73a4172890062b44b35e960cc6bee",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/gameAI.ts",
+      "historicalSha256": "fdc25698625bd38a38497f9dd93c121fc636676c448a76aac36883e741b16851",
+      "currentSha256": "fdc25698625bd38a38497f9dd93c121fc636676c448a76aac36883e741b16851",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/diagnostics.ts",
+      "historicalSha256": "1d61686da899cf6ceaabcb0655778dddf1d4e41987185f45c3f11131b26b087b",
+      "currentSha256": "1d61686da899cf6ceaabcb0655778dddf1d4e41987185f45c3f11131b26b087b",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/rocketeer.ts",
+      "historicalSha256": "9321c0bfcc440aec8f07d2c8844d834ed2d9643467bacf47fe532e460b2d2640",
+      "currentSha256": "fc65342cb609763ebc7a4cd34396fd71ec2b8f3e4ed4daa3589a938c4ad6d3d3",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/hunter.ts",
+      "historicalSha256": "5ee4cb4cbf9c0ae32943cda678432fc2ab05d30a96ef6e2979b530f3d3244dfa",
+      "currentSha256": "5ee4cb4cbf9c0ae32943cda678432fc2ab05d30a96ef6e2979b530f3d3244dfa",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/directShot.ts",
+      "historicalSha256": "1b94c8254716259356ceed0e9555b5f0d3a903c58ae0314fc759b565b5c66bcd",
+      "currentSha256": "73b781b63d1211947118b6ac75056e09fdc85241000bc600956ea35dd074d78c",
+      "normalizedEqual": true
+    },
+    {
+      "path": "src/hooks/ai/scientist.ts",
+      "historicalSha256": "f9e3edaead2145925613d3df550830d9e2d39743bd7805627c22f263a25f939c",
+      "currentSha256": "a8b13dba229930a24e9cb6cd73bb9cceb69aa10bd1bac7555ca04b7b5398dac4",
+      "normalizedEqual": true
+    }
+  ],
+  "files": [
+    {
+      "path": "src/test/stage3Report.md",
+      "sha256": "66a70622eac0aea36b9b595c32b7c5333303066e6d492beebc1f2e4d35469eea",
+      "size": 13054,
+      "createdUtc": "2026-10-12T22:09:47.959Z",
+      "modifiedUtc": "2026-10-12T22:10:21.829Z"
+    },
+    {
+      "path": "src/test/stage3Results.json",
+      "sha256": "1a7752c44bdcd31aa5fd53c888dc52557fc9ae40bf56ddaaede9698c96b60d7c",
+      "size": 32210,
+      "createdUtc": "2026-10-12T22:06:09.884Z",
+      "modifiedUtc": "2026-10-12T22:07:38.129Z"
+    },
+    {
+      "path": "src/test/stage3Tools.mjs",
+      "sha256": "3dfdf004c82585d2f83c18449078d24fb264d39c269d87bde05fb3d712147397",
+      "size": 7041,
+      "createdUtc": "2026-10-12T21:48:23.568Z",
+      "modifiedUtc": "2026-10-12T22:06:53.460Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/cpu.json",
+      "sha256": "4ff6a17323e3fae97f99d7b3bec9133bf592ffb4dbc6149d41dbf52dd4ee3484",
+      "size": 12877,
+      "createdUtc": "2026-10-12T22:00:17.455Z",
+      "modifiedUtc": "2026-10-12T22:04:07.378Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/cpu-budget.json",
+      "sha256": "d8b94450ee1c3313d5729ba29a0c1c7dd535d76d0c99519b003845cbf1ffe1d9",
+      "size": 40,
+      "createdUtc": "2026-10-12T21:59:20.994Z",
+      "modifiedUtc": "2026-10-12T22:04:07.378Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/cpu-1.json",
+      "sha256": "19c3b1c48cc7cfb687e818f2a44ea20a0ebcdfa48ded964cb37f5a571d3a756b",
+      "size": 12842,
+      "createdUtc": "2026-10-12T22:00:17.455Z",
+      "modifiedUtc": "2026-10-12T22:00:17.455Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/cpu-2.json",
+      "sha256": "4ff6a17323e3fae97f99d7b3bec9133bf592ffb4dbc6149d41dbf52dd4ee3484",
+      "size": 12877,
+      "createdUtc": "2026-10-12T22:04:07.378Z",
+      "modifiedUtc": "2026-10-12T22:04:07.378Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/baseline.cjs",
+      "sha256": "1d09e386481bcdb536fedf13ed8f9a7cb4965ab63e84de71fd50a25a3135ce4a",
+      "size": 440693,
+      "createdUtc": "2026-10-12T21:48:28.354Z",
+      "modifiedUtc": "2026-10-12T21:48:28.354Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/baseline.cjs.json",
+      "sha256": "42654a3e1861266b5a7127909dbc8667016ed66a1074ca3bb2bbde3039837db4",
+      "size": 6061,
+      "createdUtc": "2026-10-12T21:48:28.414Z",
+      "modifiedUtc": "2026-10-12T21:48:28.414Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/parity.json",
+      "sha256": "2d493cf89eb5839ecf9b2a4a437c156d2db3fba3b480eb5c20d6d928684185f9",
+      "size": 192,
+      "createdUtc": "2026-10-12T21:55:38.875Z",
+      "modifiedUtc": "2026-10-12T22:02:47.342Z"
+    },
+    {
+      "path": "docs/ai-runs/stage3/counts.json",
+      "sha256": "f837959f80dcb74a1e6baf17389faad6237920babffe2674622b6a8c593b31ef",
+      "size": 4295,
+      "createdUtc": "2026-10-12T22:06:58.921Z",
+      "modifiedUtc": "2026-10-12T22:06:58.923Z"
+    }
+  ],
+  "runs": [
+    {
+      "number": 1,
+      "node": "v22.18.0",
+      "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+      "candidateHash": "041a29bc8ed47f296829d0032f851c4d42d7a3f1c60eda55f2959123b7de9fe6",
+      "baselineHash": "1d09e386481bcdb536fedf13ed8f9a7cb4965ab63e84de71fd50a25a3135ce4a",
+      "elapsedMs": 56459.3514,
+      "conditions": [
+        {
+          "key": "hunter/0",
+          "before": {
+            "mean": 0.7919156249999915,
+            "p95": 1.6406999999999243,
+            "p99": 4.224799999999959
+          },
+          "after": {
+            "mean": 0.8024593750000051,
+            "p95": 1.7228999999999814,
+            "p99": 2.530300000000125
+          },
+          "p95ChangePercent": 5.010056683126773,
+          "pairedP95ChangePercent": [
+            -7.447078388814232,
+            5.010056683126773,
+            49.18474772114554
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 0,
+              "repeat": 0,
+              "before": {
+                "mean": 1.0984349999999978,
+                "p95": 3.5476999999999634,
+                "p99": 4.47199999999998
+              },
+              "current": {
+                "mean": 1.0348281250000029,
+                "p95": 3.2835000000000036,
+                "p99": 4.116399999999999
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 0,
+              "repeat": 1,
+              "before": {
+                "mean": 0.7919156249999915,
+                "p95": 1.6406999999999243,
+                "p99": 4.224799999999959
+              },
+              "current": {
+                "mean": 0.8024593750000051,
+                "p95": 1.7228999999999814,
+                "p99": 2.530300000000125
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 0,
+              "repeat": 2,
+              "before": {
+                "mean": 0.3980631250000172,
+                "p95": 0.7789000000000215,
+                "p99": 0.9914000000001124
+              },
+              "current": {
+                "mean": 0.5196056249999998,
+                "p95": 1.1620000000000346,
+                "p99": 1.8968999999999596
+              }
+            }
+          ]
+        },
+        {
+          "key": "hunter/20",
+          "before": {
+            "mean": 1.552771249999975,
+            "p95": 2.413300000000163,
+            "p99": 2.915299999999661
+          },
+          "after": {
+            "mean": 1.4845406250000024,
+            "p95": 2.50630000000001,
+            "p99": 2.844800000000305
+          },
+          "p95ChangePercent": 3.853644387346833,
+          "pairedP95ChangePercent": [
+            58.43594374214995,
+            1.9899080328709795,
+            -3.513860688668058
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 20,
+              "repeat": 0,
+              "before": {
+                "mean": 1.1571131249999838,
+                "p95": 1.8272999999999229,
+                "p99": 3.0154999999999745
+              },
+              "current": {
+                "mean": 1.4140743749999927,
+                "p95": 2.895100000000184,
+                "p99": 3.939300000000003
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 20,
+              "repeat": 1,
+              "before": {
+                "mean": 1.6715112499999918,
+                "p95": 2.4574000000002343,
+                "p99": 2.915299999999661
+              },
+              "current": {
+                "mean": 1.8250275000000016,
+                "p95": 2.50630000000001,
+                "p99": 2.844800000000305
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 20,
+              "repeat": 2,
+              "before": {
+                "mean": 1.552771249999975,
+                "p95": 2.413300000000163,
+                "p99": 2.873600000000806
+              },
+              "current": {
+                "mean": 1.4845406250000024,
+                "p95": 2.328500000000531,
+                "p99": 2.4893999999999323
+              }
+            }
+          ]
+        },
+        {
+          "key": "hunter/60",
+          "before": {
+            "mean": 3.33198749999998,
+            "p95": 5.057399999999689,
+            "p99": 5.593600000000151
+          },
+          "after": {
+            "mean": 3.7091156250000097,
+            "p95": 5.51050000000032,
+            "p99": 5.9211999999997715
+          },
+          "p95ChangePercent": 8.959148969839426,
+          "pairedP95ChangePercent": [
+            10.520361990955585,
+            10.28987226638922,
+            2.0992366412381003
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 60,
+              "repeat": 0,
+              "before": {
+                "mean": 3.33198749999998,
+                "p95": 4.950399999999718,
+                "p99": 5.699200000000019
+              },
+              "current": {
+                "mean": 3.7091156250000097,
+                "p95": 5.471199999999953,
+                "p99": 5.903000000000247
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 60,
+              "repeat": 1,
+              "before": {
+                "mean": 3.2888606249999723,
+                "p95": 5.057399999999689,
+                "p99": 5.459700000000339
+              },
+              "current": {
+                "mean": 3.6591262500000483,
+                "p95": 5.577800000000025,
+                "p99": 5.9211999999997715
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 60,
+              "repeat": 2,
+              "before": {
+                "mean": 4.021088125000006,
+                "p95": 5.39719999999943,
+                "p99": 5.593600000000151
+              },
+              "current": {
+                "mean": 4.259064374999935,
+                "p95": 5.51050000000032,
+                "p99": 6.026799999999639
+              }
+            }
+          ]
+        },
+        {
+          "key": "hunter/120",
+          "before": {
+            "mean": 6.4293068750000995,
+            "p95": 9.14470000000074,
+            "p99": 9.899499999999534
+          },
+          "after": {
+            "mean": 6.388936875000036,
+            "p95": 9.130299999998897,
+            "p99": 9.974699999998847
+          },
+          "p95ChangePercent": -0.15746826032391192,
+          "pairedP95ChangePercent": [
+            4.514703693943822,
+            -2.8191437514206052,
+            7.274158802359887
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 120,
+              "repeat": 0,
+              "before": {
+                "mean": 6.11927312500003,
+                "p95": 8.735899999999674,
+                "p99": 9.899499999999534
+              },
+              "current": {
+                "mean": 6.158145624999929,
+                "p95": 9.130299999998897,
+                "p99": 9.941600000000108
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 120,
+              "repeat": 1,
+              "before": {
+                "mean": 6.4293068750000995,
+                "p95": 9.233299999999872,
+                "p99": 10.038000000000466
+              },
+              "current": {
+                "mean": 6.388936875000036,
+                "p95": 8.972999999999956,
+                "p99": 9.974699999998847
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 120,
+              "repeat": 2,
+              "before": {
+                "mean": 6.792515624999919,
+                "p95": 9.14470000000074,
+                "p99": 9.65020000000004
+              },
+              "current": {
+                "mean": 7.28594062500008,
+                "p95": 9.809900000000198,
+                "p99": 10.393099999997503
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/0",
+          "before": {
+            "mean": 0.7414581250002357,
+            "p95": 1.0262000000002445,
+            "p99": 2.414199999999255
+          },
+          "after": {
+            "mean": 0.910948749999875,
+            "p95": 1.5598000000027241,
+            "p99": 3.4315999999998894
+          },
+          "p95ChangePercent": 51.997661274834584,
+          "pairedP95ChangePercent": [
+            -58.848670324978045,
+            45.442176870692585,
+            235.30500876992426
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 0,
+              "repeat": 0,
+              "before": {
+                "mean": 1.3248850000000174,
+                "p95": 3.790400000001682,
+                "p99": 5.716300000000047
+              },
+              "current": {
+                "mean": 0.910948749999875,
+                "p95": 1.5598000000027241,
+                "p99": 3.4315999999998894
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 0,
+              "repeat": 1,
+              "before": {
+                "mean": 0.5928706250001824,
+                "p95": 0.8084999999991851,
+                "p99": 1.1816999999973632
+              },
+              "current": {
+                "mean": 0.6472781250000252,
+                "p95": 1.1758999999983644,
+                "p99": 1.2681000000011409
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 0,
+              "repeat": 2,
+              "before": {
+                "mean": 0.7414581250002357,
+                "p95": 1.0262000000002445,
+                "p99": 2.414199999999255
+              },
+              "current": {
+                "mean": 1.1427962500000148,
+                "p95": 3.4408999999977823,
+                "p99": 4.202900000000227
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/20",
+          "before": {
+            "mean": 1.4465675000000147,
+            "p95": 2.192800000000716,
+            "p99": 2.623700000000099
+          },
+          "after": {
+            "mean": 1.4879262500001231,
+            "p95": 2.2569000000003143,
+            "p99": 2.7173000000002503
+          },
+          "p95ChangePercent": 2.923203210487846,
+          "pairedP95ChangePercent": [
+            9.823883161507219,
+            9.643412359037985,
+            -1.9153593579563477
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 20,
+              "repeat": 0,
+              "before": {
+                "mean": 1.696342500000128,
+                "p95": 2.327999999997701,
+                "p99": 2.623700000000099
+              },
+              "current": {
+                "mean": 1.7942512500000247,
+                "p95": 2.556699999997363,
+                "p99": 2.774700000001758
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 20,
+              "repeat": 1,
+              "before": {
+                "mean": 1.3859749999998712,
+                "p95": 2.0584000000017113,
+                "p99": 2.3796000000002095
+              },
+              "current": {
+                "mean": 1.4144225000001598,
+                "p95": 2.2569000000003143,
+                "p99": 2.7173000000002503
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 20,
+              "repeat": 2,
+              "before": {
+                "mean": 1.4465675000000147,
+                "p95": 2.192800000000716,
+                "p99": 2.7613000000019383
+              },
+              "current": {
+                "mean": 1.4879262500001231,
+                "p95": 2.1507999999994354,
+                "p99": 2.3519000000014785
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/60",
+          "before": {
+            "mean": 3.7239818749999585,
+            "p95": 5.316900000001624,
+            "p99": 5.825999999997293
+          },
+          "after": {
+            "mean": 3.639544999999771,
+            "p95": 5.527699999998731,
+            "p99": 5.961199999997916
+          },
+          "p95ChangePercent": 3.964716281988423,
+          "pairedP95ChangePercent": [
+            1.2176810956778361,
+            11.761860537086788,
+            -1.0720532642013003
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 60,
+              "repeat": 0,
+              "before": {
+                "mean": 3.7239818749999585,
+                "p95": 5.461200000001554,
+                "p99": 5.825999999997293
+              },
+              "current": {
+                "mean": 3.639544999999771,
+                "p95": 5.527699999998731,
+                "p99": 5.961199999997916
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 60,
+              "repeat": 1,
+              "before": {
+                "mean": 3.454678124999873,
+                "p95": 5.168400000002293,
+                "p99": 5.660299999999552
+              },
+              "current": {
+                "mean": 3.8630043749998095,
+                "p95": 5.776300000001356,
+                "p99": 5.9614999999976135
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 60,
+              "repeat": 2,
+              "before": {
+                "mean": 3.828003750000062,
+                "p95": 5.316900000001624,
+                "p99": 5.9056000000018685
+              },
+              "current": {
+                "mean": 3.5984787500000492,
+                "p95": 5.2598999999972875,
+                "p99": 5.6810999999979686
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/120",
+          "before": {
+            "mean": 6.915787499999624,
+            "p95": 9.742599999997765,
+            "p99": 10.38749999999709
+          },
+          "after": {
+            "mean": 6.782093750000058,
+            "p95": 9.094600000003993,
+            "p99": 9.901200000000244
+          },
+          "p95ChangePercent": -6.6512019378186515,
+          "pairedP95ChangePercent": [
+            0.3866616562348657,
+            -6.6512019378186515,
+            8.051782886209846
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 120,
+              "repeat": 0,
+              "before": {
+                "mean": 7.748913125000035,
+                "p95": 10.112199999999575,
+                "p99": 10.526000000001659
+              },
+              "current": {
+                "mean": 7.970658750000075,
+                "p95": 10.151300000001356,
+                "p99": 10.412899999999354
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 120,
+              "repeat": 1,
+              "before": {
+                "mean": 6.915787499999624,
+                "p95": 9.742599999997765,
+                "p99": 10.38749999999709
+              },
+              "current": {
+                "mean": 6.782093750000058,
+                "p95": 9.094600000003993,
+                "p99": 9.75959999999759
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 120,
+              "repeat": 2,
+              "before": {
+                "mean": 6.367290624999714,
+                "p95": 8.334799999996903,
+                "p99": 9.287199999998847
+              },
+              "current": {
+                "mean": 6.593387499999926,
+                "p95": 9.005899999996473,
+                "p99": 9.901200000000244
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/0",
+          "before": {
+            "mean": 0.45497500000010405,
+            "p95": 0.74649999999383,
+            "p99": 1.0306999999957043
+          },
+          "after": {
+            "mean": 0.472972499999878,
+            "p95": 0.9731000000028871,
+            "p99": 1.3263999999981024
+          },
+          "p95ChangePercent": 30.354989954578706,
+          "pairedP95ChangePercent": [
+            30.354989954578706,
+            11.403508773027582,
+            3.999815676567464
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 0,
+              "repeat": 0,
+              "before": {
+                "mean": 0.45497500000010405,
+                "p95": 0.74649999999383,
+                "p99": 1.0306999999957043
+              },
+              "current": {
+                "mean": 0.472972499999878,
+                "p95": 0.9731000000028871,
+                "p99": 1.3263999999981024
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 0,
+              "repeat": 1,
+              "before": {
+                "mean": 0.31297437499997616,
+                "p95": 0.5813999999954831,
+                "p99": 0.6990999999979977
+              },
+              "current": {
+                "mean": 0.35365687499993326,
+                "p95": 0.6477000000013504,
+                "p99": 0.9966999999960535
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 0,
+              "repeat": 2,
+              "before": {
+                "mean": 0.734396249999827,
+                "p95": 2.1701000000030035,
+                "p99": 2.626299999996263
+              },
+              "current": {
+                "mean": 0.6015556250004466,
+                "p95": 2.2569000000003143,
+                "p99": 2.6071999999985565
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/20",
+          "before": {
+            "mean": 1.935556249999945,
+            "p95": 2.727200000001176,
+            "p99": 3.614399999998568
+          },
+          "after": {
+            "mean": 1.9620043750002878,
+            "p95": 2.7828000000008615,
+            "p99": 3.2186000000001513
+          },
+          "p95ChangePercent": 2.038721032548474,
+          "pairedP95ChangePercent": [
+            -0.6710451170051757,
+            2.079055441514255,
+            3.3605600936422064
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 20,
+              "repeat": 0,
+              "before": {
+                "mean": 1.9012081249997208,
+                "p95": 2.8015999999988708,
+                "p99": 3.614399999998568
+              },
+              "current": {
+                "mean": 1.754386250000016,
+                "p95": 2.7828000000008615,
+                "p99": 3.5879999999961
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 20,
+              "repeat": 1,
+              "before": {
+                "mean": 2.0514131249998626,
+                "p95": 2.727200000001176,
+                "p99": 3.838499999998021
+              },
+              "current": {
+                "mean": 2.106266250000499,
+                "p95": 2.783900000002177,
+                "p99": 3.1193999999959487
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 20,
+              "repeat": 2,
+              "before": {
+                "mean": 1.935556249999945,
+                "p95": 2.5709999999962747,
+                "p99": 3.083100000003469
+              },
+              "current": {
+                "mean": 1.9620043750002878,
+                "p95": 2.6574000000036904,
+                "p99": 3.2186000000001513
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/60",
+          "before": {
+            "mean": 3.543248749999748,
+            "p95": 5.174999999995634,
+            "p99": 5.784299999999348
+          },
+          "after": {
+            "mean": 3.4117349999998625,
+            "p95": 5.125299999999697,
+            "p99": 5.786700000004203
+          },
+          "p95ChangePercent": -0.9603864733522482,
+          "pairedP95ChangePercent": [
+            -4.426874522129809,
+            -0.8560386472298842,
+            -0.0019978025122324716
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 60,
+              "repeat": 0,
+              "before": {
+                "mean": 3.543248749999748,
+                "p95": 5.362699999997858,
+                "p99": 5.995699999999488
+              },
+              "current": {
+                "mean": 3.259255625000196,
+                "p95": 5.125299999999697,
+                "p99": 5.911700000004203
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 60,
+              "repeat": 1,
+              "before": {
+                "mean": 3.5426012500000525,
+                "p95": 5.174999999995634,
+                "p99": 5.723500000000058
+              },
+              "current": {
+                "mean": 3.717103749999933,
+                "p95": 5.130700000001525,
+                "p99": 5.404199999997218
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 60,
+              "repeat": 2,
+              "before": {
+                "mean": 3.5743374999995465,
+                "p95": 5.0054999999993015,
+                "p99": 5.784299999999348
+              },
+              "current": {
+                "mean": 3.4117349999998625,
+                "p95": 5.005399999994552,
+                "p99": 5.786700000004203
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/120",
+          "before": {
+            "mean": 6.729106874999888,
+            "p95": 8.884799999999814,
+            "p99": 9.875099999997474
+          },
+          "after": {
+            "mean": 6.935001875000262,
+            "p95": 9.317699999999604,
+            "p99": 10.29320000000007
+          },
+          "p95ChangePercent": 4.8723662884904595,
+          "pairedP95ChangePercent": [
+            4.8723662884904595,
+            -0.459689534347707,
+            6.179866645059828
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 120,
+              "repeat": 0,
+              "before": {
+                "mean": 6.779205625000077,
+                "p95": 8.884799999999814,
+                "p99": 9.875099999997474
+              },
+              "current": {
+                "mean": 6.935001875000262,
+                "p95": 9.317699999999604,
+                "p99": 9.972099999999045
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 120,
+              "repeat": 1,
+              "before": {
+                "mean": 6.729106874999888,
+                "p95": 9.985000000000582,
+                "p99": 10.97559999999794
+              },
+              "current": {
+                "mean": 6.966676874999711,
+                "p95": 9.93909999999596,
+                "p99": 10.29320000000007
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 120,
+              "repeat": 2,
+              "before": {
+                "mean": 5.3663849999999,
+                "p95": 7.378799999998591,
+                "p99": 8.386500000000524
+              },
+              "current": {
+                "mean": 5.666590000000042,
+                "p95": 7.834800000004179,
+                "p99": 19.87199999999575
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "node": "v22.18.0",
+      "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+      "candidateHash": "54f2838cdbee615111fae8b963162a56efaac56078c487c0759d6219d9bcb802",
+      "baselineHash": "1d09e386481bcdb536fedf13ed8f9a7cb4965ab63e84de71fd50a25a3135ce4a",
+      "elapsedMs": 30636.684200000003,
+      "conditions": [
+        {
+          "key": "hunter/0",
+          "before": {
+            "mean": 0.2747731250000015,
+            "p95": 0.6025999999999385,
+            "p99": 0.8171999999999571
+          },
+          "after": {
+            "mean": 0.3110018750000066,
+            "p95": 0.620200000000068,
+            "p99": 1.122600000000034
+          },
+          "p95ChangePercent": 2.9206770660689108,
+          "pairedP95ChangePercent": [
+            -7.574206755371904,
+            2.9206770660689108,
+            -9.712525667341565
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 0,
+              "repeat": 0,
+              "before": {
+                "mean": 0.6308587500000001,
+                "p95": 1.6608999999999696,
+                "p99": 2.592399999999998
+              },
+              "current": {
+                "mean": 0.5703212500000017,
+                "p95": 1.5351,
+                "p99": 2.003600000000006
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 0,
+              "repeat": 1,
+              "before": {
+                "mean": 0.2747731250000015,
+                "p95": 0.6025999999999385,
+                "p99": 0.8171999999999571
+              },
+              "current": {
+                "mean": 0.3110018750000066,
+                "p95": 0.620200000000068,
+                "p99": 1.122600000000034
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 0,
+              "repeat": 2,
+              "before": {
+                "mean": 0.22026875000000673,
+                "p95": 0.48699999999996635,
+                "p99": 0.7775000000000318
+              },
+              "current": {
+                "mean": 0.23270562500000408,
+                "p95": 0.4397000000000162,
+                "p99": 0.9664000000000215
+              }
+            }
+          ]
+        },
+        {
+          "key": "hunter/20",
+          "before": {
+            "mean": 0.9256018749999854,
+            "p95": 1.6268999999999778,
+            "p99": 2.314200000000028
+          },
+          "after": {
+            "mean": 0.968197499999998,
+            "p95": 1.6283000000000811,
+            "p99": 2.075700000000097
+          },
+          "p95ChangePercent": 0.0860532300757999,
+          "pairedP95ChangePercent": [
+            11.246058624314447,
+            0.0860532300757999,
+            -5.903136849388191
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 20,
+              "repeat": 0,
+              "before": {
+                "mean": 1.1785687500000108,
+                "p95": 2.568899999999985,
+                "p99": 3.365500000000111
+              },
+              "current": {
+                "mean": 1.356326249999995,
+                "p95": 2.8577999999999975,
+                "p99": 4.087099999999964
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 20,
+              "repeat": 1,
+              "before": {
+                "mean": 0.9256018749999854,
+                "p95": 1.6268999999999778,
+                "p99": 2.314200000000028
+              },
+              "current": {
+                "mean": 0.968197499999998,
+                "p95": 1.6283000000000811,
+                "p99": 2.075700000000097
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 20,
+              "repeat": 2,
+              "before": {
+                "mean": 0.7357568750000183,
+                "p95": 1.1604000000002088,
+                "p99": 1.6044999999999163
+              },
+              "current": {
+                "mean": 0.7788656249999975,
+                "p95": 1.091899999999896,
+                "p99": 1.5949999999998
+              }
+            }
+          ]
+        },
+        {
+          "key": "hunter/60",
+          "before": {
+            "mean": 1.7517549999999773,
+            "p95": 2.9122000000002117,
+            "p99": 3.5954000000001543
+          },
+          "after": {
+            "mean": 1.8039331249999833,
+            "p95": 2.781199999999899,
+            "p99": 3.721099999999751
+          },
+          "p95ChangePercent": -4.498317423264309,
+          "pairedP95ChangePercent": [
+            -17.636151363236962,
+            26.573522049794505,
+            15.950128976819599
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 60,
+              "repeat": 0,
+              "before": {
+                "mean": 1.7517549999999773,
+                "p95": 2.9122000000002117,
+                "p99": 3.5954000000001543
+              },
+              "current": {
+                "mean": 1.7699406250000096,
+                "p95": 2.3985999999999876,
+                "p99": 3.721099999999751
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 60,
+              "repeat": 1,
+              "before": {
+                "mean": 1.5944693749999885,
+                "p95": 2.1972999999998137,
+                "p99": 3.0214999999998327
+              },
+              "current": {
+                "mean": 1.8039331249999833,
+                "p95": 2.781199999999899,
+                "p99": 3.3606999999997242
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 60,
+              "repeat": 2,
+              "before": {
+                "mean": 2.0152481249999936,
+                "p95": 3.256399999999303,
+                "p99": 3.644499999999425
+              },
+              "current": {
+                "mean": 2.2601018749999637,
+                "p95": 3.775800000000345,
+                "p99": 4.3226000000004206
+              }
+            }
+          ]
+        },
+        {
+          "key": "hunter/120",
+          "before": {
+            "mean": 3.700682499999931,
+            "p95": 5.197900000000118,
+            "p99": 6.912699999999859
+          },
+          "after": {
+            "mean": 4.063257500000015,
+            "p95": 6.300600000000486,
+            "p99": 7.2578999999996086
+          },
+          "p95ChangePercent": 21.21433655900158,
+          "pairedP95ChangePercent": [
+            21.21433655900158,
+            -16.632902458471076,
+            4.209346287440541
+          ],
+          "repetitions": [
+            {
+              "character": "hunter",
+              "projectiles": 120,
+              "repeat": 0,
+              "before": {
+                "mean": 3.700682499999931,
+                "p95": 5.197900000000118,
+                "p99": 6.912699999999859
+              },
+              "current": {
+                "mean": 4.063257500000015,
+                "p95": 6.300600000000486,
+                "p99": 7.2578999999996086
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 120,
+              "repeat": 1,
+              "before": {
+                "mean": 4.206679374999948,
+                "p95": 7.651100000000952,
+                "p99": 11.668300000001182
+              },
+              "current": {
+                "mean": 4.232898749999964,
+                "p95": 6.378500000000713,
+                "p99": 12.612700000000586
+              }
+            },
+            {
+              "character": "hunter",
+              "projectiles": 120,
+              "repeat": 2,
+              "before": {
+                "mean": 3.327532499999927,
+                "p95": 4.549399999999878,
+                "p99": 4.8431000000000495
+              },
+              "current": {
+                "mean": 3.5311675000000946,
+                "p95": 4.740900000000693,
+                "p99": 5.427200000000084
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/0",
+          "before": {
+            "mean": 0.4999768750000044,
+            "p95": 1.4635999999991327,
+            "p99": 1.9799999999995634
+          },
+          "after": {
+            "mean": 0.4929662500000177,
+            "p95": 1.28650000000016,
+            "p99": 1.9074999999993452
+          },
+          "p95ChangePercent": -12.10030062852402,
+          "pairedP95ChangePercent": [
+            -7.4952172724194295,
+            13.56215213315457,
+            -20.76738313727402
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 0,
+              "repeat": 0,
+              "before": {
+                "mean": 0.4999768750000044,
+                "p95": 1.4635999999991327,
+                "p99": 2.170400000000882
+              },
+              "current": {
+                "mean": 0.5054643750000309,
+                "p95": 1.353900000000067,
+                "p99": 1.9074999999993452
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 0,
+              "repeat": 1,
+              "before": {
+                "mean": 0.2823331249999569,
+                "p95": 0.5390000000006694,
+                "p99": 0.8281999999999243
+              },
+              "current": {
+                "mean": 0.285433124999895,
+                "p95": 0.6120999999984633,
+                "p99": 0.7826000000004569
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 0,
+              "repeat": 2,
+              "before": {
+                "mean": 0.5740062499999568,
+                "p95": 1.623700000000099,
+                "p99": 1.9799999999995634
+              },
+              "current": {
+                "mean": 0.4929662500000177,
+                "p95": 1.28650000000016,
+                "p99": 2.8180000000011205
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/20",
+          "before": {
+            "mean": 1.006107499999996,
+            "p95": 1.947200000000521,
+            "p99": 2.2824000000000524
+          },
+          "after": {
+            "mean": 0.9818781250000143,
+            "p95": 1.7828000000008615,
+            "p99": 2.3575000000000728
+          },
+          "p95ChangePercent": -8.442892358238263,
+          "pairedP95ChangePercent": [
+            15.642974527495923,
+            -12.83856458386241,
+            -4.137459394741649
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 20,
+              "repeat": 0,
+              "before": {
+                "mean": 1.006107499999996,
+                "p95": 1.947200000000521,
+                "p99": 2.2824000000000524
+              },
+              "current": {
+                "mean": 1.0963437499999713,
+                "p95": 2.251800000000003,
+                "p99": 2.86830000000009
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 20,
+              "repeat": 1,
+              "before": {
+                "mean": 1.0233737500000757,
+                "p95": 2.045399999999063,
+                "p99": 2.4202000000004773
+              },
+              "current": {
+                "mean": 0.9818781250000143,
+                "p95": 1.7828000000008615,
+                "p99": 2.3575000000000728
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 20,
+              "repeat": 2,
+              "before": {
+                "mean": 0.9206225000000131,
+                "p95": 1.7546999999995023,
+                "p99": 2.197100000001228
+              },
+              "current": {
+                "mean": 0.9622137499999326,
+                "p95": 1.6820999999999913,
+                "p99": 2.2489000000005035
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/60",
+          "before": {
+            "mean": 2.091108124999971,
+            "p95": 3.217500000000655,
+            "p99": 3.6141000000006898
+          },
+          "after": {
+            "mean": 2.149515624999958,
+            "p95": 3.278699999998935,
+            "p99": 4.240799999999581
+          },
+          "p95ChangePercent": 1.9020979020440532,
+          "pairedP95ChangePercent": [
+            6.1228913050629385,
+            1.9020979020440532,
+            9.564094121214396
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 60,
+              "repeat": 0,
+              "before": {
+                "mean": 1.8361393749999706,
+                "p95": 2.7683000000015454,
+                "p99": 3.310300000001007
+              },
+              "current": {
+                "mean": 1.8771331250000685,
+                "p95": 2.9377999999996973,
+                "p99": 4.240799999999581
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 60,
+              "repeat": 1,
+              "before": {
+                "mean": 2.091108124999971,
+                "p95": 3.217500000000655,
+                "p99": 3.6141000000006898
+              },
+              "current": {
+                "mean": 2.149515624999958,
+                "p95": 3.278699999998935,
+                "p99": 4.013899999999921
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 60,
+              "repeat": 2,
+              "before": {
+                "mean": 2.5571431250000503,
+                "p95": 3.948100000001432,
+                "p99": 4.3145999999997
+              },
+              "current": {
+                "mean": 2.7346699999999826,
+                "p95": 4.325700000001234,
+                "p99": 8.101199999999153
+              }
+            }
+          ]
+        },
+        {
+          "key": "rocketeer/120",
+          "before": {
+            "mean": 3.23577374999993,
+            "p95": 4.130300000000716,
+            "p99": 5.026900000000751
+          },
+          "after": {
+            "mean": 3.250504375000105,
+            "p95": 3.998700000000099,
+            "p99": 4.958699999999226
+          },
+          "p95ChangePercent": -3.1862092342104464,
+          "pairedP95ChangePercent": [
+            -17.402186800187902,
+            -3.1862092342104464,
+            -1.8736406278188622
+          ],
+          "repetitions": [
+            {
+              "character": "rocketeer",
+              "projectiles": 120,
+              "repeat": 0,
+              "before": {
+                "mean": 3.9509556249998923,
+                "p95": 6.072800000001735,
+                "p99": 6.887599999998201
+              },
+              "current": {
+                "mean": 3.8010674999999994,
+                "p95": 5.015999999999622,
+                "p99": 6.083199999997305
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 120,
+              "repeat": 1,
+              "before": {
+                "mean": 3.23577374999993,
+                "p95": 4.130300000000716,
+                "p99": 5.026900000000751
+              },
+              "current": {
+                "mean": 3.250504375000105,
+                "p95": 3.998700000000099,
+                "p99": 4.958699999999226
+              }
+            },
+            {
+              "character": "rocketeer",
+              "projectiles": 120,
+              "repeat": 2,
+              "before": {
+                "mean": 3.0839987499998642,
+                "p95": 3.816100000000006,
+                "p99": 4.138200000001234
+              },
+              "current": {
+                "mean": 3.0676450000001294,
+                "p95": 3.7446000000018103,
+                "p99": 4.016899999998714
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/0",
+          "before": {
+            "mean": 0.2114743749998979,
+            "p95": 0.4161999999996624,
+            "p99": 0.537400000001071
+          },
+          "after": {
+            "mean": 0.2434781250000242,
+            "p95": 0.45750000000043656,
+            "p99": 0.915499999999156
+          },
+          "p95ChangePercent": 9.923113887748114,
+          "pairedP95ChangePercent": [
+            9.923113887748114,
+            0.7706139225840181,
+            -16.216627367345172
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 0,
+              "repeat": 0,
+              "before": {
+                "mean": 0.2114743749998979,
+                "p95": 0.4161999999996624,
+                "p99": 0.537400000001071
+              },
+              "current": {
+                "mean": 0.2434781250000242,
+                "p95": 0.45750000000043656,
+                "p99": 0.915499999999156
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 0,
+              "repeat": 1,
+              "before": {
+                "mean": 0.19456937499994637,
+                "p95": 0.3892999999989115,
+                "p99": 0.5231000000021595
+              },
+              "current": {
+                "mean": 0.20490937499992015,
+                "p95": 0.3922999999995227,
+                "p99": 0.5056000000004133
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 0,
+              "repeat": 2,
+              "before": {
+                "mean": 0.4398712499999192,
+                "p95": 1.314699999998993,
+                "p99": 1.4968000000008033
+              },
+              "current": {
+                "mean": 0.3743193750000273,
+                "p95": 1.1015000000006694,
+                "p99": 1.6409000000021479
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/20",
+          "before": {
+            "mean": 0.8063112499999306,
+            "p95": 1.2233000000014727,
+            "p99": 1.6084999999984575
+          },
+          "after": {
+            "mean": 0.7888162500000362,
+            "p95": 1.2140999999974156,
+            "p99": 1.627199999998993
+          },
+          "p95ChangePercent": -0.7520640892704988,
+          "pairedP95ChangePercent": [
+            -0.7520640892704988,
+            -16.51915411124836,
+            1.7262766177490674
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 20,
+              "repeat": 0,
+              "before": {
+                "mean": 0.8063112499999306,
+                "p95": 1.2233000000014727,
+                "p99": 1.9224000000031083
+              },
+              "current": {
+                "mean": 0.7888162500000362,
+                "p95": 1.2140999999974156,
+                "p99": 1.847299999997631
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 20,
+              "repeat": 1,
+              "before": {
+                "mean": 0.825204999999869,
+                "p95": 1.4801000000006752,
+                "p99": 1.6084999999984575
+              },
+              "current": {
+                "mean": 0.8186187499998369,
+                "p95": 1.2355999999999767,
+                "p99": 1.627199999998993
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 20,
+              "repeat": 2,
+              "before": {
+                "mean": 0.6692899999998645,
+                "p95": 0.9674000000013621,
+                "p99": 1.1251999999985856
+              },
+              "current": {
+                "mean": 0.691739375000202,
+                "p95": 0.9841000000014901,
+                "p99": 1.315099999999802
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/60",
+          "before": {
+            "mean": 1.8029518750001443,
+            "p95": 2.5403000000005704,
+            "p99": 3.8361000000004424
+          },
+          "after": {
+            "mean": 1.9458106250000355,
+            "p95": 3.365799999999581,
+            "p99": 4.962999999999738
+          },
+          "p95ChangePercent": 32.49616187059894,
+          "pairedP95ChangePercent": [
+            3.6689457925357605,
+            32.49616187059894,
+            5.8274533354046865
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 60,
+              "repeat": 0,
+              "before": {
+                "mean": 1.6322487499999851,
+                "p95": 2.237700000001496,
+                "p99": 2.6054000000003725
+              },
+              "current": {
+                "mean": 1.638109999999847,
+                "p95": 2.3198000000011234,
+                "p99": 3.523299999997107
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 60,
+              "repeat": 1,
+              "before": {
+                "mean": 1.8029518750001443,
+                "p95": 2.5403000000005704,
+                "p99": 3.8361000000004424
+              },
+              "current": {
+                "mean": 1.9458106250000355,
+                "p95": 3.365799999999581,
+                "p99": 5.134399999999005
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 60,
+              "repeat": 2,
+              "before": {
+                "mean": 2.430146249999825,
+                "p95": 3.9965999999985797,
+                "p99": 4.886399999999412
+              },
+              "current": {
+                "mean": 2.6000543749997633,
+                "p95": 4.229500000001281,
+                "p99": 4.962999999999738
+              }
+            }
+          ]
+        },
+        {
+          "key": "archer/120",
+          "before": {
+            "mean": 3.6517824999999675,
+            "p95": 4.854999999999563,
+            "p99": 6.76249999999709
+          },
+          "after": {
+            "mean": 3.5607718750001824,
+            "p95": 4.753799999998591,
+            "p99": 5.985000000000582
+          },
+          "p95ChangePercent": -2.0844490216473943,
+          "pairedP95ChangePercent": [
+            -2.0844490216473943,
+            -2.811477881681257,
+            -39.82305635785557
+          ],
+          "repetitions": [
+            {
+              "character": "archer",
+              "projectiles": 120,
+              "repeat": 0,
+              "before": {
+                "mean": 3.6517824999999675,
+                "p95": 4.854999999999563,
+                "p99": 6.76249999999709
+              },
+              "current": {
+                "mean": 3.5607718750001824,
+                "p95": 4.753799999998591,
+                "p99": 5.985000000000582
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 120,
+              "repeat": 1,
+              "before": {
+                "mean": 3.3935693750000153,
+                "p95": 4.310900000000402,
+                "p99": 4.751799999998184
+              },
+              "current": {
+                "mean": 3.3068562500000325,
+                "p95": 4.189699999998993,
+                "p99": 4.290600000000268
+              }
+            },
+            {
+              "character": "archer",
+              "projectiles": 120,
+              "repeat": 2,
+              "before": {
+                "mean": 4.300045000000159,
+                "p95": 9.313700000002427,
+                "p99": 10.949399999997695
+              },
+              "current": {
+                "mean": 4.178343749999885,
+                "p95": 5.604699999999866,
+                "p99": 19.731900000002497
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "budget": {
+    "runs": 2,
+    "elapsedMs": 87102.42910000001
+  },
+  "sumMeasuredMs": 87096.0356,
+  "budgetOverheadMs": 6.393500000005588,
+  "sampleLevelDataStored": false,
+  "powerPlanAtOriginalMeasurementRecorded": false,
+  "remeasurementRuns": 0,
+  "newCombatGames": 0,
+  "sleepClassification": "B: confirmed sleep outside measurement envelope",
+  "cpuClassification": "C: current-source mismatch and incomplete environment/sample records",
+  "originalResultsInvalidated": false
+}

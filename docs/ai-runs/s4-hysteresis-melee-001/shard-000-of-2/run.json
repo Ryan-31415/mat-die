@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "e492f4e6a4e8f29e564d798d3d679d59c1e3f7f63bc0ac37b9dada0cddd61b12",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "4a37ee5d464fc300c08928b77715feb56300d9fad5dbdae2abd0e5bca9a00162",
+  "shardIndex": 0,
+  "shardCount": 2,
+  "executorSha256": "ac37876dc6b7fd5810c52207620d5caf8407e3b31c51292fcf1dadfea27cd621",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "melee",
+    "seedNamespace": "development",
+    "characters": [
+      "gladiator",
+      "ninja",
+      "reaper"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1029682996
+    ],
+    "roundSeconds": 2,
+    "startTime": 10000,
+    "expectedGames": 288
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"melee\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"gladiator\", \"ninja\", \"reaper\"],\n  \"maps\": [\"wasteland\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [1029682996],\n  \"roundSeconds\": 2,\n  \"startTime\": 10000,\n  \"expectedGames\": 288\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-s4-launch-melee.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-10T05:20:46.154Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

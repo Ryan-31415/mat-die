@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "kind": "development-ablation-only",
+  "bundleSha256": "411790c4e1addee63ce027a18ce81bd5574069ebff193b14cff707c51aefc11b",
+  "replacedCombatCommit": "8263adf",
+  "replacedCombatSha256": "e71b658bc283546af37c4398efa6d6918889febe4f35a75d2e2e13713b32b2e5",
+  "sources": [
+    {
+      "path": "src/hooks/ai/combat.ts",
+      "sha256": "e71b658bc283546af37c4398efa6d6918889febe4f35a75d2e2e13713b32b2e5"
+    },
+    {
+      "path": "src/hooks/ai/controller.ts",
+      "sha256": "c5e36c78ad6ae8193e425230cbff4af2c237ace549d2a646bcd8000bbf1772ea"
+    },
+    {
+      "path": "src/hooks/ai/diagnostics.ts",
+      "sha256": "1d61686da899cf6ceaabcb0655778dddf1d4e41987185f45c3f11131b26b087b"
+    },
+    {
+      "path": "src/hooks/ai/difficulty.ts",
+      "sha256": "0cb69e04254b1e73edda8c2b99b258cb909fbd2f5218bd877d3c17e136b52731"
+    },
+    {
+      "path": "src/hooks/ai/estimation.ts",
+      "sha256": "fd7e216b4388074ab779f49aca8d156399ff6286e124649f05df508f76d890bd"
+    },
+    {
+      "path": "src/hooks/ai/forecast.ts",
+      "sha256": "b1b38e25b6c6a865f219fba2d213dfd91db2d49a976b6d5bf1fde8bf35feb6d8"
+    },
+    {
+      "path": "src/hooks/ai/learning.ts",
+      "sha256": "21bf7896f8b459018cb530ff0ff05c39d7fd847e9501e05b886a4f64f4505da8"
+    },
+    {
+      "path": "src/hooks/ai/matchup.ts",
+      "sha256": "af783b4097bb51cc5f8ca330032cce0040faddfe9fe9850a4f76c8b59128abec"
+    },
+    {
+      "path": "src/hooks/ai/navigation.ts",
+      "sha256": "c5f8d99d800624342f33a847b3cce86d7e633d6577a522d79cdc2e0187bbf71d"
+    },
+    {
+      "path": "src/hooks/ai/perception.ts",
+      "sha256": "ae061959a9f0866790f69c9255270db10d30346311e45d5ddfa6b703d84e1c1f"
+    },
+    {
+      "path": "src/hooks/ai/random.ts",
+      "sha256": "17511d7be42bfc30b7a62f5e014f7ed0423e97ef2fe7a39260af9f0bb46a34f0"
+    },
+    {
+      "path": "src/hooks/ai/rocketeer.ts",
+      "sha256": "f50633d073504693018b3c470cb8a220edf90306f0fb51e5e2a94936525df87c"
+    },
+    {
+      "path": "src/hooks/ai/state.ts",
+      "sha256": "6d975a8380b08b60240b6eeb3d358329c0ec1b8f6afd942e23995a40af81d3e7"
+    },
+    {
+      "path": "src/hooks/ai/world.ts",
+      "sha256": "c11b9d239535c5a2d9c97d47f94cdb0d4984cfdceef684b490fe00b6bae8ed24"
+    },
+    {
+      "path": "src/hooks/gameAI.ts",
+      "sha256": "fdc25698625bd38a38497f9dd93c121fc636676c448a76aac36883e741b16851"
+    },
+    {
+      "path": "src/hooks/useGameEngine.ts",
+      "sha256": "5e258f1f352f9da846c17eed5e64136da3953ff08058ad9e10bd000451e11f5d"
+    },
+    {
+      "path": "src/types/ai.ts",
+      "sha256": "1d40e26dbd79eb252c290d7f2d1e4a684971617067ed07ebc40a6296ab2df79f"
+    },
+    {
+      "path": "src/types/combatPhysics.ts",
+      "sha256": "14d561fec53f01f5b486eaed8b6556b7f5d58581d8eb94b597f03536ca1c4dc4"
+    },
+    {
+      "path": "src/types/engineRuntime.ts",
+      "sha256": "090b8e236eaaf1c680a9f6bb4d4ccf7edfc73a4172890062b44b35e960cc6bee"
+    },
+    {
+      "path": "src/types/game.ts",
+      "sha256": "c5bf4806470cd56890c0c2560fc015e36ac18ab95afcaa4b63e0e69fc8776016"
+    },
+    {
+      "path": "src/types/map.ts",
+      "sha256": "7f4c54ee1f638719d040872f765f0f1a98f3df0511dc837286997274abbd86fe"
+    },
+    {
+      "path": "src/types/platform.ts",
+      "sha256": "be8b6caa4350b2ba35ac9747f382e4cb0e658e78d9c536b509fefcf52994b449"
+    },
+    {
+      "path": "src/types/projectile.ts",
+      "sha256": "7c2003481fdd041b0a7faee9b196ab2e95088947ce7f128e5ec7458054871194"
+    }
+  ]
+}

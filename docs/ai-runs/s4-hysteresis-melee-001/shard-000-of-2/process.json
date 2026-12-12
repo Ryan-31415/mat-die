@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 25836,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "32317aa72bd566e3b8f2e4db16413e45241da420ea9352e819ce78e8df1768bf",
+  "testReportSha256": "f2dda7c4a35faab0d75117df3af78b8eacffaea8079c0beba17a15c53080afea",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T05:21:43.144Z",
+  "wallSeconds": 66.94578750000001,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-hysteresis-melee-001\\shard-000-of-2/vitest-attempt-1.json"
+  ]
+}

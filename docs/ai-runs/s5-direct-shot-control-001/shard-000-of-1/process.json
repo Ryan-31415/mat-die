@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 28204,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "71efa60fca1a564f9c00795c6f65f4f4c3b299315bad96c5333bafb2f753a486",
+  "testReportSha256": "da2d4527822bf81430857b41bdedc896a842987cde8654a5d850964b483f01e5",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T13:31:36.648Z",
+  "wallSeconds": 353.00363530000004,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s5-direct-shot-control-001\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "35d9c324b90037c118bb740bbeeed8acd8711c5629ca1c1643f084a8a994cbaa",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "053971a599d7eb5c7fcd2638d5a66fefc59bf1421f86110064884bc143368336",
+  "shardIndex": 1,
+  "shardCount": 2,
+  "executorSha256": "ac37876dc6b7fd5810c52207620d5caf8407e3b31c51292fcf1dadfea27cd621",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "melee",
+    "seedNamespace": "development",
+    "characters": [
+      "gladiator",
+      "ninja",
+      "reaper"
+    ],
+    "maps": [
+      "wasteland",
+      "volcano"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1029682996,
+      4061292130
+    ],
+    "roundSeconds": 3,
+    "startTime": 10000,
+    "expectedGames": 240,
+    "scenes": [
+      "armed-enemy-ready",
+      "armed-low-mana",
+      "armed-parry",
+      "armed-approach",
+      "armed-pool"
+    ]
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"melee\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"gladiator\", \"ninja\", \"reaper\"],\n  \"maps\": [\"wasteland\", \"volcano\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [1029682996, 4061292130],\n  \"scenes\": [\"armed-enemy-ready\", \"armed-low-mana\", \"armed-parry\", \"armed-approach\", \"armed-pool\"],\n  \"roundSeconds\": 3,\n  \"startTime\": 10000,\n  \"expectedGames\": 240\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-s4-resources.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-10T04:50:05.311Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

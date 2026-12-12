@@ -1,0 +1,81 @@
+{
+  "games": 80,
+  "unchangedScientistMirrorControls": 20,
+  "overall": {
+    "score": 0.4875,
+    "score95CI": [
+      0.35,
+      0.625
+    ]
+  },
+  "characters": {
+    "hunter": {
+      "games": 40,
+      "score": 26,
+      "draws": 0,
+      "damage": 3661.5475,
+      "received": 3082.1362500000014,
+      "skillMana": 7560
+    },
+    "scientist": {
+      "games": 40,
+      "score": 13,
+      "draws": 4,
+      "damage": 2421.14166666667,
+      "received": 3235.995666666667,
+      "skillMana": 8280
+    }
+  },
+  "maps": {
+    "default": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "damage": 1276.2400000000007,
+      "received": 1112.5519166666672,
+      "skillMana": 3695
+    },
+    "wasteland": {
+      "games": 16,
+      "score": 8,
+      "draws": 0,
+      "damage": 953.0950000000004,
+      "received": 1363.9900000000007,
+      "skillMana": 4695
+    },
+    "graveyard": {
+      "games": 16,
+      "score": 6,
+      "draws": 0,
+      "damage": 1373.0579166666676,
+      "received": 1412.2500000000007,
+      "skillMana": 3175
+    },
+    "jungle": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "damage": 1310.9787500000007,
+      "received": 1149.9500000000003,
+      "skillMana": 3335
+    },
+    "volcano": {
+      "games": 16,
+      "score": 7,
+      "draws": 4,
+      "damage": 1169.3175000000015,
+      "received": 1279.3900000000017,
+      "skillMana": 940
+    }
+  },
+  "provenance": {
+    "candidateSha256": "9f96b1942dd3d00508aa073d89204e271013fb0184f675a665bff8a6db44bd56",
+    "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+    "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+    "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+    "baselineAdapterVersion": 1,
+    "manifestSha256": "07dbae8631fb561d74552f015255d993d8ef1be72fb3b460b7a29144075d2a51",
+    "traceDefinitionVersion": 2
+  },
+  "note": "Whole current candidate versus original current-rule baseline. No preceding matched Hunter panel: cannot attribute a duel win-rate gain to the rooted rescue. Only2development master seeds/2characters. Matched adaptive48-scene rescue experiment is separate. No broad adoption/NI or CPU acceptance. Preserve all losses/draws in games.jsonl."
+}

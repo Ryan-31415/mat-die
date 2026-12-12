@@ -1,0 +1,1783 @@
+{
+  "provenance": {
+    "candidateSha256": "2793202220415053e21ab17bed465e0a41fdeddad7469711f2a4152dd3a27593",
+    "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+    "manifestSha256": "33674203ed57399be113cd1b07fab7f572c5c680249b26e87ecbc2b8c899f859"
+  },
+  "coverageComplete": true,
+  "executionSucceeded": true,
+  "execution": [
+    {
+      "directory": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-session-smoke-002\\shard-000-of-4",
+      "succeeded": true
+    },
+    {
+      "directory": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-session-smoke-002\\shard-001-of-4",
+      "succeeded": true
+    },
+    {
+      "directory": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-session-smoke-002\\shard-002-of-4",
+      "succeeded": true
+    },
+    {
+      "directory": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-session-smoke-002\\shard-003-of-4",
+      "succeeded": true
+    }
+  ],
+  "expected": 24,
+  "completed": 24,
+  "acceptanceEligible": false,
+  "statistics": {
+    "unit": "Condition and master seed, with both sides averaged as one block. Session mode also clusters all three learned rounds; paired mode clusters both versions. Blocks are assumed independent.",
+    "confidence": "10000 paired-block percentile bootstrap; constant samples use a two-sided bounded-score interval instead of a zero-width acceptance interval.",
+    "noninferiority": "Fixed 10-component nonnegative betting mixture; inverse wealth is a conservative bounded-score p-value for mean <= 0.45. Minimum 30 blocks. One joint Holm family for character/preset and map/preset."
+  },
+  "overall": {
+    "games": 24,
+    "pairedBlocks": 4,
+    "wins": 12,
+    "draws": 0,
+    "meanScore": 0.5,
+    "score95CI": [
+      0.125,
+      0.875
+    ],
+    "bootstrapScore95CI": [
+      0.125,
+      0.875
+    ],
+    "boundedScore95CI": [
+      0,
+      1
+    ],
+    "noninferiorityP": null,
+    "emittedHitRate": 0.20689655172413793,
+    "effectiveDamage": 1584.6083333333352,
+    "receivedDamage": 1920.033333333335,
+    "healing": 0,
+    "actions": {
+      "attack": {
+        "uses": 311,
+        "mana": 0,
+        "damage": 1128.6266666666666,
+        "healing": 0,
+        "blocked": 14,
+        "emitted": 424,
+        "hits": 86,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": 0.2765273311897106,
+        "damagePerUse": 3.6290246516613074,
+        "damagePerMana": null
+      },
+      "skill": {
+        "uses": 91,
+        "mana": 2975,
+        "damage": 120.66833333333335,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 35,
+        "hits": 6,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": 0.06593406593406594,
+        "damagePerUse": 1.3260256410256412,
+        "damagePerMana": 0.0405607843137255
+      },
+      "ultimate": {
+        "uses": 40,
+        "mana": 4000,
+        "damage": 335.3133333333335,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 16,
+        "hits": 10,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": 0.25,
+        "damagePerUse": 8.382833333333338,
+        "damagePerMana": 0.08382833333333338
+      },
+      "defense": {
+        "uses": 0,
+        "mana": 0,
+        "damage": 0,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 0,
+        "hits": 0,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": null,
+        "damagePerUse": null,
+        "damagePerMana": null
+      }
+    },
+    "cloneActions": {
+      "attack": {
+        "uses": 0,
+        "mana": 0,
+        "damage": 0,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 0,
+        "hits": 0,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": null,
+        "damagePerUse": null,
+        "damagePerMana": null
+      },
+      "skill": {
+        "uses": 0,
+        "mana": 0,
+        "damage": 0,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 0,
+        "hits": 0,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": null,
+        "damagePerUse": null,
+        "damagePerMana": null
+      },
+      "ultimate": {
+        "uses": 0,
+        "mana": 0,
+        "damage": 0,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 0,
+        "hits": 0,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": null,
+        "damagePerUse": null,
+        "damagePerMana": null
+      },
+      "defense": {
+        "uses": 0,
+        "mana": 0,
+        "damage": 0,
+        "healing": 0,
+        "blocked": 0,
+        "emitted": 0,
+        "hits": 0,
+        "selfDamage": 0,
+        "cloneDamage": 0,
+        "actionHitRate": null,
+        "damagePerUse": null,
+        "damagePerMana": null
+      }
+    },
+    "virtualSeconds": 927.1799999999996,
+    "wallSeconds": 28.25149280000001
+  },
+  "presets": [
+    {
+      "preset": "medium",
+      "games": 24,
+      "pairedBlocks": 4,
+      "wins": 12,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0.125,
+        0.875
+      ],
+      "bootstrapScore95CI": [
+        0.125,
+        0.875
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.20689655172413793,
+      "effectiveDamage": 1584.6083333333352,
+      "receivedDamage": 1920.033333333335,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 311,
+          "mana": 0,
+          "damage": 1128.6266666666666,
+          "healing": 0,
+          "blocked": 14,
+          "emitted": 424,
+          "hits": 86,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.2765273311897106,
+          "damagePerUse": 3.6290246516613074,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 91,
+          "mana": 2975,
+          "damage": 120.66833333333335,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 35,
+          "hits": 6,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.06593406593406594,
+          "damagePerUse": 1.3260256410256412,
+          "damagePerMana": 0.0405607843137255
+        },
+        "ultimate": {
+          "uses": 40,
+          "mana": 4000,
+          "damage": 335.3133333333335,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 16,
+          "hits": 10,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.25,
+          "damagePerUse": 8.382833333333338,
+          "damagePerMana": 0.08382833333333338
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 927.1799999999996,
+      "wallSeconds": 28.25149280000001
+    }
+  ],
+  "matchups": [
+    {
+      "preset": "medium",
+      "character": "ninja",
+      "enemy": "ninja",
+      "games": 6,
+      "pairedBlocks": 1,
+      "wins": 3,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0,
+        1
+      ],
+      "bootstrapScore95CI": [
+        0.5,
+        0.5
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.13414634146341464,
+      "effectiveDamage": 366.4,
+      "receivedDamage": 422.4,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 164,
+          "mana": 0,
+          "damage": 366.4,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 164,
+          "hits": 22,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.13414634146341464,
+          "damagePerUse": 2.2341463414634144,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 33,
+          "mana": 825,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0,
+          "damagePerUse": 0,
+          "damagePerMana": 0
+        },
+        "ultimate": {
+          "uses": 18,
+          "mana": 1800,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0,
+          "damagePerUse": 0,
+          "damagePerMana": 0
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 360.06,
+      "wallSeconds": 8.1131261
+    },
+    {
+      "preset": "medium",
+      "character": "ninja",
+      "enemy": "scientist",
+      "games": 6,
+      "pairedBlocks": 1,
+      "wins": 0,
+      "draws": 0,
+      "meanScore": 0,
+      "score95CI": [
+        0,
+        1
+      ],
+      "bootstrapScore95CI": [
+        0,
+        0
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.08571428571428572,
+      "effectiveDamage": 53.60000000000002,
+      "receivedDamage": 750.000000000001,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 33,
+          "mana": 0,
+          "damage": 53.60000000000002,
+          "healing": 0,
+          "blocked": 14,
+          "emitted": 37,
+          "hits": 5,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.15151515151515152,
+          "damagePerUse": 1.624242424242425,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 23,
+          "mana": 575,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0,
+          "damagePerUse": 0,
+          "damagePerMana": 0
+        },
+        "ultimate": {
+          "uses": 10,
+          "mana": 1000,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0,
+          "damagePerUse": 0,
+          "damagePerMana": 0
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 212.993,
+      "wallSeconds": 8.5593282
+    },
+    {
+      "preset": "medium",
+      "character": "scientist",
+      "enemy": "ninja",
+      "games": 6,
+      "pairedBlocks": 1,
+      "wins": 6,
+      "draws": 0,
+      "meanScore": 1,
+      "score95CI": [
+        0,
+        1
+      ],
+      "bootstrapScore95CI": [
+        1,
+        1
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.25263157894736843,
+      "effectiveDamage": 702.3750000000009,
+      "receivedDamage": 273.40000000000003,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 72,
+          "mana": 0,
+          "damage": 336.3083333333332,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 139,
+          "hits": 31,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.4305555555555556,
+          "damagePerUse": 4.6709490740740724,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 23,
+          "mana": 1035,
+          "damage": 75.55333333333334,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 23,
+          "hits": 4,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.17391304347826086,
+          "damagePerUse": 3.2849275362318844,
+          "damagePerMana": 0.07299838969404188
+        },
+        "ultimate": {
+          "uses": 7,
+          "mana": 700,
+          "damage": 290.51333333333355,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 10,
+          "hits": 7,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 1,
+          "damagePerUse": 41.50190476190479,
+          "damagePerMana": 0.41501904761904795
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 233.359,
+      "wallSeconds": 8.1910557
+    },
+    {
+      "preset": "medium",
+      "character": "scientist",
+      "enemy": "scientist",
+      "games": 6,
+      "pairedBlocks": 1,
+      "wins": 3,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0,
+        1
+      ],
+      "bootstrapScore95CI": [
+        0.5,
+        0.5
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.42592592592592593,
+      "effectiveDamage": 462.2333333333338,
+      "receivedDamage": 474.2333333333338,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 42,
+          "mana": 0,
+          "damage": 372.31833333333356,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 84,
+          "hits": 28,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.6666666666666666,
+          "damagePerUse": 8.864722222222227,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 12,
+          "mana": 540,
+          "damage": 45.115,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 12,
+          "hits": 2,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.16666666666666666,
+          "damagePerUse": 3.7595833333333335,
+          "damagePerMana": 0.0835462962962963
+        },
+        "ultimate": {
+          "uses": 5,
+          "mana": 500,
+          "damage": 44.800000000000004,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 6,
+          "hits": 3,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.6,
+          "damagePerUse": 8.96,
+          "damagePerMana": 0.08960000000000001
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 120.768,
+      "wallSeconds": 3.3879828000000014
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "games": 8,
+      "pairedBlocks": 4,
+      "wins": 4,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0.125,
+        0.875
+      ],
+      "bootstrapScore95CI": [
+        0.125,
+        0.875
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.18446601941747573,
+      "effectiveDamage": 468.37500000000045,
+      "receivedDamage": 610.2000000000005,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 90,
+          "mana": 0,
+          "damage": 325.2000000000003,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 124,
+          "hits": 26,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.28888888888888886,
+          "damagePerUse": 3.6133333333333364,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 22,
+          "mana": 810,
+          "damage": 37.97500000000001,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 13,
+          "hits": 2,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.09090909090909091,
+          "damagePerUse": 1.726136363636364,
+          "damagePerMana": 0.046882716049382725
+        },
+        "ultimate": {
+          "uses": 13,
+          "mana": 1300,
+          "damage": 105.19999999999996,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 6,
+          "hits": 3,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.23076923076923078,
+          "damagePerUse": 8.092307692307688,
+          "damagePerMana": 0.08092307692307689
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 284.937,
+      "wallSeconds": 10.748785100000001
+    },
+    {
+      "round": 2,
+      "games": 8,
+      "pairedBlocks": 4,
+      "wins": 4,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0.125,
+        0.875
+      ],
+      "bootstrapScore95CI": [
+        0.125,
+        0.875
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.21875,
+      "effectiveDamage": 569.4333333333338,
+      "receivedDamage": 652.8333333333339,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 115,
+          "mana": 0,
+          "damage": 402.3083333333331,
+          "healing": 0,
+          "blocked": 7,
+          "emitted": 159,
+          "hits": 32,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.2782608695652174,
+          "damagePerUse": 3.4983333333333313,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 32,
+          "mana": 1040,
+          "damage": 43.925000000000004,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 12,
+          "hits": 2,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.0625,
+          "damagePerUse": 1.3726562500000001,
+          "damagePerMana": 0.042235576923076924
+        },
+        "ultimate": {
+          "uses": 13,
+          "mana": 1300,
+          "damage": 123.20000000000022,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 5,
+          "hits": 4,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.3076923076923077,
+          "damagePerUse": 9.476923076923093,
+          "damagePerMana": 0.09476923076923094
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 325.907,
+      "wallSeconds": 9.944139999999997
+    },
+    {
+      "round": 3,
+      "games": 8,
+      "pairedBlocks": 4,
+      "wins": 4,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0.125,
+        0.875
+      ],
+      "bootstrapScore95CI": [
+        0.125,
+        0.875
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.21367521367521367,
+      "effectiveDamage": 546.8000000000004,
+      "receivedDamage": 657.0000000000003,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 106,
+          "mana": 0,
+          "damage": 401.11833333333334,
+          "healing": 0,
+          "blocked": 7,
+          "emitted": 141,
+          "hits": 28,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.2641509433962264,
+          "damagePerUse": 3.784135220125786,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 37,
+          "mana": 1125,
+          "damage": 38.76833333333333,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 10,
+          "hits": 2,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.05405405405405406,
+          "damagePerUse": 1.0477927927927928,
+          "damagePerMana": 0.034460740740740736
+        },
+        "ultimate": {
+          "uses": 14,
+          "mana": 1400,
+          "damage": 106.91333333333336,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 5,
+          "hits": 3,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.21428571428571427,
+          "damagePerUse": 7.6366666666666685,
+          "damagePerMana": 0.07636666666666668
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 316.33599999999996,
+      "wallSeconds": 7.558567700000003
+    }
+  ],
+  "characters": [
+    {
+      "preset": "medium",
+      "character": "ninja",
+      "games": 12,
+      "pairedBlocks": 2,
+      "wins": 3,
+      "draws": 0,
+      "meanScore": 0.25,
+      "score95CI": [
+        0,
+        0.5
+      ],
+      "bootstrapScore95CI": [
+        0,
+        0.5
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.12562814070351758,
+      "effectiveDamage": 420,
+      "receivedDamage": 1172.400000000001,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 197,
+          "mana": 0,
+          "damage": 420,
+          "healing": 0,
+          "blocked": 14,
+          "emitted": 201,
+          "hits": 27,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.13705583756345177,
+          "damagePerUse": 2.1319796954314723,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 56,
+          "mana": 1400,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0,
+          "damagePerUse": 0,
+          "damagePerMana": 0
+        },
+        "ultimate": {
+          "uses": 28,
+          "mana": 2800,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0,
+          "damagePerUse": 0,
+          "damagePerMana": 0
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 573.053,
+      "wallSeconds": 16.6724543,
+      "noninferior": false
+    },
+    {
+      "preset": "medium",
+      "character": "scientist",
+      "games": 12,
+      "pairedBlocks": 2,
+      "wins": 9,
+      "draws": 0,
+      "meanScore": 0.75,
+      "score95CI": [
+        0.5,
+        1
+      ],
+      "bootstrapScore95CI": [
+        0.5,
+        1
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.31543624161073824,
+      "effectiveDamage": 1164.6083333333347,
+      "receivedDamage": 747.6333333333339,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 114,
+          "mana": 0,
+          "damage": 708.6266666666668,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 223,
+          "hits": 59,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.5175438596491229,
+          "damagePerUse": 6.2160233918128664,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 35,
+          "mana": 1575,
+          "damage": 120.66833333333335,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 35,
+          "hits": 6,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.17142857142857143,
+          "damagePerUse": 3.447666666666667,
+          "damagePerMana": 0.07661481481481483
+        },
+        "ultimate": {
+          "uses": 12,
+          "mana": 1200,
+          "damage": 335.3133333333335,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 16,
+          "hits": 10,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.8333333333333334,
+          "damagePerUse": 27.942777777777792,
+          "damagePerMana": 0.27942777777777794
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 354.12699999999995,
+      "wallSeconds": 11.579038500000001,
+      "noninferior": false
+    }
+  ],
+  "maps": [
+    {
+      "preset": "medium",
+      "map": "wasteland",
+      "games": 24,
+      "pairedBlocks": 4,
+      "wins": 12,
+      "draws": 0,
+      "meanScore": 0.5,
+      "score95CI": [
+        0.125,
+        0.875
+      ],
+      "bootstrapScore95CI": [
+        0.125,
+        0.875
+      ],
+      "boundedScore95CI": [
+        0,
+        1
+      ],
+      "noninferiorityP": null,
+      "emittedHitRate": 0.20689655172413793,
+      "effectiveDamage": 1584.6083333333352,
+      "receivedDamage": 1920.033333333335,
+      "healing": 0,
+      "actions": {
+        "attack": {
+          "uses": 311,
+          "mana": 0,
+          "damage": 1128.6266666666666,
+          "healing": 0,
+          "blocked": 14,
+          "emitted": 424,
+          "hits": 86,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.2765273311897106,
+          "damagePerUse": 3.6290246516613074,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 91,
+          "mana": 2975,
+          "damage": 120.66833333333335,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 35,
+          "hits": 6,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.06593406593406594,
+          "damagePerUse": 1.3260256410256412,
+          "damagePerMana": 0.0405607843137255
+        },
+        "ultimate": {
+          "uses": 40,
+          "mana": 4000,
+          "damage": 335.3133333333335,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 16,
+          "hits": 10,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": 0.25,
+          "damagePerUse": 8.382833333333338,
+          "damagePerMana": 0.08382833333333338
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "cloneActions": {
+        "attack": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "skill": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "ultimate": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        },
+        "defense": {
+          "uses": 0,
+          "mana": 0,
+          "damage": 0,
+          "healing": 0,
+          "blocked": 0,
+          "emitted": 0,
+          "hits": 0,
+          "selfDamage": 0,
+          "cloneDamage": 0,
+          "actionHitRate": null,
+          "damagePerUse": null,
+          "damagePerMana": null
+        }
+      },
+      "virtualSeconds": 927.1799999999996,
+      "wallSeconds": 28.25149280000001,
+      "noninferior": false
+    }
+  ],
+  "gates": {
+    "statisticalPerformance": false,
+    "characterNoninferiority": false,
+    "mapNoninferiority": false,
+    "melee": "unverified",
+    "costs": "unverified",
+    "browser": "unverified",
+    "correctness": "requires separate validation artifacts"
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-10T05:48:23.524Z",
+  "bundleSha256": "83dccb84d5f7db6ecf79f8b8a293b37a2864701cbe448a667b49966e1c735a81",
+  "purpose": "Diagnostic speed-only ablation; charge movement/controller reconciliation retained; Scientist alternatives removed. Not the original baseline or a final candidate.",
+  "transforms": [
+    {
+      "path": "src/hooks/ai/combat.ts",
+      "originalSha256": "9659fbecb479b68fbebaec4470694906eb9ad6598d0dc7eb5fddb5a67bdb8aa7",
+      "transformedSha256": "bde9372aad5375eb305541c0eedc4ee2dfd820dee49b6e7b115f3aca72fbcd55",
+      "removed": "  if (id === 'scientist' && player.isChargingSkill && canCast && player.mana >= character.skill.manaCost) {\n    const charge = now - (player.skillChargeStartTime ?? now);\n    if (skill && charge + frame.times[frame.steps] * 1000 > 3500)\n      alternatives.push({ action, attack, skill: false, castValue: 0 });\n    for (const direction of [-1, 0, 1] as const) {\n      const variant: Readonly<Action> = { ...chosen, direction };\n      const input = { left: direction < 0, right: direction > 0, jump: variant.jump, down: variant.drop };\n      const raw = player.isHacked ? { left: input.right, right: input.left, jump: input.down, down: input.jump } : input;\n      const from = { ...player, ...predictActionStart(frame.world, player, raw, false) };\n      const orb = scientistOrbLaunch(from, charge, character.attackDamage);\n      const hits = targetVulnerable && !shieldFacesX(opponent, from.x + PLAYER_SIZE / 2) &&\n        canHit(850, 0, 0, 40, 650, false, false, projectileProperties('electric-orb').lifetime, orb, from);\n      const basic = attackIntent && scientistFlask(frame, from, opponent, targetAt, allowLongRange) !== null;\n      // Preserve the existing full-charge preference; partial release remains\n      // available when the original decision already needs to stop holding.\n      if (hits && (charge >= 1500 || !skill)) {\n        const castValue = orb.damage * 1.3 * traits.skill;\n        const released = alternatives.find(proposal => !proposal.skill && proposal.action.direction === direction);\n        if (released) released.castValue = castValue;\n        else alternatives.push({ action: variant, attack: basic, skill: false, castValue });\n      }\n      if (charge < 3500 && (!skill || direction !== action.direction)) alternatives.push({ action: variant, attack: basic, skill: true, castValue: 0 });\n    }\n  }\n"
+    }
+  ],
+  "sources": [
+    {
+      "path": "src/hooks/ai/actionStart.ts",
+      "sha256": "7b1e1d34ce234dea371f8912a443219077d0055ccac933d31a7d961e9c404540"
+    },
+    {
+      "path": "src/hooks/ai/charge.ts",
+      "sha256": "117f82a7fda5108201acd54fce3a035f2e74c2ade987617c7072a1ba4267659a"
+    },
+    {
+      "path": "src/hooks/ai/combat.ts",
+      "sha256": "9659fbecb479b68fbebaec4470694906eb9ad6598d0dc7eb5fddb5a67bdb8aa7"
+    },
+    {
+      "path": "src/hooks/ai/controller.ts",
+      "sha256": "f272391af47ffaaebc46124e50b5dd6e8dd74c94afa46a7d5c9a2a05cec2e4f2"
+    },
+    {
+      "path": "src/hooks/ai/diagnostics.ts",
+      "sha256": "1d61686da899cf6ceaabcb0655778dddf1d4e41987185f45c3f11131b26b087b"
+    },
+    {
+      "path": "src/hooks/ai/difficulty.ts",
+      "sha256": "0cb69e04254b1e73edda8c2b99b258cb909fbd2f5218bd877d3c17e136b52731"
+    },
+    {
+      "path": "src/hooks/ai/estimation.ts",
+      "sha256": "fd7e216b4388074ab779f49aca8d156399ff6286e124649f05df508f76d890bd"
+    },
+    {
+      "path": "src/hooks/ai/forecast.ts",
+      "sha256": "b1b38e25b6c6a865f219fba2d213dfd91db2d49a976b6d5bf1fde8bf35feb6d8"
+    },
+    {
+      "path": "src/hooks/ai/learning.ts",
+      "sha256": "21bf7896f8b459018cb530ff0ff05c39d7fd847e9501e05b886a4f64f4505da8"
+    },
+    {
+      "path": "src/hooks/ai/matchup.ts",
+      "sha256": "af783b4097bb51cc5f8ca330032cce0040faddfe9fe9850a4f76c8b59128abec"
+    },
+    {
+      "path": "src/hooks/ai/meleeOpportunity.ts",
+      "sha256": "3b983d449399b61afa43b07c364065a4d56b5e55e97e61bead9d9e00b3c22ec6"
+    },
+    {
+      "path": "src/hooks/ai/navigation.ts",
+      "sha256": "d7934ecd66245a4bad34c31a294c44797b85f6d6f0c7e7c73e40fae3640fa353"
+    },
+    {
+      "path": "src/hooks/ai/perception.ts",
+      "sha256": "ae061959a9f0866790f69c9255270db10d30346311e45d5ddfa6b703d84e1c1f"
+    },
+    {
+      "path": "src/hooks/ai/random.ts",
+      "sha256": "17511d7be42bfc30b7a62f5e014f7ed0423e97ef2fe7a39260af9f0bb46a34f0"
+    },
+    {
+      "path": "src/hooks/ai/rocketeer.ts",
+      "sha256": "f50633d073504693018b3c470cb8a220edf90306f0fb51e5e2a94936525df87c"
+    },
+    {
+      "path": "src/hooks/ai/scientist.ts",
+      "sha256": "2da1d4dd6129d2bf51e5ac1bb540879c76ff6d2bfb2a7f91c62865219c4d58d2"
+    },
+    {
+      "path": "src/hooks/ai/state.ts",
+      "sha256": "7be395a4dc98b4c3c1218fcd5bdd527eb755d9607c3d5ba9f9e854528a6246c4"
+    },
+    {
+      "path": "src/hooks/ai/world.ts",
+      "sha256": "8e066203278f8822467e6aeaab97d41c6a8a1dbe5d67a57804b9b694dde4a064"
+    },
+    {
+      "path": "src/hooks/gameAI.ts",
+      "sha256": "fdc25698625bd38a38497f9dd93c121fc636676c448a76aac36883e741b16851"
+    },
+    {
+      "path": "src/hooks/useGameEngine.ts",
+      "sha256": "321351d04069cc869586696e166e5930c2613d59df8b99b61a7d59a4966e2655"
+    },
+    {
+      "path": "src/types/ai.ts",
+      "sha256": "1d40e26dbd79eb252c290d7f2d1e4a684971617067ed07ebc40a6296ab2df79f"
+    },
+    {
+      "path": "src/types/combatPhysics.ts",
+      "sha256": "14d561fec53f01f5b486eaed8b6556b7f5d58581d8eb94b597f03536ca1c4dc4"
+    },
+    {
+      "path": "src/types/engineRuntime.ts",
+      "sha256": "090b8e236eaaf1c680a9f6bb4d4ccf7edfc73a4172890062b44b35e960cc6bee"
+    },
+    {
+      "path": "src/types/game.ts",
+      "sha256": "c5bf4806470cd56890c0c2560fc015e36ac18ab95afcaa4b63e0e69fc8776016"
+    },
+    {
+      "path": "src/types/map.ts",
+      "sha256": "7f4c54ee1f638719d040872f765f0f1a98f3df0511dc837286997274abbd86fe"
+    },
+    {
+      "path": "src/types/platform.ts",
+      "sha256": "be8b6caa4350b2ba35ac9747f382e4cb0e658e78d9c536b509fefcf52994b449"
+    },
+    {
+      "path": "src/types/projectile.ts",
+      "sha256": "aee09d227a6048776778d780611581e7ea01045df6601be2e2c4ef1886fc0c6b"
+    }
+  ]
+}

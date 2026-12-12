@@ -1,0 +1,621 @@
+{
+  "candidateSha256": "eddd043acac2850dc49c935b00f33bb07950d99975e0af2e46303816fbe72a41",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "benchmarkSha256": "cf5ed7974585d1594decf624af11a4aa001d12923d8f8a6250a14799732c27fe",
+  "compiledBenchmarkCandidateSha256": "5db4f44e25bfde7904deb188517825a2e877b4dae6f76c6ada05535a63fd4494",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "node": "v22.18.0",
+  "completedRuns": 15,
+  "pipelines": [
+    {
+      "character": "mage",
+      "projectiles": 0,
+      "beforeMedianP95Ms": 0.3893,
+      "afterMedianP95Ms": 0.449,
+      "medianP95Ratio": 1.1533521705625482,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 0.4282,
+          "after": 0.449,
+          "ratio": 1.0485754320411023
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 0.3136,
+          "after": 0.4316,
+          "ratio": 1.3762755102040816
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 0.2201,
+          "after": 0.3542,
+          "ratio": 1.6092685143116767
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 0.606,
+          "after": 0.5505,
+          "ratio": 0.9084158415841584
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 0.3893,
+          "after": 0.4601,
+          "ratio": 1.1818648856922682
+        }
+      ]
+    },
+    {
+      "character": "mage",
+      "projectiles": 20,
+      "beforeMedianP95Ms": 1.5269,
+      "afterMedianP95Ms": 2.1081,
+      "medianP95Ratio": 1.3806405134586417,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 1.5269,
+          "after": 2.1081,
+          "ratio": 1.3806405134586417
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 0.9702,
+          "after": 1.4641,
+          "ratio": 1.5090702947845804
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 1.2994,
+          "after": 1.2176,
+          "ratio": 0.9370478682468831
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 2.2155,
+          "after": 3.7106,
+          "ratio": 1.6748363800496502
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 1.749,
+          "after": 2.1093,
+          "ratio": 1.2060034305317324
+        }
+      ]
+    },
+    {
+      "character": "mage",
+      "projectiles": 60,
+      "beforeMedianP95Ms": 4.6008,
+      "afterMedianP95Ms": 5.4015,
+      "medianP95Ratio": 1.1740349504434013,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 4.1619,
+          "after": 5.2139,
+          "ratio": 1.2527691679281097
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 2.4791,
+          "after": 3.7717,
+          "ratio": 1.5213988947601953
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 4.7981,
+          "after": 5.8033,
+          "ratio": 1.209499593589129
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 4.7155,
+          "after": 5.4015,
+          "ratio": 1.1454776799915176
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 4.6008,
+          "after": 12.2809,
+          "ratio": 2.6692966440619026
+        }
+      ]
+    },
+    {
+      "character": "mage",
+      "projectiles": 120,
+      "beforeMedianP95Ms": 9.0935,
+      "afterMedianP95Ms": 9.4996,
+      "medianP95Ratio": 1.044658272392368,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 8.5775,
+          "after": 8.6669,
+          "ratio": 1.0104226173127369
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 4.5879,
+          "after": 6.913,
+          "ratio": 1.5067895987270865
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 17.3454,
+          "after": 14.1487,
+          "ratio": 0.8157032988573338
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 9.0935,
+          "after": 9.4996,
+          "ratio": 1.044658272392368
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 9.7428,
+          "after": 13.8468,
+          "ratio": 1.4212341421357308
+        }
+      ]
+    },
+    {
+      "character": "scientist",
+      "projectiles": 0,
+      "beforeMedianP95Ms": 0.5942,
+      "afterMedianP95Ms": 1.3753,
+      "medianP95Ratio": 2.314540558734433,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 0.4849,
+          "after": 1.3753,
+          "ratio": 2.836254897917096
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 0.7522,
+          "after": 2.8887,
+          "ratio": 3.8403350172826376
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 0.3416,
+          "after": 1.2726,
+          "ratio": 3.7254098360655736
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 0.5942,
+          "after": 1.4705,
+          "ratio": 2.4747559744193874
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 0.729,
+          "after": 1.3009,
+          "ratio": 1.7844993141289438
+        }
+      ]
+    },
+    {
+      "character": "scientist",
+      "projectiles": 20,
+      "beforeMedianP95Ms": 2.0336,
+      "afterMedianP95Ms": 3.5751,
+      "medianP95Ratio": 1.7580153422501967,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 1.8829,
+          "after": 3.5751,
+          "ratio": 1.8987200594827127
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 3.1156,
+          "after": 5.7516,
+          "ratio": 1.8460649634099369
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 2.0336,
+          "after": 3.3033,
+          "ratio": 1.6243607395751378
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 2.1862,
+          "after": 3.7376,
+          "ratio": 1.7096331534168878
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 2.0336,
+          "after": 3.4943,
+          "ratio": 1.7182828481510624
+        }
+      ]
+    },
+    {
+      "character": "scientist",
+      "projectiles": 60,
+      "beforeMedianP95Ms": 5.1201,
+      "afterMedianP95Ms": 7.3049,
+      "medianP95Ratio": 1.4267104158121913,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 6.0066,
+          "after": 7.3049,
+          "ratio": 1.2161455732028104
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 5.1201,
+          "after": 7.657,
+          "ratio": 1.495478603933517
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 4.6921,
+          "after": 6.7726,
+          "ratio": 1.4434048720189254
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 5.3205,
+          "after": 7.3036,
+          "ratio": 1.3727281270557279
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 4.9987,
+          "after": 7.7178,
+          "ratio": 1.5439614299717925
+        }
+      ]
+    },
+    {
+      "character": "scientist",
+      "projectiles": 120,
+      "beforeMedianP95Ms": 9.2878,
+      "afterMedianP95Ms": 14.6755,
+      "medianP95Ratio": 1.5800835504640494,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 8.9263,
+          "after": 14.6755,
+          "ratio": 1.6440742524898335
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 11.111,
+          "after": 20.9979,
+          "ratio": 1.889829898298983
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 9.198,
+          "after": 12.957,
+          "ratio": 1.408675799086758
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 9.2878,
+          "after": 15.3883,
+          "ratio": 1.6568293890910655
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 9.3476,
+          "after": 13.3751,
+          "ratio": 1.4308592579913562
+        }
+      ]
+    },
+    {
+      "character": "hunter",
+      "projectiles": 0,
+      "beforeMedianP95Ms": 0.5138,
+      "afterMedianP95Ms": 0.7415,
+      "medianP95Ratio": 1.4431685480731802,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 0.658,
+          "after": 0.7855,
+          "ratio": 1.1937689969604863
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 0.5138,
+          "after": 0.7415,
+          "ratio": 1.4431685480731802
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 0.4277,
+          "after": 0.6018,
+          "ratio": 1.4070610240823005
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 0.5171,
+          "after": 1.067,
+          "ratio": 2.063430671050087
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 0.4161,
+          "after": 0.6245,
+          "ratio": 1.5008411439557798
+        }
+      ]
+    },
+    {
+      "character": "hunter",
+      "projectiles": 20,
+      "beforeMedianP95Ms": 1.991,
+      "afterMedianP95Ms": 2.7404,
+      "medianP95Ratio": 1.3763937719738826,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 2.3538,
+          "after": 3.1059,
+          "ratio": 1.3195258730563344
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 1.991,
+          "after": 2.6963,
+          "ratio": 1.3542440984429933
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 1.9481,
+          "after": 2.8946,
+          "ratio": 1.4858580155022842
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 2.3643,
+          "after": 2.7404,
+          "ratio": 1.1590745675252718
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 1.9427,
+          "after": 2.5383,
+          "ratio": 1.30658362073403
+        }
+      ]
+    },
+    {
+      "character": "hunter",
+      "projectiles": 60,
+      "beforeMedianP95Ms": 4.8815,
+      "afterMedianP95Ms": 6.5532,
+      "medianP95Ratio": 1.3424562122298476,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 4.5776,
+          "after": 7.1657,
+          "ratio": 1.565383607130374
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 5.0253,
+          "after": 6.49,
+          "ratio": 1.2914651861580404
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 4.8815,
+          "after": 6.5532,
+          "ratio": 1.3424562122298476
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 5.6401,
+          "after": 6.5704,
+          "ratio": 1.1649438839736883
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 4.771,
+          "after": 6.4843,
+          "ratio": 1.3591071054286314
+        }
+      ]
+    },
+    {
+      "character": "hunter",
+      "projectiles": 120,
+      "beforeMedianP95Ms": 9.6632,
+      "afterMedianP95Ms": 11.8707,
+      "medianP95Ratio": 1.2284439937080884,
+      "allFiveAtMost10PercentSlower": false,
+      "measurements": [
+        {
+          "run": 1,
+          "order": "current-first",
+          "before": 8.5018,
+          "after": 12.0345,
+          "ratio": 1.415523771436637
+        },
+        {
+          "run": 2,
+          "order": "baseline-first",
+          "before": 11.8467,
+          "after": 11.7466,
+          "ratio": 0.9915503895599619
+        },
+        {
+          "run": 3,
+          "order": "current-first",
+          "before": 9.6632,
+          "after": 12.1746,
+          "ratio": 1.2598932030797252
+        },
+        {
+          "run": 4,
+          "order": "baseline-first",
+          "before": 10.3207,
+          "after": 11.8707,
+          "ratio": 1.150183611576734
+        },
+        {
+          "run": 5,
+          "order": "current-first",
+          "before": 8.1806,
+          "after": 11.7121,
+          "ratio": 1.4316920519277314
+        }
+      ]
+    }
+  ],
+  "sharedClones": [
+    {
+      "character": "mage",
+      "projectiles": 0,
+      "currentMedianP95Ms": 0.605
+    },
+    {
+      "character": "mage",
+      "projectiles": 20,
+      "currentMedianP95Ms": 1.3382
+    },
+    {
+      "character": "mage",
+      "projectiles": 60,
+      "currentMedianP95Ms": 4.971
+    },
+    {
+      "character": "mage",
+      "projectiles": 120,
+      "currentMedianP95Ms": 9.5639
+    },
+    {
+      "character": "scientist",
+      "projectiles": 0,
+      "currentMedianP95Ms": 1.2828
+    },
+    {
+      "character": "scientist",
+      "projectiles": 20,
+      "currentMedianP95Ms": 3.2026
+    },
+    {
+      "character": "scientist",
+      "projectiles": 60,
+      "currentMedianP95Ms": 7.4282
+    },
+    {
+      "character": "scientist",
+      "projectiles": 120,
+      "currentMedianP95Ms": 12.3861
+    },
+    {
+      "character": "hunter",
+      "projectiles": 0,
+      "currentMedianP95Ms": 0.7289
+    },
+    {
+      "character": "hunter",
+      "projectiles": 20,
+      "currentMedianP95Ms": 1.5091
+    },
+    {
+      "character": "hunter",
+      "projectiles": 60,
+      "currentMedianP95Ms": 5.4901
+    },
+    {
+      "character": "hunter",
+      "projectiles": 120,
+      "currentMedianP95Ms": 10.6232
+    }
+  ],
+  "measuredPipelineCostTargetMet": false,
+  "limitations": [
+    "Synthetic uninstrumented default-perfect whole controller pipeline; three characters and four projectile loads.",
+    "Five p95 values per group are reported with measurement order; this is not a confidence interval on all gameplay costs.",
+    "800ms/neutral-trait diagnostic routes are excluded from adoption comparisons.",
+    "Shared-clone values are current combined diagnostic costs without a frozen combined comparator; no clone noninferiority claim.",
+    "Browser rendering and actual complete engine-tick p95 are not measured by this script."
+  ]
+}

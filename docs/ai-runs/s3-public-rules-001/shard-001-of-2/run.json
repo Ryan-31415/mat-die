@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 5,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "2f36dc7b0517834a05ab9e02b31fd8474d5742005ec8f8145bc2f004e63b2f23",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "a642d313ee6022cab7633d2951a78a317c76e20a21b5e6370b5179d9a83a0a56",
+  "shardIndex": 1,
+  "shardCount": 2,
+  "executorSha256": "24f4ca0ba9642b728b59da77c02ea715ac189ba1472fe9ccdd1d2bc1818d4b6d",
+  "workers": 2,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "duel",
+    "seedNamespace": "development",
+    "characters": [
+      "scientist",
+      "rocketeer"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "easy",
+      "medium",
+      "hard",
+      "perfect"
+    ],
+    "seeds": [
+      1476252826,
+      2430541141
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 64
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"duel\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"scientist\", \"rocketeer\"],\n  \"maps\": [\"wasteland\"],\n  \"presets\": [\"easy\", \"medium\", \"hard\", \"perfect\"],\n  \"seeds\": [1476252826, 2430541141],\n  \"roundSeconds\": 60,\n  \"startTime\": 10000,\n  \"expectedGames\": 64\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-s3-public-rules.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T22:02:26.856Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

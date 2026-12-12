@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "eligible": 296,
+    "used": 265,
+    "completedSwings": 1227,
+    "geometricMisses": 23
+  },
+  "current": {
+    "eligible": 296,
+    "used": 292,
+    "completedSwings": 1348,
+    "geometricMisses": 4
+  },
+  "missedCases": [
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/approach/current",
+      "old": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 2,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": -1,
+      "damageDelta": -15
+    }
+  ],
+  "note": "Development evidence only. Opportunity improvement does not waive the geometric miss gate or baseline-zero preservation."
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "3a86661049a10004b5c4c02484ae876a9106edbee7a024a28a0024d468ea8701",
+  "baselineSha256": "7c457b45c9a656b9576aaec7db487190a338f999597b53a6d6442fe4a1c5b79b",
+  "baselineBundleSha256": "bac9d9c4abdb7c5f6ead589d47d368773e7c8adb345e4d5819275eb082155f80",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "7298f5ebf4fee207f5497890af818b0815ad0e5820baaeeb78347aa1a3796656",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "executorSha256": "direct-vitest",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "duel",
+    "seedNamespace": "development",
+    "characters": [
+      "archer"
+    ],
+    "maps": [
+      "default",
+      "wasteland",
+      "graveyard",
+      "jungle",
+      "volcano"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      4042735291
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 80,
+    "opponents": [
+      "archer",
+      "gladiator",
+      "ninja",
+      "reaper"
+    ],
+    "versions": [
+      "baseline",
+      "current"
+    ]
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"duel\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"archer\"],\n  \"opponents\": [\"archer\", \"gladiator\", \"ninja\", \"reaper\"],\n  \"versions\": [\"baseline\", \"current\"],\n  \"maps\": [\"default\", \"wasteland\", \"graveyard\", \"jungle\", \"volcano\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [4042735291],\n  \"roundSeconds\": 60,\n  \"startTime\": 10000,\n  \"expectedGames\": 80\n}\n",
+  "manifestPath": "src/test/archerStage1Development.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-12T08:46:08.199Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

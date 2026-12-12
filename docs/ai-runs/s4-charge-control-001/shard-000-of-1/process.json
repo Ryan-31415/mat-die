@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 2468,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "d2812f33c4a72579499007763d0b7db2f1e7844cb372e908204ec5aca9407b35",
+  "testReportSha256": "8f4fbefa0f304fc4c634ee1f1901e14de5bb9bd7c8bacb67a4aeb04b6354399f",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T05:46:01.747Z",
+  "wallSeconds": 156.0166334,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-charge-control-001\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

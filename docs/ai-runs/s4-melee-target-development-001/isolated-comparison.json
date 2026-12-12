@@ -1,0 +1,254 @@
+{
+  "controlPairsUnchanged": 1176,
+  "previous": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-parry-melee-development-001",
+  "isolatedChanges": [
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/1029682996/1/behind/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/1598583075/1/behind/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/retreat/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1598583075/2/retreat/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/4061292130/1/behind/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4061292130/2/retreat/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/outside/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/edge-in/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/edge-touch/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/edge-out/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/4127276169/1/behind/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0,
+      "missDelta": -1
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4127276169/2/retreat/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0,
+      "missDelta": -1
+    }
+  ]
+}

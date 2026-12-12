@@ -1,0 +1,15 @@
+{
+  "startedAt": "2026-10-09T05:26:34.045Z",
+  "endedAt": "2026-10-09T05:26:44.154Z",
+  "executorSha256": "79169b1d10f243f53e6039b830f458558ea3da44c384ffb9da9a1cae6f6339c1",
+  "workers": 2,
+  "maxHours": 0.0002,
+  "shardCount": 2,
+  "attemptedShards": 2,
+  "budgetExpired": true,
+  "interrupted": false,
+  "errors": [
+    "Evaluation process failed; preserved checkpoint and log: D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-budget-test-001\\shard-000-of-2",
+    "Evaluation process failed; preserved checkpoint and log: D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-budget-test-001\\shard-001-of-2"
+  ]
+}

@@ -1,0 +1,372 @@
+{
+  "matched": 240,
+  "frozenControls": 120,
+  "differences": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/armed-enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/armed-enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/1/armed-enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/2/armed-enemy-ready/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/armed-low-mana/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/armed-low-mana/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -0.5,
+      "damageDelta": 0,
+      "receivedDelta": 15
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/1/armed-low-mana/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/2/armed-low-mana/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/1/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/2/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/2/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/2/armed-approach/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 0,
+      "receivedDelta": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/1/armed-enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 15
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/2/armed-enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 0,
+      "receivedDelta": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/armed-low-mana/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 15
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-low-mana/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 0,
+      "receivedDelta": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/2/armed-low-mana/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 0,
+      "receivedDelta": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/1/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 16,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/armed-enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": -3.75,
+      "receivedDelta": -30
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/armed-enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -11.25,
+      "receivedDelta": -30
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/1/armed-enemy-ready/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": -3.75,
+      "receivedDelta": -45
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-enemy-ready/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -11.25,
+      "receivedDelta": -45
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/armed-low-mana/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 0,
+      "receivedDelta": -45
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-low-mana/current",
+      "fields": [
+        "winner",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 0,
+      "receivedDelta": -45
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -11.25,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/1/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -11.25,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -11.25,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -15,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4061292130/2/armed-approach/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-pool/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 15,
+      "receivedDelta": 0
+    }
+  ],
+  "note": "Perfect-only two-seed fixed scenes. Isolated counter/spacing comparison, not final adoption evidence."
+}

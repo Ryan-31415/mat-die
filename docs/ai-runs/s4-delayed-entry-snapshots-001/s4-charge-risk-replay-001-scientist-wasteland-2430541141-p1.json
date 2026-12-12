@@ -1,0 +1,41 @@
+{
+  "source": "docs/ai-runs/s4-charge-risk-replay-001/scientist-wasteland-2430541141-p1.json",
+  "condition": {
+    "enemy": "scientist",
+    "map": "wasteland",
+    "seed": 2430541141,
+    "side": 1,
+    "scoreDelta": 0
+  },
+  "effectiveSeed": 3249854694,
+  "beforeBundle": "b16bfae098d098ad315c5696deb65b2b1ddaf845d1c65418961b36c9fe72b7ca",
+  "afterBundle": "221fe373a907b063fc677d0c209075cdc13f308589aa1469f586f720ef868c7f",
+  "now": 31216,
+  "self": {
+    "x": 378.73627907079634,
+    "y": 308.8768,
+    "charging": false
+  },
+  "enemy": {
+    "x": 82.29627907079639,
+    "y": 440,
+    "velocityY": 0
+  },
+  "beforeKeys": [
+    "a"
+  ],
+  "afterKeys": [
+    "a"
+  ],
+  "beforeGoal": {
+    "x": 380,
+    "y": 440
+  },
+  "afterGoal": {
+    "x": 380,
+    "y": 440
+  },
+  "observedJumpCount": 5.415961424969924,
+  "observedJumpCadenceCount": 5.037732046201277,
+  "note": "Same permitted history. A changed admission is not proof of final victory or moving-caster forecast accuracy."
+}

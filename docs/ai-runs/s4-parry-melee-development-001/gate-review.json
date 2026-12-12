@@ -1,0 +1,290 @@
+{
+  "baseline": {
+    "eligible": 296,
+    "used": 265,
+    "completedSwings": 1227,
+    "geometricMisses": 23
+  },
+  "current": {
+    "eligible": 296,
+    "used": 292,
+    "completedSwings": 1294,
+    "geometricMisses": 28
+  },
+  "missedCases": [
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/outside/current",
+      "old": {
+        "emitted": 0,
+        "completed": 0,
+        "contacts": 0,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 0,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1598583075/1/outside/current",
+      "old": {
+        "emitted": 0,
+        "completed": 0,
+        "contacts": 0,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 0,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/1029682996/1/behind/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/1598583075/1/behind/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/retreat/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1598583075/2/retreat/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/outside/current",
+      "old": {
+        "emitted": 0,
+        "completed": 0,
+        "contacts": 0,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 0,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1598583075/1/pool/current",
+      "old": {
+        "emitted": 0,
+        "completed": 0,
+        "contacts": 0,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 0,
+        "completed": 0,
+        "contacts": 0,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": -0.5,
+      "damageDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/4061292130/1/behind/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4061292130/2/retreat/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4127276169/1/outside/current",
+      "old": {
+        "emitted": 0,
+        "completed": 0,
+        "contacts": 0,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 0,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "ninja/gladiator/volcano/perfect/4127276169/1/behind/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4127276169/2/retreat/current",
+      "old": {
+        "emitted": 1,
+        "completed": 1,
+        "contacts": 1,
+        "misses": 0,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "current": {
+        "emitted": 2,
+        "completed": 2,
+        "contacts": 1,
+        "misses": 1,
+        "deflections": 0,
+        "deflectionOnly": 0
+      },
+      "scoreDelta": 0,
+      "damageDelta": 0
+    }
+  ],
+  "note": "Development evidence only. Opportunity improvement does not waive the geometric miss gate or baseline-zero preservation."
+}

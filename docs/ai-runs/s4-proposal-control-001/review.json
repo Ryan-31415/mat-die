@@ -1,0 +1,89 @@
+{
+  "games": 36,
+  "historicalMatchedGames": 16,
+  "differences": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/2430541141/1",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": -1,
+      "damageDelta": -45.96000000000001,
+      "receivedDelta": 35.96000000000001
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/2430541141/2",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "gladiator/scientist/wasteland/perfect/1476252826/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": -43.85500000000002
+    },
+    {
+      "id": "gladiator/scientist/wasteland/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": -4.538333333333341
+    },
+    {
+      "id": "gladiator/scientist/wasteland/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": -2,
+      "receivedDelta": -17.400000000000077
+    }
+  ],
+  "totals": {
+    "gladiator": {
+      "games": 12,
+      "score": 10,
+      "damage": 1453.0800000000002,
+      "received": 1075.901666666667
+    },
+    "ninja": {
+      "games": 12,
+      "score": 6.5,
+      "damage": 1191.8,
+      "received": 996
+    },
+    "scientist": {
+      "games": 12,
+      "score": 3,
+      "damage": 331.5200000000003,
+      "received": 1038.4950000000001
+    }
+  },
+  "overall": {
+    "score": 0.5416666666666666,
+    "score95CI": [
+      0.3472222222222222,
+      0.7361111111111112
+    ]
+  },
+  "note": "Default perfect only; descriptive two-seed development control, not acceptance. Ninja adds unmatched conditions; no before/after Ninja gain inferred. Runtime costs excluded."
+}

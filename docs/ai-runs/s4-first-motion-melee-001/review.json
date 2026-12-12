@@ -1,0 +1,87 @@
+{
+  "games": 288,
+  "totals": {
+    "gladiator/current": {
+      "games": 48,
+      "score": 45.5,
+      "damage": 720,
+      "received": 158,
+      "eligible": 24,
+      "used": 22,
+      "completedSwings": 48,
+      "geometricMisses": 0
+    },
+    "ninja/current": {
+      "games": 48,
+      "score": 42,
+      "damage": 1312,
+      "received": 167,
+      "eligible": 26,
+      "used": 23,
+      "completedSwings": 83,
+      "geometricMisses": 1
+    },
+    "reaper/current": {
+      "games": 48,
+      "score": 42,
+      "damage": 1230,
+      "received": 167,
+      "eligible": 24,
+      "used": 22,
+      "completedSwings": 82,
+      "geometricMisses": 0
+    },
+    "gladiator/baseline": {
+      "games": 48,
+      "score": 45.5,
+      "damage": 720,
+      "received": 158,
+      "eligible": 24,
+      "used": 22,
+      "completedSwings": 48,
+      "geometricMisses": 0
+    },
+    "ninja/baseline": {
+      "games": 48,
+      "score": 42,
+      "damage": 1312,
+      "received": 167,
+      "eligible": 26,
+      "used": 23,
+      "completedSwings": 83,
+      "geometricMisses": 1
+    },
+    "reaper/baseline": {
+      "games": 48,
+      "score": 42,
+      "damage": 1230,
+      "received": 158,
+      "eligible": 24,
+      "used": 22,
+      "completedSwings": 82,
+      "geometricMisses": 0
+    }
+  },
+  "differences": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/jump/current",
+      "fields": [
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/pool/current",
+      "fields": [
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 9
+    }
+  ],
+  "note": "One development seed, fixed 2s scenes, perfect only; protocol6 current public rules. No broad performance or noninferiority conclusion. Timings excluded."
+}

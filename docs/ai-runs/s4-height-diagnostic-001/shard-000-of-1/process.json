@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 27808,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "cf7da085c271820476448ebd20b54e461232109c63aa0daf28ee33dc7780778c",
+  "testReportSha256": "95ac8c9206c12df499f9f99fb65555680619d50317d4e9258657acbc171c8401",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T23:34:15.698Z",
+  "wallSeconds": 38.7100468,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-height-diagnostic-001\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

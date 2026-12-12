@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 5,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "5252ff56e6e2d93157e9f9f96c25ace645c048f3bf99a125d56aff143882dfed",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "77d4cbf194987add53b2bb58a422564becacdf692b76e75829174c7bf36cf092",
+  "shardIndex": 0,
+  "shardCount": 2,
+  "executorSha256": "24f4ca0ba9642b728b59da77c02ea715ac189ba1472fe9ccdd1d2bc1818d4b6d",
+  "workers": 2,
+  "expected": 144,
+  "completed": 144
+}

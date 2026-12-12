@@ -1,0 +1,103 @@
+{
+  "games": 80,
+  "matchedGames": 80,
+  "totals": {
+    "hunter": {
+      "games": 40,
+      "score": 26,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "scientist": {
+      "games": 40,
+      "score": 13,
+      "draws": 4,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    }
+  },
+  "maps": {
+    "default": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "wasteland": {
+      "games": 16,
+      "score": 8,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "graveyard": {
+      "games": 16,
+      "score": 6,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "jungle": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "volcano": {
+      "games": 16,
+      "score": 7,
+      "draws": 4,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    }
+  },
+  "differences": [],
+  "unchangedScientistControls": 40,
+  "overall": {
+    "score": 0.4875,
+    "score95CI": [
+      0.35,
+      0.625
+    ]
+  },
+  "pairedBeforeAfter": {
+    "blocks": 40,
+    "meanScoreDifference": 0,
+    "scoreDifference95CI": [
+      -0.4294694083467376,
+      0.4294694083467376
+    ]
+  },
+  "note": "Same80default-perfect development conditions versus preceding shared-path candidate; original current-rule opponent unchanged. Joint coil survival policy plus output-equivalent allocation optimization versus rooted-only current candidate. Same2development masters/2characters; broad strength and NI remain unproven. No broad adoption or NI proof. All condition regressions retained; no CPU acceptance from concurrent runs."
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "side": 1,
+    "variant": "current",
+    "health": 0,
+    "mana": 81.53600000000004,
+    "coilPresent": true,
+    "skillPressed": false
+  },
+  {
+    "side": 1,
+    "variant": "hold",
+    "health": 0,
+    "mana": 81.53600000000004,
+    "coilPresent": true,
+    "skillPressed": false
+  },
+  {
+    "side": 1,
+    "variant": "force skill",
+    "health": 3,
+    "mana": 52.80000000000037,
+    "coilPresent": false,
+    "skillPressed": true
+  },
+  {
+    "side": 2,
+    "variant": "current",
+    "health": 0,
+    "mana": 81.53600000000004,
+    "coilPresent": true,
+    "skillPressed": false
+  },
+  {
+    "side": 2,
+    "variant": "hold",
+    "health": 0,
+    "mana": 81.53600000000004,
+    "coilPresent": true,
+    "skillPressed": false
+  },
+  {
+    "side": 2,
+    "variant": "force skill",
+    "health": 1,
+    "mana": 52.80000000000037,
+    "coilPresent": false,
+    "skillPressed": true
+  }
+]

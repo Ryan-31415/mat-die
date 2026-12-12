@@ -1,0 +1,374 @@
+{
+  "games": 240,
+  "totals": {
+    "gladiator/current": {
+      "games": 40,
+      "score": 35.5,
+      "damage": 933,
+      "received": 635,
+      "skills": 0,
+      "skillMana": 0,
+      "defenses": 187,
+      "defenseMana": 116
+    },
+    "ninja/current": {
+      "games": 40,
+      "score": 36,
+      "damage": 992,
+      "received": 300,
+      "skills": 13,
+      "skillMana": 325,
+      "defenses": 0,
+      "defenseMana": 0
+    },
+    "reaper/current": {
+      "games": 40,
+      "score": 37,
+      "damage": 1443.75,
+      "received": 399,
+      "skills": 28,
+      "skillMana": 1120,
+      "defenses": 0,
+      "defenseMana": 0
+    },
+    "gladiator/baseline": {
+      "games": 40,
+      "score": 34.5,
+      "damage": 874,
+      "received": 617,
+      "skills": 0,
+      "skillMana": 0,
+      "defenses": 122,
+      "defenseMana": 146
+    },
+    "ninja/baseline": {
+      "games": 40,
+      "score": 28,
+      "damage": 944,
+      "received": 645,
+      "skills": 16,
+      "skillMana": 400,
+      "defenses": 0,
+      "defenseMana": 0
+    },
+    "reaper/baseline": {
+      "games": 40,
+      "score": 32,
+      "damage": 1301.25,
+      "received": 618,
+      "skills": 26,
+      "skillMana": 1040,
+      "defenses": 0,
+      "defenseMana": 0
+    }
+  },
+  "differences": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/armed-low-mana/current",
+      "score": -0.5,
+      "damage": 0,
+      "received": 15
+    },
+    {
+      "id": "gladiator/archer/wasteland/perfect/4061292130/2/armed-parry/current",
+      "score": 0,
+      "damage": -16,
+      "received": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/1029682996/1/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 16
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/4061292130/1/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "gladiator/archer/volcano/perfect/4061292130/2/armed-parry/current",
+      "score": 0,
+      "damage": 0,
+      "received": -16
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/armed-approach/current",
+      "score": 0,
+      "damage": -15,
+      "received": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/1/armed-approach/current",
+      "score": 0,
+      "damage": -15,
+      "received": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/1029682996/1/armed-approach/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "gladiator/gladiator/volcano/perfect/4061292130/1/armed-approach/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/1/armed-pool/current",
+      "score": 0.5,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1029682996/2/armed-pool/current",
+      "score": 0.5,
+      "damage": 15,
+      "received": 3
+    },
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/4061292130/2/armed-pool/current",
+      "score": 0.5,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/armed-enemy-ready/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-enemy-ready/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/1/armed-enemy-ready/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/2/armed-enemy-ready/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/1/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/2/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -30
+    },
+    {
+      "id": "ninja/archer/wasteland/perfect/1029682996/1/armed-parry/current",
+      "score": 0,
+      "damage": -16,
+      "received": 0
+    },
+    {
+      "id": "ninja/archer/wasteland/perfect/1029682996/2/armed-parry/current",
+      "score": 0,
+      "damage": 16,
+      "received": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/armed-approach/current",
+      "score": 0,
+      "damage": -16,
+      "received": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-approach/current",
+      "score": 0,
+      "damage": 16,
+      "received": 0
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/1/armed-pool/current",
+      "score": 0,
+      "damage": 16,
+      "received": -6
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/1029682996/2/armed-pool/current",
+      "score": 0,
+      "damage": 16,
+      "received": 3
+    },
+    {
+      "id": "ninja/gladiator/wasteland/perfect/4061292130/2/armed-pool/current",
+      "score": 0,
+      "damage": 16,
+      "received": 3
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/armed-enemy-ready/current",
+      "score": 0,
+      "damage": 0,
+      "received": -15
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-enemy-ready/current",
+      "score": 0,
+      "damage": 0,
+      "received": -15
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/armed-enemy-ready/current",
+      "score": 0,
+      "damage": 0,
+      "received": -15
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4061292130/2/armed-enemy-ready/current",
+      "score": 0,
+      "damage": 0,
+      "received": -15
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/1/armed-low-mana/current",
+      "score": 0,
+      "damage": 0,
+      "received": -30
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-low-mana/current",
+      "score": 1,
+      "damage": 0,
+      "received": -45
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/armed-low-mana/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4061292130/2/armed-low-mana/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/archer/wasteland/perfect/1029682996/1/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/archer/wasteland/perfect/4061292130/1/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/archer/volcano/perfect/1029682996/1/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/archer/volcano/perfect/1029682996/2/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/archer/volcano/perfect/4061292130/1/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/archer/volcano/perfect/4061292130/2/armed-parry/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/1/armed-approach/current",
+      "score": 0,
+      "damage": -11.25,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/1/armed-approach/current",
+      "score": 0,
+      "damage": 15,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-approach/current",
+      "score": 0,
+      "damage": 11.25,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/armed-approach/current",
+      "score": 0,
+      "damage": -15,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/1029682996/2/armed-pool/current",
+      "score": 1,
+      "damage": 26.25,
+      "received": 3
+    },
+    {
+      "id": "reaper/gladiator/wasteland/perfect/4061292130/2/armed-pool/current",
+      "score": 1,
+      "damage": 26.25,
+      "received": 3
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/1029682996/2/armed-pool/current",
+      "score": 0,
+      "damage": -15,
+      "received": 0
+    },
+    {
+      "id": "reaper/gladiator/volcano/perfect/4061292130/2/armed-pool/current",
+      "score": 0,
+      "damage": -15,
+      "received": 0
+    }
+  ],
+  "note": "Perfect development only, scripted opponents and two reused seeds. Resource skills isolated; no broad win-rate/NI or cost claim."
+}

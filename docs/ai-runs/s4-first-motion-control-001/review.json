@@ -1,0 +1,129 @@
+{
+  "games": 16,
+  "matchedHistoricalPerfectGames": 16,
+  "differences": [
+    {
+      "id": "gladiator/gladiator/wasteland/perfect/1476252826/2",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 1
+    },
+    {
+      "id": "gladiator/scientist/wasteland/perfect/1476252826/1",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 1
+    },
+    {
+      "id": "gladiator/scientist/wasteland/perfect/2430541141/1",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 1
+    },
+    {
+      "id": "gladiator/scientist/wasteland/perfect/2430541141/2",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 1
+    },
+    {
+      "id": "scientist/gladiator/wasteland/perfect/1476252826/1",
+      "changed": [
+        "seconds",
+        "metrics"
+      ],
+      "beforeScore": 0,
+      "afterScore": 0
+    },
+    {
+      "id": "scientist/gladiator/wasteland/perfect/1476252826/2",
+      "changed": [
+        "winner",
+        "score",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 0
+    },
+    {
+      "id": "scientist/gladiator/wasteland/perfect/2430541141/1",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 0,
+      "afterScore": 0
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/1476252826/1",
+      "changed": [
+        "winner",
+        "score",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 0,
+      "afterScore": 1
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/1476252826/2",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 1
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/2430541141/1",
+      "changed": [
+        "winner",
+        "score",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 0
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/2430541141/2",
+      "changed": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "beforeScore": 1,
+      "afterScore": 1
+    }
+  ],
+  "overall": {
+    "score": 0.625,
+    "score95CI": [
+      0.3125,
+      0.875
+    ]
+  },
+  "note": "Perfect-only descriptive development control, not statistical acceptance. Compared outcome, duration, final HP and all combat metrics; excluded runtime timings and versioned traces. Historical multi-preset rows outside perfect are not performance evidence."
+}

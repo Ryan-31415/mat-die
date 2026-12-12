@@ -1,0 +1,59 @@
+{
+  "transitions": 1500,
+  "counts": [
+    {
+      "projectiles": 0,
+      "before": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 285
+      },
+      "after": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 285
+      }
+    },
+    {
+      "projectiles": 20,
+      "before": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 1102
+      },
+      "after": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 1102
+      }
+    },
+    {
+      "projectiles": 60,
+      "before": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 2736
+      },
+      "after": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 2736
+      }
+    },
+    {
+      "projectiles": 120,
+      "before": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 5187
+      },
+      "after": {
+        "movement": 6,
+        "shots": 1,
+        "collisions": 5187
+      }
+    }
+  ],
+  "beforeHash": "6000f21cf991e6cacff756133bf1bf3c0a3ade149786c225c5777c2dfec11b5d",
+  "afterHash": "1d09e386481bcdb536fedf13ed8f9a7cb4965ab63e84de71fd50a25a3135ce4a"
+}

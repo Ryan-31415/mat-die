@@ -1,0 +1,13 @@
+{
+  "games": 16,
+  "matchedHistoricalPerfectGames": 16,
+  "differences": [],
+  "overall": {
+    "score": 0.625,
+    "score95CI": [
+      0.3125,
+      0.875
+    ]
+  },
+  "note": "Perfect-only descriptive development control, not statistical acceptance. Compared outcome, duration, final HP and all combat metrics; excluded runtime timings and versioned traces. Historical multi-preset rows outside perfect are not performance evidence."
+}

@@ -1,0 +1,42 @@
+{
+  "source": "docs/ai-runs/s4-charge-start-divergence-001/scientist-1476252826-p1.json",
+  "condition": {
+    "enemy": "scientist",
+    "seed": 1476252826,
+    "side": 1,
+    "scoreDelta": -1
+  },
+  "effectiveSeed": 4264945181,
+  "beforeBundle": "b16bfae098d098ad315c5696deb65b2b1ddaf845d1c65418961b36c9fe72b7ca",
+  "afterBundle": "221fe373a907b063fc677d0c209075cdc13f308589aa1469f586f720ef868c7f",
+  "now": 16016,
+  "self": {
+    "x": 476.14,
+    "y": 236.256,
+    "charging": false
+  },
+  "enemy": {
+    "x": 285.84000000000015,
+    "y": 181.728,
+    "velocityY": -463.9999999999998
+  },
+  "beforeKeys": [
+    "a",
+    "g"
+  ],
+  "afterKeys": [
+    "a",
+    "g"
+  ],
+  "beforeGoal": {
+    "x": 446.64963637404117,
+    "y": 189.15200000000002
+  },
+  "afterGoal": {
+    "x": 446.64963637404117,
+    "y": 189.15200000000002
+  },
+  "observedJumpCount": 5.171977322959921,
+  "observedJumpCadenceCount": 4.4084949962339355,
+  "note": "Same permitted history. A changed admission is not proof of final victory or moving-caster forecast accuracy."
+}

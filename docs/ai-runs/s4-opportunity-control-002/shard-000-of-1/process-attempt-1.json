@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 23160,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "1544adabfac928f2675f23112a425e54126d99432fab3f5a730d94d2afe57c93",
+  "testReportSha256": "14cafbc3c0c8de8b4eb31019ec0abb72fb2ca745b682ae2473f2c66e751b8580",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T04:22:03.807Z",
+  "wallSeconds": 56.0718343,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-opportunity-control-002\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

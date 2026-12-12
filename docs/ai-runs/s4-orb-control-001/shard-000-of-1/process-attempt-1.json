@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 18932,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "9ed32e15f05f9c5b2ee96fc2a8472bec39f837fc716c163fdfd71799e0b92f7e",
+  "testReportSha256": "e6df43efa4a065db4d0474d1898eca795a8bee45d8865aa26edbafe64c908fba",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T04:41:29.761Z",
+  "wallSeconds": 160.374575,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-orb-control-001\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

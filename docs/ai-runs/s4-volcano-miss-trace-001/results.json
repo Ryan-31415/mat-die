@@ -1,0 +1,2213 @@
+[
+  {
+    "character": "gladiator",
+    "scene": "outside",
+    "side": 1,
+    "version": "baseline",
+    "seed": 3952935675,
+    "frames": [],
+    "swords": [],
+    "metrics": {
+      "attempts": [
+        0,
+        0
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "directDamage": [
+        0,
+        0
+      ],
+      "environmentDamage": [
+        0,
+        51
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        0,
+        0
+      ],
+      "receivedDamage": [
+        0,
+        63
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          0,
+          0
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          0,
+          12
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          0,
+          51
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 3,
+            "mana": 4,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {},
+      "entityActionIds": {},
+      "entityClones": {},
+      "activeActionIds": {
+        "player:1:defense": "player:1:11887:defense"
+      },
+      "actionHitIds": [],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  },
+  {
+    "character": "gladiator",
+    "scene": "outside",
+    "side": 1,
+    "version": "current",
+    "seed": 3952935675,
+    "frames": [
+      {
+        "now": 11104,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": true,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": true,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 426.87999999999977,
+            "y": 245,
+            "vx": 0,
+            "vy": 300,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 150
+          },
+          {
+            "x": 440,
+            "y": 289.08000000000004,
+            "vx": 0,
+            "vy": 98.40000000000032,
+            "facingRight": false,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 111
+          }
+        ]
+      }
+    ],
+    "swords": [
+      {
+        "at": 11105,
+        "sword": {
+          "x": 432.63999999999976,
+          "y": 250.4656,
+          "width": 130,
+          "height": 40
+        },
+        "after": [
+          {
+            "x": 432.63999999999976,
+            "y": 250.4656,
+            "vx": 0,
+            "vy": 341.6,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 875,
+            "health": 150
+          },
+          {
+            "x": 440,
+            "y": 291.32000000000005,
+            "vx": 0,
+            "vy": 140.0000000000003,
+            "facingRight": false,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 111
+          }
+        ],
+        "overlapsEnemy": false,
+        "currentGeometry": {
+          "x": 432.63999999999976,
+          "y": 250.4656,
+          "width": 130,
+          "height": 40,
+          "duration": 200,
+          "canDeflectProjectiles": false,
+          "sourceX": 452.63999999999976
+        }
+      }
+    ],
+    "metrics": {
+      "attempts": [
+        1,
+        0
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "directDamage": [
+        0,
+        0
+      ],
+      "environmentDamage": [
+        0,
+        51
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        0,
+        0
+      ],
+      "receivedDamage": [
+        0,
+        63
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          0,
+          0
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          0,
+          12
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          0,
+          51
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 1,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 1,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 3,
+            "mana": 4,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-11105-0.9453786725644022": "attack"
+      },
+      "entityActionIds": {
+        "attack-11105-0.9453786725644022": "player:1:11105:attack"
+      },
+      "entityClones": {
+        "attack-11105-0.9453786725644022": false
+      },
+      "activeActionIds": {
+        "player:1:defense": "player:1:11887:defense",
+        "player:1:attack": "player:1:11105:attack"
+      },
+      "actionHitIds": [],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 1,
+          "completed": 1,
+          "contacts": 0,
+          "misses": 1,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  },
+  {
+    "character": "ninja",
+    "scene": "behind",
+    "side": 1,
+    "version": "baseline",
+    "seed": 3048077711,
+    "frames": [
+      {
+        "now": 10016,
+        "deltaTime": 16,
+        "keys": {
+          "a": true,
+          "d": false,
+          "w": true,
+          "s": false,
+          "space": false,
+          "f": true,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 280,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": true,
+            "grounded": true,
+            "cooldown": 0,
+            "health": 125
+          },
+          {
+            "x": 220,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": false,
+            "grounded": true,
+            "cooldown": 1000,
+            "health": 150
+          }
+        ]
+      }
+    ],
+    "swords": [],
+    "metrics": {
+      "attempts": [
+        1,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "directDamage": [
+        16,
+        0
+      ],
+      "environmentDamage": [
+        0,
+        51
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        16,
+        0
+      ],
+      "receivedDamage": [
+        0,
+        79
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          0,
+          16
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          0,
+          12
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          0,
+          51
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 1,
+            "mana": 0,
+            "damage": 16,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 1,
+            "hits": 1,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-10016-0.7922594079282135": "attack"
+      },
+      "entityActionIds": {
+        "attack-10016-0.7922594079282135": "player:1:10016:attack"
+      },
+      "entityClones": {
+        "attack-10016-0.7922594079282135": false
+      },
+      "activeActionIds": {
+        "player:1:attack": "player:1:10016:attack"
+      },
+      "actionHitIds": [
+        "player:1:10016:attack"
+      ],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 1,
+          "completed": 1,
+          "contacts": 1,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  },
+  {
+    "character": "ninja",
+    "scene": "behind",
+    "side": 1,
+    "version": "current",
+    "seed": 3048077711,
+    "frames": [
+      {
+        "now": 10016,
+        "deltaTime": 16,
+        "keys": {
+          "a": true,
+          "d": false,
+          "w": true,
+          "s": false,
+          "space": false,
+          "f": true,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 280,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": true,
+            "grounded": true,
+            "cooldown": 0,
+            "health": 125
+          },
+          {
+            "x": 220,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": false,
+            "grounded": true,
+            "cooldown": 1000,
+            "health": 150
+          }
+        ]
+      },
+      {
+        "now": 11248,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": true,
+          "w": true,
+          "s": false,
+          "space": false,
+          "f": true,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": false,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": false,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 161.20000000000002,
+            "y": 320,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": false,
+            "grounded": true,
+            "cooldown": 0,
+            "health": 125
+          },
+          {
+            "x": 290.6861437385392,
+            "y": 333.2016000000001,
+            "vx": 0,
+            "vy": 472.8000000000004,
+            "facingRight": false,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 93
+          }
+        ]
+      }
+    ],
+    "swords": [
+      {
+        "at": 11258,
+        "sword": {
+          "x": 167.8,
+          "y": 295.92,
+          "width": 135,
+          "height": 44
+        },
+        "after": [
+          {
+            "x": 167.8,
+            "y": 305.92,
+            "vx": 0,
+            "vy": -880,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 1000,
+            "health": 125
+          },
+          {
+            "x": 290.6861437385392,
+            "y": 341.43200000000013,
+            "vx": 0,
+            "vy": 514.4000000000004,
+            "facingRight": false,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 93
+          }
+        ],
+        "overlapsEnemy": false,
+        "currentGeometry": {
+          "x": 167.8,
+          "y": 295.92,
+          "width": 135,
+          "height": 44,
+          "duration": 120,
+          "canDeflectProjectiles": true,
+          "sourceX": 187.8
+        }
+      }
+    ],
+    "metrics": {
+      "attempts": [
+        2,
+        0
+      ],
+      "hits": [
+        1,
+        0
+      ],
+      "directDamage": [
+        16,
+        0
+      ],
+      "environmentDamage": [
+        0,
+        51
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        16,
+        0
+      ],
+      "receivedDamage": [
+        0,
+        79
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          0,
+          16
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          0,
+          12
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          0,
+          51
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 2,
+            "mana": 0,
+            "damage": 16,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 2,
+            "hits": 1,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-10016-0.7922594079282135": "attack",
+        "attack-11258-0.39029710832983255": "attack"
+      },
+      "entityActionIds": {
+        "attack-10016-0.7922594079282135": "player:1:10016:attack",
+        "attack-11258-0.39029710832983255": "player:1:11258:attack"
+      },
+      "entityClones": {
+        "attack-10016-0.7922594079282135": false,
+        "attack-11258-0.39029710832983255": false
+      },
+      "activeActionIds": {
+        "player:1:attack": "player:1:11258:attack"
+      },
+      "actionHitIds": [
+        "player:1:10016:attack"
+      ],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 2,
+          "completed": 2,
+          "contacts": 1,
+          "misses": 1,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  },
+  {
+    "character": "reaper",
+    "scene": "retreat",
+    "side": 2,
+    "version": "baseline",
+    "seed": 2337475433,
+    "frames": [
+      {
+        "now": 10016,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": true,
+          "arrowRight": false,
+          "arrowUp": true,
+          "arrowDown": false,
+          "enter": false,
+          "shift": true,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 380,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": true,
+            "grounded": true,
+            "cooldown": 1000,
+            "health": 150
+          },
+          {
+            "x": 440,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": false,
+            "grounded": true,
+            "cooldown": 0,
+            "health": 125
+          }
+        ]
+      }
+    ],
+    "swords": [],
+    "metrics": {
+      "attempts": [
+        0,
+        1
+      ],
+      "hits": [
+        0,
+        1
+      ],
+      "directDamage": [
+        0,
+        15
+      ],
+      "environmentDamage": [
+        33,
+        0
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        0,
+        15
+      ],
+      "receivedDamage": [
+        60,
+        0
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          15,
+          0
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          12,
+          0
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          33,
+          0
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 1,
+            "mana": 0,
+            "damage": 15,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 1,
+            "hits": 1,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-10016-0.4215877717360854": "attack"
+      },
+      "entityActionIds": {
+        "attack-10016-0.4215877717360854": "player:2:10016:attack"
+      },
+      "entityClones": {
+        "attack-10016-0.4215877717360854": false
+      },
+      "activeActionIds": {
+        "player:2:attack": "player:2:10016:attack"
+      },
+      "actionHitIds": [
+        "player:2:10016:attack"
+      ],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 1,
+          "completed": 1,
+          "contacts": 1,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  },
+  {
+    "character": "reaper",
+    "scene": "retreat",
+    "side": 2,
+    "version": "current",
+    "seed": 2337475433,
+    "frames": [
+      {
+        "now": 10016,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": true,
+          "arrowRight": false,
+          "arrowUp": true,
+          "arrowDown": false,
+          "enter": false,
+          "shift": true,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 380,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": true,
+            "grounded": true,
+            "cooldown": 1000,
+            "health": 150
+          },
+          {
+            "x": 440,
+            "y": 440,
+            "vx": 0,
+            "vy": 0,
+            "facingRight": false,
+            "grounded": true,
+            "cooldown": 0,
+            "health": 125
+          }
+        ]
+      },
+      {
+        "now": 11328,
+        "deltaTime": 16,
+        "keys": {
+          "a": false,
+          "d": false,
+          "w": false,
+          "s": false,
+          "space": false,
+          "f": false,
+          "g": false,
+          "h": false,
+          "arrowLeft": false,
+          "arrowRight": true,
+          "arrowUp": false,
+          "arrowDown": false,
+          "enter": false,
+          "shift": true,
+          "backslash": false
+        },
+        "before": [
+          {
+            "x": 740,
+            "y": 338.6368,
+            "vx": 0,
+            "vy": 291.2,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 110
+          },
+          {
+            "x": 583.5200000000002,
+            "y": 280.5696,
+            "vx": 0,
+            "vy": 540.8000000000001,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 125
+          }
+        ]
+      }
+    ],
+    "swords": [
+      {
+        "at": 11343,
+        "sword": {
+          "x": 579.7600000000002,
+          "y": 279.888,
+          "width": 170,
+          "height": 60
+        },
+        "after": [
+          {
+            "x": 740,
+            "y": 343.9616,
+            "vx": 0,
+            "vy": 332.8,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 0,
+            "health": 110
+          },
+          {
+            "x": 589.7600000000002,
+            "y": 289.888,
+            "vx": 0,
+            "vy": 582.4000000000001,
+            "facingRight": true,
+            "grounded": false,
+            "cooldown": 1100,
+            "health": 125
+          }
+        ],
+        "overlapsEnemy": false,
+        "currentGeometry": {
+          "x": 579.7600000000002,
+          "y": 279.888,
+          "width": 170,
+          "height": 60,
+          "duration": 250,
+          "canDeflectProjectiles": false,
+          "sourceX": 609.7600000000002
+        }
+      }
+    ],
+    "metrics": {
+      "attempts": [
+        0,
+        2
+      ],
+      "hits": [
+        0,
+        1
+      ],
+      "directDamage": [
+        0,
+        15
+      ],
+      "environmentDamage": [
+        33,
+        0
+      ],
+      "seenIds": [],
+      "hitIds": [],
+      "ticks": 125,
+      "effectiveDamage": [
+        0,
+        15
+      ],
+      "receivedDamage": [
+        60,
+        0
+      ],
+      "healing": [
+        0,
+        0
+      ],
+      "cloneDamage": [
+        0,
+        0
+      ],
+      "damageByKind": {
+        "direct": [
+          15,
+          0
+        ],
+        "zone": [
+          0,
+          0
+        ],
+        "burn": [
+          12,
+          0
+        ],
+        "poison": [
+          0,
+          0
+        ],
+        "environment": [
+          33,
+          0
+        ],
+        "self": [
+          0,
+          0
+        ]
+      },
+      "actions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 2,
+            "mana": 0,
+            "damage": 15,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 2,
+            "hits": 1,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "cloneActions": [
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        },
+        {
+          "attack": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "skill": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "ultimate": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          },
+          "defense": {
+            "uses": 0,
+            "mana": 0,
+            "damage": 0,
+            "healing": 0,
+            "blocked": 0,
+            "emitted": 0,
+            "hits": 0,
+            "selfDamage": 0,
+            "cloneDamage": 0
+          }
+        }
+      ],
+      "entityActions": {
+        "attack-10016-0.4215877717360854": "attack",
+        "attack-11343-0.7796970186755061": "attack"
+      },
+      "entityActionIds": {
+        "attack-10016-0.4215877717360854": "player:2:10016:attack",
+        "attack-11343-0.7796970186755061": "player:2:11343:attack"
+      },
+      "entityClones": {
+        "attack-10016-0.4215877717360854": false,
+        "attack-11343-0.7796970186755061": false
+      },
+      "activeActionIds": {
+        "player:2:attack": "player:2:11343:attack"
+      },
+      "actionHitIds": [
+        "player:2:10016:attack"
+      ],
+      "blockedIds": [],
+      "dotSources": {},
+      "poisonOwners": {},
+      "meleeGeometry": [
+        {
+          "emitted": 0,
+          "completed": 0,
+          "contacts": 0,
+          "misses": 0,
+          "deflections": 0,
+          "deflectionOnly": 0
+        },
+        {
+          "emitted": 2,
+          "completed": 2,
+          "contacts": 1,
+          "misses": 1,
+          "deflections": 0,
+          "deflectionOnly": 0
+        }
+      ],
+      "pendingMelee": {}
+    }
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 14668,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "190b84085a9a336c6b68af067f331e9dfe16ae25cf2758f3e15d82adad4d120a",
+  "testReportSha256": "1780bf25c64fb062a6ac0f1a4a2111fb1510dfc743d62ffc161a13a943ff0ced",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T13:17:07.904Z",
+  "wallSeconds": 127.94184809999999,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s5-world-coil-control-001\\shard-000-of-1/vitest-attempt-1.json"
+  ]
+}

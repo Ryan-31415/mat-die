@@ -1,0 +1,235 @@
+{
+  "candidateSha256": "eddd043acac2850dc49c935b00f33bb07950d99975e0af2e46303816fbe72a41",
+  "preset": "perfect",
+  "seed": 731,
+  "cases": 20,
+  "observedPolicyCases": 12,
+  "observedReverseReleases": 4,
+  "controlReleases": [
+    {
+      "side": 1,
+      "scene": "early-front",
+      "chargeMs": 1500,
+      "reverse": false
+    },
+    {
+      "side": 1,
+      "scene": "early-behind",
+      "chargeMs": 1500,
+      "reverse": false
+    },
+    {
+      "side": 1,
+      "scene": "full-behind",
+      "chargeMs": 1600,
+      "reverse": false
+    },
+    {
+      "side": 1,
+      "scene": "overcharge-unreachable",
+      "chargeMs": 3499,
+      "reverse": false
+    },
+    {
+      "side": 2,
+      "scene": "early-front",
+      "chargeMs": 1500,
+      "reverse": false
+    },
+    {
+      "side": 2,
+      "scene": "early-behind",
+      "chargeMs": 1500,
+      "reverse": false
+    },
+    {
+      "side": 2,
+      "scene": "full-behind",
+      "chargeMs": 1600,
+      "reverse": false
+    },
+    {
+      "side": 2,
+      "scene": "overcharge-unreachable",
+      "chargeMs": 3499,
+      "reverse": false
+    }
+  ],
+  "counterfactuals": [
+    {
+      "side": 1,
+      "scene": "early-coil-retreat",
+      "variants": [
+        {
+          "variant": "policy",
+          "receivedDamage": 2.799999999999997,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 17.200000000000003,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 162.75,
+          "chargeMs": 300,
+          "reverse": true
+        },
+        {
+          "variant": "turn-release",
+          "receivedDamage": 4.1999999999999975,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 15.800000000000002,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 141.75,
+          "chargeMs": 300,
+          "reverse": false
+        },
+        {
+          "variant": "hold-retreat-until-safe",
+          "receivedDamage": 5.599999999999998,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 14.400000000000002,
+          "finalMana": 20.145599999999963,
+          "coilHealth": 162.75,
+          "chargeMs": 1516,
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "side": 1,
+      "scene": "full-coil-retreat",
+      "variants": [
+        {
+          "variant": "policy",
+          "receivedDamage": 2.799999999999997,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 17.200000000000003,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 162.75,
+          "chargeMs": 1600,
+          "reverse": true
+        },
+        {
+          "variant": "turn-release",
+          "receivedDamage": 4.1999999999999975,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 15.800000000000002,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 127.75,
+          "chargeMs": 1600,
+          "reverse": false
+        },
+        {
+          "variant": "hold-retreat-until-safe",
+          "receivedDamage": 5.599999999999998,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 14.400000000000002,
+          "finalMana": 24.540799999999916,
+          "coilHealth": 162.75,
+          "chargeMs": 2160,
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "side": 2,
+      "scene": "early-coil-retreat",
+      "variants": [
+        {
+          "variant": "policy",
+          "receivedDamage": 2.799999999999997,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 17.200000000000003,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 162.75,
+          "chargeMs": 300,
+          "reverse": true
+        },
+        {
+          "variant": "turn-release",
+          "receivedDamage": 4.1999999999999975,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 15.800000000000002,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 141.75,
+          "chargeMs": 300,
+          "reverse": false
+        },
+        {
+          "variant": "hold-retreat-until-safe",
+          "receivedDamage": 5.599999999999998,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 14.400000000000002,
+          "finalMana": 20.145599999999963,
+          "coilHealth": 162.75,
+          "chargeMs": 1516,
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "side": 2,
+      "scene": "full-coil-retreat",
+      "variants": [
+        {
+          "variant": "policy",
+          "receivedDamage": 2.799999999999997,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 17.200000000000003,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 162.75,
+          "chargeMs": 1600,
+          "reverse": true
+        },
+        {
+          "variant": "turn-release",
+          "receivedDamage": 4.1999999999999975,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 15.800000000000002,
+          "finalMana": 28.292799999999875,
+          "coilHealth": 127.75,
+          "chargeMs": 1600,
+          "reverse": false
+        },
+        {
+          "variant": "hold-retreat-until-safe",
+          "receivedDamage": 5.599999999999998,
+          "effectiveEnemyDamage": 0,
+          "skillMana": 45,
+          "finalHealth": 14.400000000000002,
+          "finalMana": 24.540799999999916,
+          "coilHealth": 162.75,
+          "chargeMs": 2160,
+          "reverse": true
+        }
+      ]
+    }
+  ],
+  "sourceSha256": {
+    "review.test.tsx": "f3ecaa5ccdd7a80baa335b07e4b5b84f718e86c91fdac9c5de7d55e16476392c",
+    "vitest.config.ts": "72388abd04300a1b780abc81e4e5c09c6171217dc4f2e30fcf16bd518c131f13"
+  },
+  "findings": [
+    "Normal front/behind scenes re-aim and release toward the enemy; reverse release is reproduced in four controlled coil-retreat policy cases.",
+    "Over two seconds the observed retreat-release receives less damage than turn-release or holding while retreating until outside coil range.",
+    "Turn-release deals additional coil damage (21 early /35 full) but does not destroy it or damage the enemy in this window; the survival/clearing tradeoff is real.",
+    "This supports preserving emergency-release alternatives. It does not certify the policy globally optimal or classify all user-reported reverse releases as justified.",
+    "No adoption or strength claim; charged-release reason/value diagnostics and independent policy comparison remain necessary."
+  ],
+  "limitations": [
+    "Two-second controlled local scenes, not strength/adoption evidence.",
+    "A reverse projectile is an observation, not proof of a bad decision or an optimal emergency release.",
+    "Counterfactuals override legal current inputs: turn+release on the first callback, or retreat+hold until outside observed coil range; later policy is unchanged.",
+    "Only two seconds of counterfactual outcome are compared; later cast/position value and globally optimal choices are unproven.",
+    "Uses retained predecessor policy, independent of the live flask-reward duel trial.",
+    "Actual creation origin/velocity matches shared movement and charged-launch prediction on observed releases."
+  ]
+}

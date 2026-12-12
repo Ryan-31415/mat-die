@@ -1,0 +1,145 @@
+{
+  "games": 80,
+  "matchedGames": 80,
+  "totals": {
+    "rocketeer": {
+      "games": 40,
+      "score": 25,
+      "draws": 4,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "scientist": {
+      "games": 40,
+      "score": 18,
+      "draws": 4,
+      "delta": {
+        "score": 0,
+        "damage": 69.52500000000022,
+        "received": 27.800000000000004,
+        "skillMana": 45
+      }
+    }
+  },
+  "maps": {
+    "default": {
+      "games": 16,
+      "score": 8,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    },
+    "wasteland": {
+      "games": 16,
+      "score": 9,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": -1,
+        "received": -4.199999999999996,
+        "skillMana": 0
+      }
+    },
+    "graveyard": {
+      "games": 16,
+      "score": 11,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": -1.4210854715202004e-14,
+        "received": 32,
+        "skillMana": 0
+      }
+    },
+    "jungle": {
+      "games": 16,
+      "score": 7,
+      "draws": 0,
+      "delta": {
+        "score": 0,
+        "damage": 70.52500000000023,
+        "received": 0,
+        "skillMana": 45
+      }
+    },
+    "volcano": {
+      "games": 16,
+      "score": 8,
+      "draws": 8,
+      "delta": {
+        "score": 0,
+        "damage": 0,
+        "received": 0,
+        "skillMana": 0
+      }
+    }
+  },
+  "differences": [
+    {
+      "id": "scientist/rocketeer/graveyard/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -1.4210854715202004e-14,
+        "received": 32,
+        "skillMana": 0
+      }
+    },
+    {
+      "id": "scientist/rocketeer/jungle/perfect/2430541141/1",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": 70.52500000000023,
+        "received": 0,
+        "skillMana": 45
+      }
+    },
+    {
+      "id": "scientist/scientist/wasteland/perfect/2430541141/2",
+      "fields": [
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "delta": {
+        "score": 0,
+        "damage": -1,
+        "received": -4.199999999999996,
+        "skillMana": 0
+      }
+    }
+  ],
+  "overall": {
+    "score": 0.5375,
+    "score95CI": [
+      0.4125,
+      0.6625
+    ]
+  },
+  "pairedBeforeAfter": {
+    "blocks": 40,
+    "meanScoreDifference": 0,
+    "scoreDifference95CI": [
+      -0.4294694083467376,
+      0.4294694083467376
+    ]
+  },
+  "note": "Same80default-perfect development conditions versus preceding rocket-only candidate; original current-rule opponent unchanged. Only2master seeds/2characters, no broad adoption or NI proof. All condition regressions retained; no CPU acceptance from concurrent runs."
+}

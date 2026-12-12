@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 13420,
+  "attempt": 1,
+  "terminationReason": null,
+  "metadataSha256": "333d61d31ce2fbcb73d78c8e7ff019b8534c3b0e025ade68ae2d49a7458560d2",
+  "testReportSha256": "0788c501969e92e7a02f3fe650f06c1390dd2401d0501179e764ed033d126b20",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-10T04:57:56.042Z",
+  "wallSeconds": 19.2235171,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s4-counter-resources-003\\shard-001-of-2/vitest-attempt-1.json"
+  ]
+}

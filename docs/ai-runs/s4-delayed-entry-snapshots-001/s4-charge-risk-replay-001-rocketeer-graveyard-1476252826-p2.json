@@ -1,0 +1,41 @@
+{
+  "source": "docs/ai-runs/s4-charge-risk-replay-001/rocketeer-graveyard-1476252826-p2.json",
+  "condition": {
+    "enemy": "rocketeer",
+    "map": "graveyard",
+    "seed": 1476252826,
+    "side": 2,
+    "scoreDelta": 0
+  },
+  "effectiveSeed": 3861133687,
+  "beforeBundle": "b16bfae098d098ad315c5696deb65b2b1ddaf845d1c65418961b36c9fe72b7ca",
+  "afterBundle": "221fe373a907b063fc677d0c209075cdc13f308589aa1469f586f720ef868c7f",
+  "now": 38736,
+  "self": {
+    "x": 200.52000000000055,
+    "y": 276.82560000000007,
+    "charging": false
+  },
+  "enemy": {
+    "x": 559.5999999999995,
+    "y": 194.55520000000004,
+    "velocityY": -214.3999999999997
+  },
+  "beforeKeys": [
+    "arrowRight"
+  ],
+  "afterKeys": [
+    "arrowRight"
+  ],
+  "beforeGoal": {
+    "x": 380,
+    "y": 440
+  },
+  "afterGoal": {
+    "x": 380,
+    "y": 440
+  },
+  "observedJumpCount": 5.942569349419861,
+  "observedJumpCadenceCount": 4.899124183164467,
+  "note": "Same permitted history. A changed admission is not proof of final victory or moving-caster forecast accuracy."
+}

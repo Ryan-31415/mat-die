@@ -1,0 +1,169 @@
+{
+  "games": 40,
+  "score": 0.55,
+  "score95CI": [
+    0.425,
+    0.675
+  ],
+  "wins": 19,
+  "draws": 6,
+  "exactControlReplays": 4,
+  "maps": [
+    {
+      "map": "default",
+      "games": 8,
+      "wins": 4,
+      "draws": 0,
+      "score": 0.5,
+      "score95CI": [
+        0.125,
+        0.875
+      ],
+      "damage": 334.7450000000004,
+      "received": 399.26666666666677
+    },
+    {
+      "map": "wasteland",
+      "games": 8,
+      "wins": 6,
+      "draws": 0,
+      "score": 0.75,
+      "score95CI": [
+        0.5,
+        1
+      ],
+      "damage": 312.0000000000003,
+      "received": 408.0000000000002
+    },
+    {
+      "map": "graveyard",
+      "games": 8,
+      "wins": 6,
+      "draws": 0,
+      "score": 0.75,
+      "score95CI": [
+        0.5,
+        1
+      ],
+      "damage": 489.60000000000036,
+      "received": 465.95500000000055
+    },
+    {
+      "map": "jungle",
+      "games": 8,
+      "wins": 3,
+      "draws": 0,
+      "score": 0.375,
+      "score95CI": [
+        0.125,
+        0.5
+      ],
+      "damage": 403.19833333333395,
+      "received": 545.2000000000004
+    },
+    {
+      "map": "volcano",
+      "games": 8,
+      "wins": 0,
+      "draws": 6,
+      "score": 0.375,
+      "score95CI": [
+        0.125,
+        0.5
+      ],
+      "damage": 637.7766666666677,
+      "received": 800.0000000000013
+    }
+  ],
+  "volcano": [
+    {
+      "seed": 1476252826,
+      "side": 1,
+      "winner": "draw",
+      "score": 0.5,
+      "seconds": 8.432,
+      "finalHealth": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 1476252826,
+      "side": 2,
+      "winner": "draw",
+      "score": 0.5,
+      "seconds": 8.432,
+      "finalHealth": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 2430541141,
+      "side": 1,
+      "winner": "draw",
+      "score": 0.5,
+      "seconds": 8.432,
+      "finalHealth": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 2430541141,
+      "side": 2,
+      "winner": "draw",
+      "score": 0.5,
+      "seconds": 8.432,
+      "finalHealth": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 1554426690,
+      "side": 1,
+      "winner": "draw",
+      "score": 0.5,
+      "seconds": 8.415,
+      "finalHealth": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 1554426690,
+      "side": 2,
+      "winner": "draw",
+      "score": 0.5,
+      "seconds": 8.415,
+      "finalHealth": [
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 4080564892,
+      "side": 1,
+      "winner": 2,
+      "score": 0,
+      "seconds": 10.659,
+      "finalHealth": [
+        0,
+        81.11166666666666
+      ]
+    },
+    {
+      "seed": 4080564892,
+      "side": 2,
+      "winner": 1,
+      "score": 0,
+      "seconds": 10.659,
+      "finalHealth": [
+        81.11166666666666,
+        0
+      ]
+    }
+  ],
+  "note": "Descriptive perfect-only Scientist mirror development panel, no previous candidate comparison for new maps and no adoption/noninferiority claim. Volcano draws are actual simultaneous deaths, retained at half a point."
+}

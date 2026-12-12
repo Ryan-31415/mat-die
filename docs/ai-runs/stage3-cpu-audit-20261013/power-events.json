@@ -1,0 +1,79 @@
+﻿[
+    {
+        "timestampUtc":  "2026-10-12T21:14:13.4459834Z",
+        "timestampKst":  "2026-10-13 06:14:13.445",
+        "id":  105,
+        "recordId":  238756,
+        "data":  {
+                     "AcOnline":  "false"
+                 }
+    },
+    {
+        "timestampUtc":  "2026-10-12T21:15:36.8850952Z",
+        "timestampKst":  "2026-10-13 06:15:36.885",
+        "id":  506,
+        "recordId":  238875,
+        "data":  {
+                     "ScenarioInstanceIdV2":  "1",
+                     "Reason":  "12",
+                     "BootId":  "440"
+                 }
+    },
+    {
+        "timestampUtc":  "2026-10-12T21:17:59.2371491Z",
+        "timestampKst":  "2026-10-13 06:17:59.237",
+        "id":  507,
+        "recordId":  238909,
+        "data":  {
+                     "SleepDurationInUs":  "0",
+                     "BootId":  "440",
+                     "SleepEntered":  "false",
+                     "PowerStateAc":  "false",
+                     "Reason":  "31",
+                     "ScenarioInstanceIdV2":  "1"
+                 }
+    },
+    {
+        "timestampUtc":  "2026-10-12T21:19:07.1143089Z",
+        "timestampKst":  "2026-10-13 06:19:07.114",
+        "id":  105,
+        "recordId":  238917,
+        "data":  {
+                     "AcOnline":  "true"
+                 }
+    },
+    {
+        "timestampUtc":  "2026-10-12T22:35:24.4108718Z",
+        "timestampKst":  "2026-10-13 07:35:24.410",
+        "id":  506,
+        "recordId":  238937,
+        "data":  {
+                     "ScenarioInstanceIdV2":  "4",
+                     "Reason":  "12",
+                     "BootId":  "440"
+                 }
+    },
+    {
+        "timestampUtc":  "2026-10-12T22:51:42.9954707Z",
+        "timestampKst":  "2026-10-13 07:51:42.995",
+        "id":  507,
+        "recordId":  238961,
+        "data":  {
+                     "SleepDurationInUs":  "978513796",
+                     "BootId":  "440",
+                     "SleepEntered":  "true",
+                     "PowerStateAc":  "true",
+                     "Reason":  "31",
+                     "ScenarioInstanceIdV2":  "4"
+                 }
+    },
+    {
+        "timestampUtc":  "2026-10-12T22:52:41.3913198Z",
+        "timestampKst":  "2026-10-13 07:52:41.391",
+        "id":  105,
+        "recordId":  238964,
+        "data":  {
+                     "AcOnline":  "false"
+                 }
+    }
+]

@@ -1,0 +1,24 @@
+{
+  "exitCode": 0,
+  "signal": null,
+  "pid": 4696,
+  "attempt": 1,
+  "terminationReason": "time-budget",
+  "metadataSha256": "807c949975539931f397ca94db9e1b372730129bdd22ff53530ef254fbf0d6a0",
+  "testReportSha256": "2e6994ee6c6ca83a666e69ec5588992c9bc0aa0fe45d68bc414b48984c343889",
+  "testReportSucceeded": true,
+  "unhandledFailure": false,
+  "endedAt": "2026-10-09T05:26:43.938Z",
+  "wallSeconds": 9.8785326,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/hooks/ai/evaluation.test.tsx",
+    "--maxWorkers=1",
+    "--no-file-parallelism",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\docs\\ai-runs\\s1-budget-test-001\\shard-001-of-2/vitest-attempt-1.json"
+  ]
+}

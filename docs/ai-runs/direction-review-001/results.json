@@ -1,0 +1,4795 @@
+{
+  "purpose": "Perfect first-decision keys replayed for three samples then idle for 120 x 17ms total. First engine tick matches the decision time and delta. Crossing uses existing large-snowball 1500 knockback and a 100ms delayed browser tick. No gameplay frequency is measured. Away initial velocity is not always a miss (homing/bat).",
+  "sourceHashes": {
+    "src/hooks/ai/combat.ts": "e71b658bc283546af37c4398efa6d6918889febe4f35a75d2e2e13713b32b2e5",
+    "src/hooks/ai/controller.ts": "beaa9298ceb0f5cf4518f61cdc900b90623aa08877025e43063e2504d9c010a5",
+    "src/hooks/ai/difficulty.ts": "bf0cceb113d4a9ab6c4fde0305a798520cee58f51862e010622aca19cd7ed1ef",
+    "src/hooks/useGameEngine.ts": "32bed2027170c55c27558735587b23851eaaeae0965ea67a284014e165642793"
+  },
+  "rows": [
+    {
+      "character": "hunter",
+      "direction": 1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "net",
+        "x": 408,
+        "velocityX": 750,
+        "selfX": 400,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 3
+    },
+    {
+      "character": "hunter",
+      "direction": 1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 430,
+        "knockbackX": 1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "net",
+        "x": 548.643828750601,
+        "velocityX": 750,
+        "selfX": 477.64382875060096,
+        "enemyX": 430,
+        "facingRight": true,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "hunter",
+      "direction": -1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "net",
+        "x": 384,
+        "velocityX": -750,
+        "selfX": 400,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 3
+    },
+    {
+      "character": "hunter",
+      "direction": -1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 370,
+        "knockbackX": -1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "net",
+        "x": 243.35617124939904,
+        "velocityX": -750,
+        "selfX": 322.35617124939904,
+        "enemyX": 370,
+        "facingRight": false,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "scientist",
+      "direction": 1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 408.6,
+        "velocityX": 850,
+        "selfX": 400,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 60.200000000000074
+    },
+    {
+      "character": "scientist",
+      "direction": 1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 430,
+        "knockbackX": 1500,
+        "charging": true,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 557.643828750601,
+        "velocityX": 850,
+        "selfX": 477.64382875060096,
+        "enemyX": 430,
+        "facingRight": true,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "scientist",
+      "direction": 1,
+      "kind": "charge-threat",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 412.20000000000005,
+        "velocityX": 850,
+        "selfX": 403.6,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 60.200000000000074
+    },
+    {
+      "character": "scientist",
+      "direction": 1,
+      "kind": "charge-expiry",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 408.6,
+        "velocityX": 850,
+        "selfX": 400,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 60.200000000000074
+    },
+    {
+      "character": "scientist",
+      "direction": 1,
+      "kind": "coil-retreat",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 377.79999999999995,
+        "velocityX": -850,
+        "selfX": 396.4,
+        "enemyX": 650,
+        "facingRight": false,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "scientist",
+      "direction": -1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 381.4,
+        "velocityX": -850,
+        "selfX": 400,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 60.200000000000074
+    },
+    {
+      "character": "scientist",
+      "direction": -1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 370,
+        "knockbackX": -1500,
+        "charging": true,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 232.35617124939904,
+        "velocityX": -850,
+        "selfX": 322.35617124939904,
+        "enemyX": 370,
+        "facingRight": false,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "scientist",
+      "direction": -1,
+      "kind": "charge-threat",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 377.79999999999995,
+        "velocityX": -850,
+        "selfX": 396.4,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 60.200000000000074
+    },
+    {
+      "character": "scientist",
+      "direction": -1,
+      "kind": "charge-expiry",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 381.4,
+        "velocityX": -850,
+        "selfX": 400,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 60.200000000000074
+    },
+    {
+      "character": "scientist",
+      "direction": -1,
+      "kind": "coil-retreat",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": true,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": true,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": false,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": true,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "electric-orb",
+        "x": 412.20000000000005,
+        "velocityX": 850,
+        "selfX": 403.6,
+        "enemyX": 150,
+        "facingRight": true,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "ice-mage",
+      "direction": 1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "large-snowball",
+        "x": 403.5,
+        "velocityX": 920,
+        "selfX": 400,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 22.200000000000045
+    },
+    {
+      "character": "ice-mage",
+      "direction": 1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 430,
+        "knockbackX": 1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "large-snowball",
+        "x": 481.14382875060096,
+        "velocityX": 920,
+        "selfX": 477.64382875060096,
+        "enemyX": 430,
+        "facingRight": true,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "ice-mage",
+      "direction": -1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "large-snowball",
+        "x": 403.5,
+        "velocityX": -920,
+        "selfX": 400,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 22.200000000000045
+    },
+    {
+      "character": "ice-mage",
+      "direction": -1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 370,
+        "knockbackX": -1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "large-snowball",
+        "x": 325.85617124939904,
+        "velocityX": -920,
+        "selfX": 322.35617124939904,
+        "enemyX": 370,
+        "facingRight": false,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "reaper",
+      "direction": 1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "bat",
+        "x": 431.3,
+        "velocityX": 550,
+        "selfX": 400,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 22.5
+    },
+    {
+      "character": "reaper",
+      "direction": 1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 430,
+        "knockbackX": 1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "bat",
+        "x": 555.143828750601,
+        "velocityX": 550,
+        "selfX": 477.64382875060096,
+        "enemyX": 430,
+        "facingRight": true,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "reaper",
+      "direction": -1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "bat",
+        "x": 333.7,
+        "velocityX": -550,
+        "selfX": 400,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 22.5
+    },
+    {
+      "character": "reaper",
+      "direction": -1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 370,
+        "knockbackX": -1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "bat",
+        "x": 209.85617124939904,
+        "velocityX": -550,
+        "selfX": 322.35617124939904,
+        "enemyX": 370,
+        "facingRight": false,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "rocketeer",
+      "direction": 1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 650,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "homing-rocket",
+        "x": 405.6768,
+        "velocityX": 604.8,
+        "selfX": 400,
+        "enemyX": 650,
+        "facingRight": true,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 16
+    },
+    {
+      "character": "rocketeer",
+      "direction": 1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 430,
+        "knockbackX": 1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "homing-rocket",
+        "x": 533.5603892771957,
+        "velocityX": 599.1656052659467,
+        "selfX": 477.64382875060096,
+        "enemyX": 430,
+        "facingRight": true,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    },
+    {
+      "character": "rocketeer",
+      "direction": -1,
+      "kind": "control",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 150,
+        "knockbackX": 0,
+        "charging": false,
+        "deltaTime": 16
+      },
+      "shot": {
+        "type": "homing-rocket",
+        "x": 386.3232,
+        "velocityX": -604.8,
+        "selfX": 400,
+        "enemyX": 150,
+        "facingRight": false,
+        "horizontalDirectionAway": false
+      },
+      "enemyHealthLostAfterWindow": 16
+    },
+    {
+      "character": "rocketeer",
+      "direction": -1,
+      "kind": "knockback-crossing",
+      "decisions": [
+        {
+          "seed": 731,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": false,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 1907,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 3571,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 6229,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 7919,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 104729,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 130363,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        },
+        {
+          "seed": 155921,
+          "keys": {
+            "a": false,
+            "d": false,
+            "w": false,
+            "s": false,
+            "space": false,
+            "f": false,
+            "g": false,
+            "h": false,
+            "arrowLeft": false,
+            "arrowRight": false,
+            "arrowUp": false,
+            "arrowDown": false,
+            "enter": true,
+            "shift": true,
+            "backslash": false
+          }
+        }
+      ],
+      "start": {
+        "selfX": 400,
+        "enemyX": 370,
+        "knockbackX": -1500,
+        "charging": false,
+        "deltaTime": 100
+      },
+      "shot": {
+        "type": "homing-rocket",
+        "x": 258.43961072280433,
+        "velocityX": -599.1656052659467,
+        "selfX": 322.35617124939904,
+        "enemyX": 370,
+        "facingRight": false,
+        "horizontalDirectionAway": true
+      },
+      "enemyHealthLostAfterWindow": 0
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "e9f5401acbe4f006ddd92f2327f05f8f6ad5dfda264aaf630263b6dc68820316",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "b418891fd555dce56865b76faf4cd3ef0f411a660e07a0ee2fa9d416936da24a",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "executorSha256": "ac37876dc6b7fd5810c52207620d5caf8407e3b31c51292fcf1dadfea27cd621",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "duel",
+    "seedNamespace": "development",
+    "characters": [
+      "rocketeer",
+      "scientist"
+    ],
+    "maps": [
+      "default",
+      "wasteland",
+      "graveyard",
+      "jungle",
+      "volcano"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1476252826,
+      2430541141
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 80
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"duel\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"rocketeer\", \"scientist\"],\n  \"maps\": [\"default\", \"wasteland\", \"graveyard\", \"jungle\", \"volcano\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [1476252826, 2430541141],\n  \"roundSeconds\": 60,\n  \"startTime\": 10000,\n  \"expectedGames\": 80\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-s5-rocket-coil-control.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-10T22:33:38.640Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "7b468eedbac139f8828c3db487f29bfc643f7e6ebd9bdc145948cf45f347f4a3",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "221ffe73f58b5fa30beadfb323aaaaa41ad10a5555e9c660598b80a6f1e36fd6",
+  "shardIndex": 9,
+  "shardCount": 12,
+  "executorSha256": "c1bf1fa6c0403594277a98492c33697d44b45f035c6f247484e8440ac3b61d4f",
+  "workers": 2,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "melee",
+    "seedNamespace": "development",
+    "characters": [
+      "gladiator",
+      "ninja",
+      "reaper"
+    ],
+    "maps": [
+      "wasteland",
+      "volcano"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1029682996,
+      4061292130,
+      4127276169,
+      1598583075
+    ],
+    "roundSeconds": 2,
+    "startTime": 10000,
+    "expectedGames": 2352
+  },
+  "manifestJson": "{\r\n    \"schemaVersion\":  1,\r\n    \"mode\":  \"melee\",\r\n    \"seedNamespace\":  \"development\",\r\n    \"characters\":  [\r\n                       \"gladiator\",\r\n                       \"ninja\",\r\n                       \"reaper\"\r\n                   ],\r\n    \"maps\":  [\r\n                 \"wasteland\",\r\n                 \"volcano\"\r\n             ],\r\n    \"presets\":  [\r\n                    \"perfect\"\r\n                ],\r\n    \"seeds\":  [\r\n                  1029682996,\r\n                  4061292130,\r\n                  4127276169,\r\n                  1598583075\r\n              ],\r\n    \"roundSeconds\":  2,\r\n    \"startTime\":  10000,\r\n    \"expectedGames\":  2352\r\n}\r\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-melee-development.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-10T00:00:44.720Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

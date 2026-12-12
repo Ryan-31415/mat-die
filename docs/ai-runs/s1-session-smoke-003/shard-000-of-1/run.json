@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 5,
+  "candidateSha256": "500c50e58278d5fa1b821c4a7bb08ab6de1ccef782b4ea1aee182d67bc8af9d5",
+  "baselineSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "manifestSha256": "33674203ed57399be113cd1b07fab7f572c5c680249b26e87ecbc2b8c899f859",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "executorSha256": "dff6414b8bd2761b53a48759f4ea85905350c95970166ffb30db701a4c52828c",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "session",
+    "seedNamespace": "smoke",
+    "characters": [
+      "ninja",
+      "scientist"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "medium"
+    ],
+    "seeds": [
+      2100858706
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 24
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"session\",\n  \"seedNamespace\": \"smoke\",\n  \"characters\": [\n    \"ninja\",\n    \"scientist\"\n  ],\n  \"maps\": [\n    \"wasteland\"\n  ],\n  \"presets\": [\n    \"medium\"\n  ],\n  \"seeds\": [\n    2100858706\n  ],\n  \"roundSeconds\": 60,\n  \"startTime\": 10000,\n  \"expectedGames\": 24\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-session-smoke.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-09T06:11:32.646Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "ff26800ee371baa1185d832f925cb795d9f0fb8100b82a865ac285acc4417818",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "056b261ffd49806215f81113ee520fdfb192f0e7d618105434bac805b46f0246",
+  "shardIndex": 0,
+  "shardCount": 1,
+  "executorSha256": "c1bf1fa6c0403594277a98492c33697d44b45f035c6f247484e8440ac3b61d4f",
+  "workers": 1,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "duel",
+    "seedNamespace": "development",
+    "characters": [
+      "gladiator",
+      "ninja",
+      "scientist"
+    ],
+    "maps": [
+      "wasteland"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      1476252826,
+      2430541141
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 36
+  },
+  "manifestJson": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"duel\",\n  \"seedNamespace\": \"development\",\n  \"characters\": [\"gladiator\", \"ninja\", \"scientist\"],\n  \"maps\": [\"wasteland\"],\n  \"presets\": [\"perfect\"],\n  \"seeds\": [1476252826, 2430541141],\n  \"roundSeconds\": 60,\n  \"startTime\": 10000,\n  \"expectedGames\": 36\n}\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-s4-proposal-control.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-10T03:42:14.332Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}

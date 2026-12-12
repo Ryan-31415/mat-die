@@ -1,0 +1,56 @@
+{
+  "games": 36,
+  "historicalMatchedGames": 36,
+  "differences": [
+    {
+      "id": "ninja/ninja/wasteland/perfect/1476252826/2",
+      "fields": [
+        "seconds",
+        "metrics"
+      ],
+      "scoreDelta": 0,
+      "damageDelta": 0,
+      "receivedDelta": 0
+    },
+    {
+      "id": "ninja/ninja/wasteland/perfect/2430541141/2",
+      "fields": [
+        "winner",
+        "seconds",
+        "finalHealth",
+        "metrics"
+      ],
+      "scoreDelta": 1,
+      "damageDelta": 5.200000000000003,
+      "receivedDelta": -0.4000000000000057
+    }
+  ],
+  "totals": {
+    "gladiator": {
+      "games": 12,
+      "score": 10,
+      "damage": 1463.312000000001,
+      "received": 948.9600000000003
+    },
+    "ninja": {
+      "games": 12,
+      "score": 8,
+      "damage": 1230.24,
+      "received": 1077.4
+    },
+    "scientist": {
+      "games": 12,
+      "score": 3,
+      "damage": 331.5200000000003,
+      "received": 1038.4950000000001
+    }
+  },
+  "overall": {
+    "score": 0.5833333333333334,
+    "score95CI": [
+      0.3611111111111111,
+      0.7777777777777778
+    ]
+  },
+  "note": "Default perfect only; descriptive two-seed development control, not acceptance. All36conditions match the previous opportunity panel; descriptive only. Runtime costs excluded."
+}

@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 6,
+  "traceDefinitionVersion": 2,
+  "candidateSha256": "c3c69f9816f39c42369624ad2718177fadde7741bf5f32a8da0a4fe01cf7d858",
+  "baselineSha256": "f77527917f4b17e253f4230acbd78c1d962d0ecbfaedbe60e00e226ebe817f09",
+  "baselineBundleSha256": "312f5f45606fd55e4a34170af0dbddb967e1b1ae60e4dcfce7028361f9bd3df1",
+  "baselineCharacterRulesSha256": "48ee444c80ae40c9964635e24d98bba4eb8007343fe102378de9c1f763447793",
+  "baselineAdapterVersion": 1,
+  "manifestSha256": "321a4458e2d8f923559e825aa7e6e0181aeb0efb14567968d62a918d911c248a",
+  "shardIndex": 45,
+  "shardCount": 80,
+  "executorSha256": "ac37876dc6b7fd5810c52207620d5caf8407e3b31c51292fcf1dadfea27cd621",
+  "workers": 2,
+  "manifest": {
+    "schemaVersion": 1,
+    "mode": "duel",
+    "seedNamespace": "final",
+    "characters": [
+      "gladiator",
+      "archer",
+      "mage",
+      "ninja",
+      "scientist",
+      "hunter",
+      "reaper",
+      "ice-mage",
+      "hacker",
+      "rocketeer"
+    ],
+    "maps": [
+      "default",
+      "wasteland",
+      "graveyard",
+      "jungle",
+      "volcano"
+    ],
+    "presets": [
+      "perfect"
+    ],
+    "seeds": [
+      3238484011,
+      828510115,
+      283113104,
+      2396731876,
+      918259505,
+      1485137364,
+      2826043929,
+      54644707,
+      2028054424,
+      1416489303,
+      2851136345,
+      759106672,
+      3362372025,
+      1572276008,
+      653234617,
+      1754623002
+    ],
+    "roundSeconds": 60,
+    "startTime": 10000,
+    "expectedGames": 16000
+  },
+  "manifestJson": "{\r\n    \"schemaVersion\":  1,\r\n    \"mode\":  \"duel\",\r\n    \"seedNamespace\":  \"final\",\r\n    \"characters\":  [\r\n                       \"gladiator\",\r\n                       \"archer\",\r\n                       \"mage\",\r\n                       \"ninja\",\r\n                       \"scientist\",\r\n                       \"hunter\",\r\n                       \"reaper\",\r\n                       \"ice-mage\",\r\n                       \"hacker\",\r\n                       \"rocketeer\"\r\n                   ],\r\n    \"maps\":  [\r\n                 \"default\",\r\n                 \"wasteland\",\r\n                 \"graveyard\",\r\n                 \"jungle\",\r\n                 \"volcano\"\r\n             ],\r\n    \"presets\":  [\r\n                    \"perfect\"\r\n                ],\r\n    \"seeds\":  [\r\n                  3238484011,\r\n                  828510115,\r\n                  283113104,\r\n                  2396731876,\r\n                  918259505,\r\n                  1485137364,\r\n                  2826043929,\r\n                  54644707,\r\n                  2028054424,\r\n                  1416489303,\r\n                  2851136345,\r\n                  759106672,\r\n                  3362372025,\r\n                  1572276008,\r\n                  653234617,\r\n                  1754623002\r\n              ],\r\n    \"roundSeconds\":  60,\r\n    \"startTime\":  10000,\r\n    \"expectedGames\":  16000\r\n}\r\n",
+  "manifestPath": "D:\\Ryan Jihoo Shin\\Desktop\\Project\\mat-die\\scripts\\fixtures\\ai-eval-final.json",
+  "node": "v22.18.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "startedAt": "2026-10-11T06:59:34.483Z",
+  "methodology": "60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds."
+}
