@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "status": "implemented-unadopted",
+  "baseGit": "04fd3b735e9b549fd24816f8934295fed7022d05",
+  "remoteMainAtStartAndFinish": "04fd3b735e9b549fd24816f8934295fed7022d05",
+  "branch": "work/stage5-b-hacker-swap",
+  "beforeBundle": "56a87e273abf4805a63a819c6297129a5bf165b36109e5a06f4878d077750b44",
+  "candidateBundle": "411666ab8245a2b7aa1b7ecde7cd454d84211cc4e37829fc3d4f990dc5eb9eae",
+  "sourceHashes": {
+    "src/hooks/ai/combat.ts": "2e579463fe4ce02923c756c1160d92e212a5e30598d60f129471a48bc3399cdf",
+    "src/hooks/ai/controller.ts": "015e402c7070f4dd8d9e2e8e2fbc1c255615cc5ec3403886f172ab522397c141",
+    "src/hooks/ai/hackerSwap.test.tsx": "eed49204ae60d057533a197329fd1ab44cec13e8b3f6bf2e53df91c3e2288fea",
+    "src/test/stage5HackerBaseline.mjs": "337ca912eaa58cdce4687613e21bca401fa1fbd42f6585a1808a914bdaf40ee6",
+    "src/test/stage5HackerDiagnostics.ts": "aabc70bbcdbbbb293b1865f0701489424eae691a6c751c3c8d0969b64bda9184",
+    "src/test/stage5HackerScenes.mjs": "b32e27131e9faa631d71999c98df5bd696a608f6b492616008512722e462ee9f"
+  },
+  "runtimeChanges": [
+    "src/hooks/ai/combat.ts",
+    "src/hooks/ai/controller.ts"
+  ],
+  "nonTargetRuntimeChecks": 1350,
+  "fixedScenes": 24,
+  "diagnosticCounts": {
+    "observations": 24,
+    "guardReached": 8,
+    "legacyGuardReached": 16,
+    "overlapChanged": 8,
+    "guardDecisionChanged": 16,
+    "releasedRejection": 12,
+    "addedRejection": 4,
+    "contacts": {
+      "enemy": 16,
+      "vine": 4,
+      "coil": 4
+    },
+    "penetratingFirstContacts": 0,
+    "actual": {
+      "observedAttacks": 0,
+      "swapMissiles": 0,
+      "confirmedSwaps": 0,
+      "swapOutcomeUnknown": 0,
+      "measuredDamage": 0,
+      "damageUnknown": 0,
+      "measuredHazardContacts": 0,
+      "hazardOutcomeUnknown": 0
+    }
+  },
+  "finalHackerTests": {
+    "passed": 65,
+    "failed": 0
+  },
+  "selectedBefore": {
+    "passed": 391,
+    "failed": 22
+  },
+  "selectedAfter": {
+    "passed": 458,
+    "failed": 22
+  },
+  "newRegression": false,
+  "existingTypeErrors": [
+    "HazardRenderer.tsx:128 TS2322",
+    "evaluationMelee.test.tsx:57 missing ignored scripts/summarize-ai-evaluation.mjs TS2307"
+  ],
+  "cpuStatus": "unconfirmed; no official benchmark",
+  "matches": 0,
+  "seedsUsed": [],
+  "futureMatchesLimit": 160,
+  "excludedStage4Seeds": [
+    2865739403,
+    1648032917
+  ],
+  "diagnostics": "AI trace complete; actual per-attack outcomes require external ID correlation, unknown outcomes remain unmeasured"
+}

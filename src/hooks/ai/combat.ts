@@ -13,14 +13,31 @@ import { scientistFlask } from './scientist';
 import { directShotOutcome } from './directShot';
 import { rootedCoilRescue, singleCoilSurvivalContext, type CoilClearOutcome } from './coilClear';
 import type { ArcherShotOutcome } from './archerShot';
+import { projectilePierces } from '@/types/projectile';
 
 export interface CombatProposal {
   action: Readonly<Action>; attack: boolean; skill: boolean; castValue: number; coilClear?: CoilClearOutcome;
 }
 
+export interface HackerSwapContact {
+  kind: 'enemy' | 'vine' | 'coil' | 'sword' | 'shield' | 'uncertain';
+  swap: 'possible' | 'none' | 'uncertain';
+  /** Existing target sample, measured from the decision snapshot. */
+  forecastTimeMs: number;
+  piercing: boolean;
+  target?: Point;
+}
+export interface HackerSwapDecision {
+  launch: { x: number; y: number; facingRight: boolean };
+  swapBeforeMovement: boolean; swapAtLaunch: boolean;
+  guardReached: boolean; legacyGuardReached: boolean;
+  attackBeforeGuard: boolean; legacyAttack: boolean; attackAfterGuard: boolean; finalAttack: boolean;
+  contact?: HackerSwapContact;
+}
+
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
   facingTarget: boolean, threatened: boolean, strategy: Strategy, targetAt: (time: number) => Point, allowLongRange = false, options?: AIDecisionOptions,
-  archerShot?: ArcherShotOutcome) {
+  archerShot?: ArcherShotOutcome, diagnoseHacker?: (decision: HackerSwapDecision) => void) {
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const understanding = (options?.parameters.character ?? 100) / 100;
   const { now, platforms, mapId } = frame.world;
@@ -40,8 +57,15 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   const shieldFacingUs = shieldFacesX(opponent, player.x + PLAYER_SIZE / 2);
   const basicShot = basicProjectileLaunches(launch, character.attackDamage);
   const centered = (shot: ProjectileLaunch): ProjectileSpawn => ({ ...shot, x: launch.x + PLAYER_SIZE / 2, y: launch.y + PLAYER_SIZE / 2 });
+  let hackerContact: HackerSwapContact | undefined;
+  const recordHackerContact = id === 'hacker' ? (kind: HackerSwapContact['kind'], swap: HackerSwapContact['swap'],
+    time: number, piercing = false, target?: Point) => {
+    hackerContact = { kind, swap, forecastTimeMs: time * 1000, piercing, target };
+  } : undefined;
   const canHit = (spawn: ProjectileSpawn & Partial<Pick<Projectile, 'width' | 'height'>>, range = character.attackRange,
     breakVine = false, from = launch) => {
+    const note = spawn.type === 'hacker-missile' ? recordHackerContact : undefined;
+    note?.('uncertain', 'uncertain', 0);
     if (!allowLongRange && Math.abs(opponent.x - from.x) > range + PLAYER_SIZE / 2) return false;
     if (spawn.type === 'net' || spawn.type === 'electric-orb')
       return directShotOutcome(frame, from, opponent, spawn, targetAt).kind === 'enemy';
@@ -74,11 +98,33 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         ? Math.min(first, getProjectileCollisionTime(shot, previous, h) ?? Infinity) : first, Infinity) : Infinity;
       const vine = mapId === 'jungle' ? frame.vines.reduce((first, v) => at - v.createdAt <= v.duration
         ? Math.min(first, getProjectileCollisionTime(shot, previous, v) ?? Infinity) : first, Infinity) : Infinity;
-      if (vine < Math.min(body, sword)) return breakVine;
-      const coil = findProjectileCoilContact(shot, frame.coilSnapshots.get(frame.times.findIndex(t => t >= time - 1e-9)) ?? frame.zones, previous);
-      if (coil && (getProjectileCollisionTime(shot, previous, coil) ?? Infinity) < Math.min(body, sword)) return breakVine;
-      if (sword < body) return false;
-      if (body < Infinity) return true;
+      // Preserve canHit's boolean/order. Only Hacker also needs the earliest
+      // world contact, including a coil reached before an overlapping vine.
+      const vineFirst = vine < Math.min(body, sword);
+      const coil = note || !vineFirst
+        ? findProjectileCoilContact(shot, frame.coilSnapshots.get(frame.times.findIndex(t => t >= time - 1e-9)) ?? frame.zones, previous)
+        : undefined;
+      const coilTime = coil ? getProjectileCollisionTime(shot, previous, coil) ?? Infinity : Infinity;
+      if (note && Math.min(vine, coilTime) < Math.min(body, sword)) {
+        const kind = vine <= coilTime ? 'vine' : 'coil';
+        const piercing = projectilePierces(shot, kind);
+        const known = !frame.forecasts || time <= Math.max(firstDt, frame.forecasts.environment.horizonMs / 1000) + 1e-9;
+        // A first contact cannot rule out a later swap for a penetrating shot.
+        note(kind, piercing || !known ? 'uncertain' : 'none', time, piercing);
+      }
+      if (vineFirst) return breakVine;
+      if (coilTime < Math.min(body, sword)) return breakVine;
+      if (sword < body) { note?.('sword', 'uncertain', time); return false; }
+      if (body < Infinity) {
+        if (note) {
+          const blocked = opponent.isInvulnerable || opponent.isEvading ||
+            shieldFacesX({ ...opponent, ...target }, previous.x + shot.width / 2);
+          const known = !frame.forecasts || time <= Math.max(firstDt, frame.forecasts.opponent.horizonMs / 1000) + 1e-9;
+          // A reflected swap missile retains its tag and may swap on a later hit.
+          note(blocked ? 'shield' : 'enemy', !blocked && known ? 'possible' : 'uncertain', time, false, target);
+        }
+        return true;
+      }
       if (shot.x + shot.width < 0 || shot.x > ARENA.width || shot.y + shot.height < 0 || shot.y > ARENA.height) return false;
     }
     return false;
@@ -136,12 +182,30 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     parryTurn = findParryDirection(chosen);
     if (parryTurn !== undefined) attack = true;
   }
-  if (id === 'hacker' && attack && frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone' && overlapsPlayer(player, z))) {
-    const arrival = targetAt(Math.abs(dx) / Math.abs(basicShot[0]!.velocityX));
-    const selfRisk = zones.reduce((sum, z) => sum + hazardRisk(arrival, z), 0) * (lowHealth ? 1.8 : 1);
-    const enemyRisk = frame.zones.reduce((sum, z) => sum + (z.ownerId === player.id ? hazardRisk(player, z) : 0), 0);
-    const silenceValue = !opponent.isSilenced && opponent.mana >= opponent.character!.skill.manaCost ? 45 : 0;
-    if (selfRisk > enemyRisk + silenceValue || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) || warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55)) attack = false;
+  let hackerDecision: HackerSwapDecision | undefined;
+  if (id === 'hacker' && (attack || diagnoseHacker)) {
+    const swapAtLaunch = frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone' && overlapsPlayer(launch, z));
+    const guardReached = attack && swapAtLaunch && hackerContact?.swap !== 'none';
+    const unsafeSwap = (arrival: Point) => {
+      const selfRisk = zones.reduce((sum, z) => sum + hazardRisk(arrival, z), 0) * (lowHealth ? 1.8 : 1);
+      const enemyRisk = frame.zones.reduce((sum, z) => sum + (z.ownerId === player.id ? hazardRisk(player, z) : 0), 0);
+      const silenceValue = !opponent.isSilenced && opponent.mana >= opponent.character!.skill.manaCost ? 45 : 0;
+      return selfRisk > enemyRisk + silenceValue || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) ||
+        warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55);
+    };
+    // Unknown/penetrating contacts keep the old conservative arrival estimate.
+    const legacyArrival = () => targetAt(Math.abs(dx) / Math.abs(basicShot[0]!.velocityX));
+    const beforeGuard = attack;
+    if (guardReached && unsafeSwap(hackerContact?.swap === 'possible' && hackerContact.target
+      ? hackerContact.target : legacyArrival())) attack = false;
+    if (diagnoseHacker) {
+      const swapBeforeMovement = frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone' && overlapsPlayer(player, z));
+      const legacyGuardReached = beforeGuard && swapBeforeMovement;
+      hackerDecision = { launch: { x: launch.x, y: launch.y, facingRight: launch.facingRight }, swapBeforeMovement, swapAtLaunch,
+        guardReached, legacyGuardReached, attackBeforeGuard: beforeGuard,
+        legacyAttack: beforeGuard && !(legacyGuardReached && unsafeSwap(legacyArrival())),
+        attackAfterGuard: attack, finalAttack: attack, contact: hackerContact };
+    }
   }
   let skill = false, ultimate = false;
   let selectedCoilClear: CoilClearOutcome | undefined;
@@ -306,5 +370,6 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       }
     }
   }
+  if (hackerDecision) { hackerDecision.finalAttack = attack; diagnoseHacker?.(hackerDecision); }
   return { attack, skill, ultimate, action, alternatives };
 }

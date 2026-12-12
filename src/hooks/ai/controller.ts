@@ -8,7 +8,7 @@ import { createOpponentModel, predictOpponent, type Direction, type OpponentMode
 import { createAIMemory, type AIMemory } from './state';
 import { hazardRisk, isMelee, selectGoal, support } from './navigation';
 import { AI_DT, AI_STEPS, overlapsPlayer, hazardOverlapsPlayer, type AIFrame } from './world';
-import { chooseCombat, type CombatProposal } from './combat';
+import { chooseCombat, type CombatProposal, type HackerSwapDecision } from './combat';
 import { AI_PRESETS, NEUTRAL_AI_TRAITS, type AIDecisionOptions } from '@/types/ai';
 import { gaussian } from './random';
 import { forecastPoint, forecastTime, sampleForecastError } from './forecast';
@@ -44,6 +44,7 @@ export interface PositionDecision {
   movementCandidates: { action: Action; risk: number; benefit: number; score: number }[];
   /** Historical stage-three sidecars only; the restored policy does not emit this field. */
   rangedWork?: { movementEvaluations: number; scatterCalls: number; rocketCalls: number };
+  hackerSwap?: HackerSwapDecision;
 }
 
 /** Deterministic: neither the frame, the learning model nor the prior memory is mutated. */
@@ -377,8 +378,9 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       if (archerTactics) selectedArcherShot = archerShots.get(`${turn.action.direction}:${turn.action.jump}:${turn.action.drop}`);
     }
   }
+  let hackerSwap: HackerSwapDecision | undefined;
   let combat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, options,
-    selectedArcherShot);
+    selectedArcherShot, diagnosePosition && id === 'hacker' ? decision => { hackerSwap = decision; } : undefined);
   let coupledRisk: number | undefined;
   let coilDecision: AIDecision['coilDecision'];
   const coilId = id === 'hunter' ? singleCoilSurvivalContext(frame, player) : undefined;
@@ -473,7 +475,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         break;
       }
     }
-    diagnosePosition({ now, strategy,
+    diagnosePosition({ now, strategy, ...(hackerSwap ? { hackerSwap } : {}),
       self: { x: player.x, y: player.y, platformId: currentPlatform?.id },
       opponent: { x: opponent.x, y: opponent.y, platformId: support(opponent, platforms)?.id },
       goal: { ...goal, platformId: support(goal, platforms)?.id }, forecastLanding,
