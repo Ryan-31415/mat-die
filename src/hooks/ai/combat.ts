@@ -13,6 +13,7 @@ import { scientistFlask } from './scientist';
 import { directShotOutcome } from './directShot';
 import { rootedCoilRescue, singleCoilSurvivalContext, type CoilClearOutcome } from './coilClear';
 import type { ArcherShotOutcome } from './archerShot';
+import { mageSkillOutcome } from './mage';
 
 export interface CombatProposal {
   action: Readonly<Action>; attack: boolean; skill: boolean; castValue: number; coilClear?: CoilClearOutcome;
@@ -144,6 +145,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     if (selfRisk > enemyRisk + silenceValue || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) || warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55)) attack = false;
   }
   let skill = false, ultimate = false;
+  let magePoolCast = false;
   let selectedCoilClear: CoilClearOutcome | undefined;
   let coilCasts: { action: Readonly<Action>; outcome: CoilClearOutcome }[] = [];
   const canCast = !player.isSilenced && !player.isClone;
@@ -192,6 +194,14 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         const landing = targetAt(fallTime);
         const blocked = frame.vines.some(v => v.x < opponent.x + PLAYER_SIZE / 2 + halfWidth && v.x + v.width > opponent.x + PLAYER_SIZE / 2 - halfWidth && v.y < landing.y && now + fallTime * 1000 - v.createdAt <= v.duration);
         skill = targetVulnerable && !blocked && Math.abs(landing.x - opponent.x) < (opponent.isFrozen || opponent.rootDuration > 0 ? 80 : 48) * (0.5 + 0.5 * traits.skill);
+        if (!skill && targetVulnerable && !launch.isStunned && !launch.isFrozen && understanding >= 0.5 &&
+            (options?.parameters.prediction ?? 100) > 0 && traits.skill * (0.5 + understanding * 0.5) >= 1) {
+          const effect = mageSkillOutcome(frame, launch, opponent, targetAt);
+          // Preserve direct-shot admission and resource/personality gates. Only a
+          // missed body shot with sustained, uncovered pool contact adds a cast.
+          magePoolCast = !effect.directHit && !!effect.pool?.useful;
+          skill = magePoolCast;
+        }
         break;
       }
       case 'ninja': {
@@ -242,7 +252,9 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     }
   }
   // Held defense/charge inputs must not flicker just because a new decision was sampled.
-  if ((skill || coilCasts.length > 0) && !player.isChargingSkill && !player.isShielding && options &&
+  // Pool-only Mage casts are admitted only at probability 1. Skipping that
+  // guaranteed roll preserves the old no-cast RNG stream and basic attack roll.
+  if ((skill || coilCasts.length > 0) && !magePoolCast && !player.isChargingSkill && !player.isShielding && options &&
       options.random() > Math.min(1, traits.skill * (0.5 + understanding * 0.5))) {
     skill = false; selectedCoilClear = undefined; coilCasts = [];
   }
