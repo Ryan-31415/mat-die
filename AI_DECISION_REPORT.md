@@ -128,3 +128,62 @@ npm test -- src/hooks/ai/evaluation.test.tsx --maxWorkers=1 --minWorkers=1
 후속 검증의 전체 테스트 JSON과 실패 ID 목록, 경기 원본은 `/workspace/scratch/matdie-hunter/`에 보존했습니다. 첫 푸시본의 경기와 판단 시간 원본은 `/workspace/scratch/matdie-ai/`에 있습니다.
 
 앱 타입 검사는 두 버전 모두 현재 TypeScript와 설정의 `ignoreDeprecations` 값이 호환되지 않아 중단됩니다. 명령줄에서 버전에 맞는 값을 지정했을 때 두 버전에서 동일한 오류 두 건이 확인됐습니다. `HazardRenderer.tsx`의 CSS 타입과 `evaluationMelee.test.tsx`의 기존 평가 스크립트 누락입니다. 이번에 변경한 파일들의 ESLint 검사와 `git diff --check`는 통과했습니다.
+
+## 닌자 후속 검증
+
+사용자가 완전 난이도 닌자 미러전에서 겪은 돌진 문제를 게임 엔진의 고정 장면으로 재현했습니다. 기준은 이전 작업 브랜치 `a9e057c1c081abee212ccab301f7c7b4cc3eac04`입니다. 공격 돌진은 착지 후 다음 틱에 상대를 타격할 수 있고, 근접 상대라면 상대의 반격보다 앞설 수 있는 경우에 선택합니다. 은신술 회피가 남아 있거나 착지가 위험하면 진입을 보류합니다. 원거리 상대에게 접근하는 돌진과 위험한 상황에서 빠져나오는 돌진도 검증했습니다.
+
+근접 상대를 사정거리 가장자리에서 기다리는 전술은 **캐릭터 이해도 75 이상**에 적용했습니다. 기본 프리셋에서는 상급·최상급·완전에 해당합니다. 상대가 공격하지 않으면 450ms 후 걸어서 압박을 재개하며, 방패 우회나 라운드 막판에 뒤지고 있거나 동점일 때는 이 대기 조건을 적용하지 않습니다. 중급·초급은 이 대기 판단에 기존 발놀림을 사용합니다.
+
+기존 사용자 대전 자체는 재생하지 않았습니다. 아래 평가는 새 시드의 스크립트 닌자 및 궁수와 대전하는 제한된 표본입니다. 게임 엔진 회귀에는 양쪽 방향의 대치, 은신술 회피, 걷기 반격, 상대가 회복 중일 때의 마무리, 원거리 진입, 투사체 회피, 타이머 우세 및 위험한 착지가 포함됩니다.
+
+재현하려면 기준 커밋에서 `node src/test/stage4Baseline.mjs before`를 실행하고 생성된 번들과 메타데이터를 후보 체크아웃의 `docs/matdie-ai/a9e057c.cjs`, `docs/matdie-ai/a9e057c.cjs.json`에 복사합니다. 황무지와 기본맵 매니페스트에는 각각 32쌍과 16쌍이 있습니다.
+
+```sh
+node --input-type=module <<'JS'
+import { writeFileSync } from 'node:fs';
+const base = {
+  schemaVersion: 1, mode: 'paired', seedNamespace: 'smoke', characters: ['ninja'],
+  presets: ['medium', 'perfect'], patterns: ['jump', 'strafe'],
+  roundSeconds: 15, startTime: 1791158400000,
+};
+writeFileSync('/tmp/ninja-paired.json', JSON.stringify({
+  ...base, maps: ['wasteland'], seeds: [10133, 57203, 93047, 126271], expectedGames: 64,
+}));
+writeFileSync('/tmp/ninja-holdout.json', JSON.stringify({
+  ...base, maps: ['default'], seeds: [143977, 199583], expectedGames: 32,
+}));
+JS
+npm test -- src/hooks/ai/ninjaDash.integration.test.tsx src/hooks/ai/characterTactics.test.ts --maxWorkers=1
+npm run build
+node src/test/aiDecisionCost.mjs docs/matdie-ai/a9e057c.cjs
+for suite in paired holdout; do
+  RUN_AI_EVALUATION=1 AI_EVAL_MODE=paired \
+    AI_BASELINE_BUNDLE=docs/matdie-ai/a9e057c.cjs \
+    AI_EVAL_MANIFEST="/tmp/ninja-$suite.json" AI_EVAL_OUTPUT="/tmp/ninja-results-$suite" \
+    npm test -- src/hooks/ai/evaluation.test.tsx --maxWorkers=1
+done
+```
+
+황무지 기존 새 시드에 더해 기본맵에서 별도 시드 두 개를 평가했습니다. 각 열은 이전 작업 브랜치 → 최종본이며, 피해 교환은 경기당 준 피해에서 받은 피해를 뺀 평균입니다.
+
+| 맵·상대 | 난이도 | 승점 | 평균 피해 교환 | 돌진 |
+|---|---|---:|---:|---:|
+| 황무지 닌자 | 중급 | 4→4.5 / 8 | −2.25→−0.25 | 20→8 |
+| 황무지 닌자 | 완전 | 8→8 / 8 | +71.08→+74.88 | 33→9 |
+| 황무지 궁수 | 중급 | 0→2 / 8 | −57.68→−43.54 | 27→15 |
+| 황무지 궁수 | 완전 | 8→8 / 8 | +65.29→+74.72 | 10→17 |
+| 기본맵 닌자 | 중급 | 2.5→2.5 / 4 | +4.00→+4.00 | 9→5 |
+| 기본맵 닌자 | 완전 | 4→4 / 4 | +53.25→+64.80 | 25→7 |
+| 기본맵 궁수 | 중급 | 0→0 / 4 | −54.77→−31.78 | 9→7 |
+| 기본맵 궁수 | 완전 | 4→4 / 4 | +64.15→+78.64 | 5→7 |
+
+황무지 중급 미러에서 대기 전술을 중급에도 적용한 초안의 승점은 2.5/8이었습니다. 전술 이해도 조건을 추가한 뒤 최종본은 4.5/8이었고 새 시드에서도 기준선과 같은 승점을 얻었습니다. 황무지 전체 방향 전환은 경기당 평균 77.6회에서 83.9회로 늘었습니다. 기본맵 완전 미러의 기본 공격 명중도 27→18회로 감소했습니다. 소규모 스크립트 상대 비교 결과이며 사람 상대 실력이나 전체 매치업에 일반화하기에는 표본이 작습니다.
+
+집중 테스트 20건과 프로덕션 빌드를 통과했습니다. 전체 테스트에서 1,291건 통과, 210건 실패, 34건 건너뜀을 기록했습니다. 이전 작업 브랜치의 1,281건 통과, 210건 실패와 비교해 새 실패 ID는 없었습니다. 자료는 작업 공간의 `/workspace/scratch/matdie-ninja/`에 보관했습니다. 두 경기 기록의 소스 해시가 다른 이유는 평가 시작 사이에 수정한 주석 한 줄입니다.
+
+판단 비용은 Node.js v24.22.3에서 60개 고정 장면을 두 차례 예열하고 실행 순서를 교차해 1,200건씩 5회 측정했습니다. 이전 작업 브랜치와 비교한 반복별 분위수의 중앙값입니다.
+
+- p50 1.741ms → 1.755ms (+0.8%)
+
+- p95 3.490ms → 3.692ms (+5.8%)

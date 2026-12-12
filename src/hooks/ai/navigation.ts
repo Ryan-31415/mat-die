@@ -135,9 +135,27 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const recoverySpacing = characterWeight >= 0.5 && traits.defense > 0 && isMelee(character.id) && enemyMelee &&
     player.attackCooldownRemaining > Math.max(opponent.attackCooldownRemaining,
       opponent.isStunned ? opponent.stunDuration : 0, opponent.isFrozen ? opponent.frozenDuration : 0) + frame.world.deltaTime;
-  if (recoverySpacing) {
+  const needsDamageSoon = roundTimeRemaining < 12 && player.health <= opponent.health;
+  // Deliberate counter timing is an advanced character tactic. Ordinary
+  // spacing stays active at lower character proficiency.
+  const canBait = character.id === 'ninja' && !!enemyMelee && characterWeight >= 0.75 && traits.defense > 0 &&
+    (strategy === 'approach' || strategy === 'pressure') && !needsDamageSoon && !finishWindow &&
+    Math.abs(player.y - opponent.y) < PLAYER_SIZE &&
+    (opponent.dodgesRemaining > 0 || opponent.attackCooldownRemaining <= player.attackCooldownRemaining + frame.world.deltaTime) &&
+    !opponent.isStunned && !opponent.isFrozen;
+  let ninjaSpacing = false;
+  if (enemyMelee && (canBait || recoverySpacing)) {
     const enemyReach = Math.max(opponent.x + PLAYER_SIZE - enemyMelee.x, enemyMelee.x + enemyMelee.width - opponent.x);
-    preferred = Math.max(preferred, enemyReach + playerMoveSpeed(player, now) * frame.world.deltaTime / 1000);
+    if (canBait && Math.abs(player.x - opponent.x) <= enemyReach + PLAYER_SIZE) memory.ninjaBaitSince ??= now;
+    else delete memory.ninjaBaitSince;
+    // If the opponent holds position, resume walking pressure after the brief wait.
+    ninjaSpacing = canBait && (opponent.dodgesRemaining > 0 || now - (memory.ninjaBaitSince ?? now) < 450);
+    const step = playerMoveSpeed(player, now) * frame.world.deltaTime / 1000;
+    if (recoverySpacing || ninjaSpacing) {
+      preferred = Math.max(preferred, enemyReach + step + (ninjaSpacing ? PLAYER_SIZE * 0.5 : 0));
+    }
+  } else if (memory.ninjaBaitSince !== undefined) {
+    delete memory.ninjaBaitSince;
   }
   let target: Point = matchup.flank && characterWeight >= 0.5 ? matchup.flank : opponent;
   let direct = false;
@@ -186,7 +204,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const escapeDanger = memory.goal && (zoneRisk(memory.goal) > 0 || frame.world.lightningStrikes.some(s => !s.struck &&
     now - s.warningStart > 800 && Math.abs(memory.goal!.x + PLAYER_SIZE / 2 - s.x) < 60));
   if (escapeDanger) { memory.escapeUntil = now; memory.goalUntil = 0; }
-  const signature = `${frame.signature}:${strategy}:${Math.round(target.x / 50)}:${Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}`;
+  const signature = `${frame.signature}:${strategy}:${Math.round(target.x / 50)}:${Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
   const reuse = memory.goal && now < memory.goalUntil && memory.goalSignature === signature && !danger;
   let goal = reuse ? memory.goal! :
     direct ? target : navigationGoal(player, target, frame, preferred, memory.failedPlatform);
@@ -215,5 +233,5 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   memory.goal = goal;
   if (!reuse) memory.goalUntil = now + 200;
   memory.goalSignature = signature; memory.strategy = strategy;
-  return { goal, memory, preferred, strategy };
+  return { goal, memory, preferred, strategy, ninjaSpacing };
 }

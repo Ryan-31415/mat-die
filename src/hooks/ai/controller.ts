@@ -64,7 +64,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const opponent = world.players[player.id === 1 ? 1 : 0];
   const keys = emptyAIKeys();
   if (!player.character || !opponent.character || player.health <= 0 || opponent.health <= 0) return { keys, memory: previous ?? createAIMemory(player, now), risk: 0 };
-  const { goal, memory, strategy } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits);
+  const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
@@ -313,7 +313,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
           { ...opponent, ...targets[step] }, elapsed * 1000, nextMeleeAt);
         if (next !== null) {
           nextMeleeAt = next;
-          benefit += player.character!.attackDamage * 1.3 * traits.aggression;
+          // A ready melee opponent can turn and strike in this window.
+          // Walking into that trade should not pull Ninja away from its spacing goal.
+          if (!ninjaSpacing || opponent.attackCooldownRemaining > elapsed * 1000 + world.deltaTime) {
+            benefit += player.character!.attackDamage * 1.3 * traits.aggression;
+          }
         }
       } else if (opponentInRange && !opponent.isInvulnerable && !opponent.isEvading && !shieldFront && player.attackCooldownRemaining <= elapsed * 1000 && Math.abs(point.y - targets[step].y) < 30 && Math.abs(point.x - targets[step].x) < (id === 'hunter' ? 275 : player.character!.attackRange)) benefit += player.character!.attackDamage * (player.napalmDuration > elapsed * 1000 ? 2.5 : 1.3) * traits.aggression / frame.steps;
       if (mapId === 'graveyard') risk += Math.max(0, FLOOR_Y - point.y) / 4000 / frame.steps;

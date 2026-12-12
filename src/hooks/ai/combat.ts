@@ -211,19 +211,41 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         break;
       }
       case 'ninja': {
-        const direction = strategy === 'escape' ? parryTurn ?? chosen.direction : toward;
+        const escape = strategy === 'escape';
+        const retreat = strategy === 'kite' && threatened;
+        const direction = escape ? chosen.direction : retreat ? -toward : toward;
+        if (!direction) break;
         const dashInput = { left: direction < 0, right: direction > 0, jump: chosen.jump, down: chosen.drop };
         const dashRaw = player.isHacked ? { left: dashInput.right, right: dashInput.left, jump: dashInput.down, down: dashInput.jump } : dashInput;
         const dashStart = predictActionStart(frame.world, player, dashRaw, true);
         const landing = { x: clampPlayerX(dashStart.x + (dashStart.facingRight ? 1 : -1) * NINJA_DASH_DISTANCE), y: dashStart.y };
-        const safe = mapId !== 'volcano' || platforms.some(p => p.id !== 'ground' && landing.x + PLAYER_SIZE > p.x && landing.x < p.x + p.width && p.y >= landing.y + PLAYER_SIZE && p.y < FLOOR_Y);
-        const enemyAtLanding = targetAt(frame.times[1]);
+        const safe = (mapId !== 'volcano' || platforms.some(p => p.id !== 'ground' &&
+          landing.x + PLAYER_SIZE > p.x && landing.x < p.x + p.width && p.y >= landing.y + PLAYER_SIZE && p.y < FLOOR_Y)) &&
+          zones.every(z => !hazardRisk(landing, z)) && warnings.every(s => Math.abs(landing.x + PLAYER_SIZE / 2 - s.x) >= 55) &&
+          !frame.hitboxes.some(hitbox => hitbox.ownerId !== player.id && playerOverlapsRect(landing, hitbox));
+        if (!safe) break;
+        const firstTick = frame.times[1], followUp = firstTick + AI_DT;
+        const enemyAtLanding = targetAt(firstTick);
         const beforeGap = Math.abs(enemyAtLanding.x - dashStart.x);
         const afterGap = Math.abs(enemyAtLanding.x - landing.x);
-        const improvesPosition = beforeGap - afterGap >= PLAYER_SIZE &&
-          (strategy === 'escape' || afterGap <= character.attackRange + PLAYER_SIZE);
-        skill = !!direction && safe && (strategy === 'escape' || (facingTarget && improvesPosition &&
-          Math.abs(enemyAtLanding.y - landing.y) < 65 && Math.abs(dx) > 190 / (0.5 + 0.5 * traits.skill) && Math.abs(dx) < 460)) && zones.every(z => !hazardRisk(landing, z)) && warnings.every(s => Math.abs(landing.x + PLAYER_SIZE / 2 - s.x) >= 55);
+        if (escape || retreat) {
+          skill = escape || afterGap >= beforeGap + PLAYER_SIZE;
+        } else if (traits.aggression > 0 && strategy !== 'recover' && targetVulnerable && !opponent.dodgesRemaining &&
+            afterGap <= character.attackRange && beforeGap - afterGap >= PLAYER_SIZE &&
+            player.attackCooldownRemaining <= followUp * 1000) {
+          // The base attack is dispatched before the dash. Check a strike from
+          // the landing point on the next callback with the permitted forecast.
+          const target = { ...opponent, ...targetAt(followUp) };
+          const strike = basicMeleeGeometry({ ...landing, character, facingRight: target.x >= landing.x })!;
+          const recovery = Math.max(opponent.attackCooldownRemaining,
+            opponent.isStunned ? opponent.stunDuration : 0, opponent.isFrozen ? opponent.frozenDuration : 0);
+          const firstStrike = !isMelee(opponent.character!.id) || recovery > (followUp + AI_DT) * 1000;
+          const finish = character.attackDamage * Math.min(1, Math.max(0, 1 + player.damageBoost)) *
+            Math.max(0, 1 - opponent.damageReduction) >= opponent.health + 1 +
+              (opponent.regenDuration > 0 ? Math.max(0, opponent.healthRegen) * followUp : 0);
+          skill = firstStrike && (strategy !== 'kite' || finish) &&
+            !shieldFacesX(target, strike.sourceX) && playerOverlapsRect(target, strike);
+        }
         if (skill) skillTurn = direction;
         break;
       }
