@@ -20,6 +20,7 @@ export interface AIMemory {
   failedPlatform?: string;
   lastKeys?: KeyboardState;
   rangedHold?: boolean;
+  ninjaBaitSince?: number;
   movement?: { direction: -1 | 0 | 1; selectedAt: number; score: number; goalSignature: string };
 }
 export interface AILearningSession {

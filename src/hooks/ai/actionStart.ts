@@ -21,12 +21,13 @@ export function predictActionStart(world: AIWorld, player: Player, input: Readon
   const silenced = next.silenceDuration - dt > 0;
   const inPacketBlock = () => world.hazardZones.some(z => z.type === 'packet-block-zone' && z.ownerId !== next.id && playerOverlapsRect(next, z));
   if (next.character?.id === 'scientist' && (silenced || inPacketBlock())) next.isChargingSkill = false;
-  // Mana regeneration can lift a shield above its five-mana movement gate. The
+  // Mana regeneration can lift a shield above its shield movement gate. The
   // private shield tick affects later upkeep only, so it is neither read nor guessed.
   if (next.character?.id === 'gladiator' && !next.isStunned && !next.isFrozen) {
     const mageDuration = Math.max(0, next.mageUltimateDuration - dt);
-    const regen = next.character.manaRegen / 100 * dt / 1000 * next.maxMana * (world.isOvertime ? 2 : 1) * (mageDuration > 0 ? 1.67 : 1);
-    next.isShielding = skill && Math.min(next.maxMana, next.mana + regen) >= 5;
+    const regen = next.isShielding ? 0 : next.character.manaRegen / 100 * dt / 1000 * next.maxMana * (world.isOvertime ? 2 : 1) * (mageDuration > 0 ? 1.5 : 1);
+    next.isShielding = skill && !silenced && !inPacketBlock() &&
+      Math.min(next.maxMana, next.mana + regen) >= next.character.skill.manaCost;
   }
   stepPlayerForces(next, dt);
   const inBlizzard = world.hazardZones.some(z => z.type === 'blizzard' && z.ownerId !== next.id && hazardOverlapsPlayer(next, z));

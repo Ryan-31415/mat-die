@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mode": "paired",
+  "seedNamespace": "smoke",
+  "characters": ["gladiator", "archer", "mage", "ninja", "scientist", "hunter", "reaper", "ice-mage", "hacker", "rocketeer"],
+  "maps": ["wasteland"],
+  "presets": ["medium", "perfect"],
+  "seeds": [731, 1907],
+  "roundSeconds": 12,
+  "startTime": 1791158400000,
+  "expectedGames": 320,
+  "patterns": ["rush", "strafe"]
+}

@@ -13,7 +13,7 @@ export function scientistChargeMotion(world: AIWorld, player: Player, start: Act
     (playerOverlapsRect(player, zone) || playerOverlapsRect({ ...player, ...start }, zone)));
   const wasCharging = player.isChargingSkill && !blocked;
   const regen = wasCharging ? 0 : player.character!.manaRegen / 100 * world.deltaTime / 1000 * player.maxMana *
-    (world.isOvertime ? 2 : 1) * (player.mageUltimateDuration > world.deltaTime ? 1.67 : 1);
+    (world.isOvertime ? 2 : 1) * (player.mageUltimateDuration > world.deltaTime ? 1.5 : 1);
   const funded = Math.min(player.maxMana, player.mana + regen) >= player.character!.skill.manaCost;
   const active = !blocked && funded && (wasCharging || hold && player.skillCooldownRemaining <= world.deltaTime);
   const beganAt = wasCharging ? player.skillChargeStartTime ?? world.now : world.now;

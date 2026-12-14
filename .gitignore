@@ -23,8 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-/docs
-docs
-/scripts
-scripts
-AI_IMPLEMENTATION.md
+.env
+
+# Local AI evaluation worktree copy
+/docs/ai-runs/stage5-c02/worktree/

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "mode": "paired",
+  "seedNamespace": "smoke",
+  "characters": [
+    "scientist",
+    "ninja",
+    "hunter",
+    "mage",
+    "reaper"
+  ],
+  "maps": [
+    "jungle",
+    "volcano"
+  ],
+  "presets": [
+    "hard"
+  ],
+  "seeds": [
+    3571,
+    6229
+  ],
+  "roundSeconds": 12,
+  "startTime": 1791158400000,
+  "expectedGames": 80,
+  "patterns": [
+    "jump"
+  ]
+}
