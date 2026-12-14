@@ -23,8 +23,4 @@ dist-ssr
 *.sln
 *.sw?
 
-/docs
-docs
-/scripts
-scripts
-AI_IMPLEMENTATION.md
+.env
