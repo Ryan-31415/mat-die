@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env
+
+# Local AI evaluation worktree copy
+/docs/ai-runs/stage5-c02/worktree/
