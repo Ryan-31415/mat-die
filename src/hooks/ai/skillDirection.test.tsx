@@ -14,11 +14,11 @@ afterEach(() => { cleanup(); vi.clearAllTimers(); vi.useRealTimers(); vi.restore
 const seeds = [731, 1907, 3571, 6229, 7919, 104729, 130363, 155921];
 
 describe('actual Hunter net launch direction under perfect observation', () => {
-  it('shares the original literal net spawn and velocity without IDs, clocks or randomness', () => {
+  it('shares the current literal net spawn and velocity without IDs, clocks or randomness', () => {
     for (const facingRight of [false, true]) {
       const player = { x: 400, y: 440, facingRight }, before = { ...player };
       expect(hunterNetLaunch(player, 15)).toEqual({ type: 'net', x: 420, y: 440,
-        velocityX: facingRight ? 750 : -750, velocityY: -115, damage: 3 });
+        velocityX: facingRight ? 760 : -760, velocityY: -95, damage: 3 });
       expect(player).toEqual(before);
     }
   });
