@@ -20,8 +20,6 @@ const Index = () => {
     scores,
     matchWinner,
     gameMode,
-    isOvertime,
-    roundsCompleted,
     selectedMap,
     startGame,
     confirmCharacterSelection,
@@ -29,7 +27,7 @@ const Index = () => {
     confirmMapSelection,
     goBackToCharacterSelect,
     goBackFromMapSelect,
-    endRound,
+    onMatchEnd,
     returnToMenu,
     rematch,
   } = useGameState();
@@ -76,12 +74,9 @@ const Index = () => {
           player1Character={player1Character}
           player2Character={player2Character}
           settings={settings}
-          scores={scores}
-          onRoundEnd={endRound}
+          onMatchEnd={onMatchEnd}
           onReturnToMenu={returnToMenu}
           gameMode={gameMode}
-          isOvertime={isOvertime}
-          roundsCompleted={roundsCompleted}
           mapId={selectedMap}
         />
       )}

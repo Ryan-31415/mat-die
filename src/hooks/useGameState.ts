@@ -1,3 +1,4 @@
+import { scoreRound, type MatchProgress } from '@/engine/match';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { createAILearningSession } from './ai/state';
 import { createDifficultySession } from './ai/difficulty';
@@ -73,40 +74,19 @@ export const useGameState = () => {
     goToScreen('character-select');
   }, [goToScreen]);
 
-  const endRound = useCallback(
-    (winner: 1 | 2 | 'draw') => {
-      const newScores: [number, number] = [...scores];
-      if (winner !== 'draw') {
-        newScores[winner - 1]++;
-      }
+  const onMatchEnd = useCallback((progress: MatchProgress) => {
+    setScores(progress.scores);
+    setMatchWinner(progress.matchWinner);
+    goToScreen('result');
+  }, [goToScreen]);
 
-      setScores(newScores);
-
-      if (isOvertime) {
-        setMatchWinner(winner);
-        goToScreen('result');
-        return;
-      }
-
-      const newRoundsCompleted = roundsCompleted + 1;
-      setRoundsCompleted(newRoundsCompleted);
-
-      const winsNeeded = Math.ceil(settings.maxRounds / 2);
-
-      if (winner !== 'draw' && newScores[winner - 1] >= winsNeeded) {
-        setMatchWinner(winner);
-        goToScreen('result');
-      } else if (newRoundsCompleted >= settings.maxRounds) {
-        if (newScores[0] === newScores[1]) {
-          setIsOvertime(true);
-        } else {
-          setMatchWinner(newScores[0] > newScores[1] ? 1 : 2);
-          goToScreen('result');
-        }
-      }
-    },
-    [scores, settings.maxRounds, roundsCompleted, isOvertime, goToScreen]
-  );
+  const endRound = useCallback((winner: 1 | 2 | 'draw') => {
+    const next = scoreRound({ scores, matchWinner, roundsCompleted, isOvertime }, winner, settings.maxRounds);
+    setScores(next.scores);
+    setRoundsCompleted(next.roundsCompleted);
+    setIsOvertime(next.isOvertime);
+    if (next.matchWinner !== null) onMatchEnd(next);
+  }, [scores, matchWinner, roundsCompleted, isOvertime, settings.maxRounds, onMatchEnd]);
 
   const returnToMenu = useCallback(() => {
     aiSessionRef.current = createAILearningSession();
@@ -147,6 +127,7 @@ export const useGameState = () => {
     goBackToCharacterSelect,
     goBackFromMapSelect,
     endRound,
+    onMatchEnd,
     returnToMenu,
     rematch,
   };

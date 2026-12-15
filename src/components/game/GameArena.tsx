@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import type { MatchProgress } from '@/engine/match';
 import { Character, ARENA, PLAYER_SIZE } from '@/types/game';
 import { visualActorId } from '@/types/combatVisual';
 import { MapId, MAPS } from '@/types/map';
@@ -23,12 +23,9 @@ interface GameArenaProps {
     soundEnabled: boolean;
     ai?: AISettings;
   };
-  scores: [number, number];
-  onRoundEnd: (winner: 1 | 2 | 'draw') => void;
+  onMatchEnd: (progress: MatchProgress) => void;
   onReturnToMenu: () => void;
   gameMode: 'single' | 'multi';
-  isOvertime: boolean;
-  roundsCompleted: number;
   mapId: MapId;
   aiSessionRef?: React.MutableRefObject<AILearningSession>;
 }
@@ -37,66 +34,33 @@ const GameArena = ({
   player1Character,
   player2Character,
   settings,
-  scores,
-  onRoundEnd,
+  onMatchEnd,
   onReturnToMenu,
   gameMode,
-  isOvertime,
-  roundsCompleted,
   mapId,
   aiSessionRef,
 }: GameArenaProps) => {
   const map = MAPS[mapId];
-  const { keysRef } = useKeyboard();
-  const { gameState, setKeysRef, resetRound, togglePause } = useGameEngine(
+  const input = useKeyboard();
+  const { gameState, togglePause, matchProgress } = useGameEngine(
     player1Character,
     player2Character,
     settings.roundTimeLimit,
-    onRoundEnd,
+    () => {},
     gameMode,
-    isOvertime,
-    roundsCompleted + 1,
+    false,
+    1,
     mapId,
     aiSessionRef,
     false,
-    settings.ai
+    settings.ai,
+    undefined,
+    { maxRounds: settings.maxRounds, onMatchEnd, input },
   );
 
-  const [frozenRoundNumber, setFrozenRoundNumber] = useState(roundsCompleted + 1);
-  const displayedRoundNumber = gameState.roundWinner
-    ? frozenRoundNumber
-    : roundsCompleted + 1;
-  const isFinalRoundDraw = gameState.roundWinner === 'draw'
-    && !gameState.isOvertime
-    && roundsCompleted + 1 >= settings.maxRounds
-    && scores[0] === scores[1];
-
-  useEffect(() => {
-    if (!gameState.roundWinner) {
-      setFrozenRoundNumber(roundsCompleted + 1);
-    }
-  }, [roundsCompleted, gameState.roundWinner]);
-
-  useEffect(() => {
-    setKeysRef(keysRef);
-  }, [setKeysRef, keysRef]);
-
-  const prevRoundsRef = useRef(roundsCompleted);
-
-  useEffect(() => {
-    if (roundsCompleted !== prevRoundsRef.current || isOvertime) {
-      prevRoundsRef.current = roundsCompleted;
-      const winsNeeded = Math.ceil(settings.maxRounds / 2);
-      const matchOver = scores[0] >= winsNeeded || scores[1] >= winsNeeded;
-
-      if (!matchOver) {
-        const timer = setTimeout(() => {
-          resetRound();
-        }, 2000);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, [roundsCompleted, scores, settings.maxRounds, resetRound, isOvertime]);
+  const displayedRoundNumber = gameState.combatVisual.roundId;
+  const scores = matchProgress!.scores;
+  const isFinalRoundDraw = gameState.roundWinner === 'draw' && !gameState.isOvertime && matchProgress!.isOvertime;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4">
@@ -109,7 +73,7 @@ const GameArena = ({
         isPaused={gameState.isPaused}
         onPause={togglePause}
         onReturnToMenu={onReturnToMenu}
-        isOvertime={isOvertime}
+        isOvertime={gameState.isOvertime}
       />
 
       {/* Arena */}
@@ -152,7 +116,7 @@ const GameArena = ({
         />
 
         {/* Map environment effects */}
-        <MapEffectsRenderer
+        <MapEffectsRenderer now={gameState.now}
           mapId={mapId}
           players={gameState.players}
           isRoundActive={gameState.isRoundActive}
@@ -171,22 +135,24 @@ const GameArena = ({
 
         {/* Hazard zones */}
         {gameState.hazardZones.map(zone => (
-          <HazardRenderer key={zone.id} zone={zone} />
+          <HazardRenderer now={gameState.now} key={zone.id} zone={zone} />
         ))}
 
         {/* Projectiles */}
         {gameState.projectiles.map(projectile => (
-          <ProjectileRenderer key={projectile.id} projectile={projectile} />
+          <ProjectileRenderer now={gameState.now} key={projectile.id} projectile={projectile} />
         ))}
 
         {/* Players */}
         <PlayerRenderer
+            now={gameState.now}
           player={gameState.players[0]}
           character={player1Character}
           attack={gameState.combatVisual.attacks[visualActorId(gameState.players[0])]}
           visualTime={gameState.combatVisual.time}
         />
         <PlayerRenderer
+            now={gameState.now}
           player={gameState.players[1]}
           character={player2Character}
           attack={gameState.combatVisual.attacks[visualActorId(gameState.players[1])]}
@@ -196,6 +162,7 @@ const GameArena = ({
         {/* Clones */}
         {gameState.clones.map((clone, index) => (
           <PlayerRenderer
+            now={gameState.now}
             key={visualActorId(clone, index)}
             player={clone}
             character={clone.character!}
@@ -214,7 +181,7 @@ const GameArena = ({
           <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
             <div className="text-center animate-scale-in">
               <h2 className="text-4xl font-bold mb-2">
-                {gameState.isOvertime ? '연장전 종료!' : `라운드 ${frozenRoundNumber} 종료!`}
+                {gameState.isOvertime ? '연장전 종료!' : `라운드 ${displayedRoundNumber} 종료!`}
               </h2>
               <p className="text-2xl text-primary font-bold">
                 {gameState.roundWinner === 'draw' ? (gameState.isOvertime ? '경기 종료 (무승부)' : '무승부!') : `플레이어 ${gameState.roundWinner} 승리!`}
@@ -229,7 +196,7 @@ const GameArena = ({
         )}
 
         {/* Pause overlay */}
-        {gameState.isPaused && !gameState.roundWinner && (
+        {gameState.isPaused && (
           <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
             <div className="text-center">
               <h2 className="text-4xl font-bold mb-4">일시 정지</h2>

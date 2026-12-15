@@ -119,16 +119,16 @@ describe('accepted attack visual lifecycle', () => {
     keys.current.f = true;
     step();
     keys.current.f = false;
-    step(200);
+    step(208);
     expect(result.current.gameState.players[0].isAttacking).toBe(false);
     const visual = result.current.gameState.combatVisual.attacks['player:1'];
     const target = result.current.gameState.players[1];
     target.x = visual.melee!.x + 80;
     target.y = visual.y;
     const health = target.health;
-    // After 217ms the next fake interval is 7ms away. Resolve contact at precisely 224ms.
-    vi.setSystemTime(visual.occurredAt + 224 - 7);
-    step(7);
+    // The next fake interval is 15ms away. Resolve contact at precisely 224ms.
+    vi.setSystemTime(visual.occurredAt + 224 - 15);
+    step(15);
     expect(Date.now() - visual.occurredAt).toBe(224);
     expect(result.current.gameState.players[1].health).toBe(health - CHARACTERS.reaper.attackDamage);
     expect(result.current.gameState.combatVisual.attacks['player:1']).toBeDefined();

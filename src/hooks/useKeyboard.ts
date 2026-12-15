@@ -1,182 +1,49 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import { createInputBuffer, type KeyboardState } from '@/engine/input';
 
-export interface KeyboardState {
-  // Player 1 controls
-  w: boolean;
-  a: boolean;
-  s: boolean;
-  d: boolean;
-  space: boolean;
-  f: boolean;
-  g: boolean;
-  h: boolean;
-  // Player 2 controls
-  arrowUp: boolean;
-  arrowDown: boolean;
-  arrowLeft: boolean;
-  arrowRight: boolean;
-  enter: boolean;
-  shift: boolean;
-  backslash: boolean;
-}
+export type { KeyboardState } from '@/engine/input';
 
-const initialState: KeyboardState = {
-  w: false,
-  a: false,
-  s: false,
-  d: false,
-  space: false,
-  f: false,
-  g: false,
-  h: false,
-  arrowUp: false,
-  arrowDown: false,
-  arrowLeft: false,
-  arrowRight: false,
-  enter: false,
-  shift: false,
-  backslash: false,
-};
+const bindings = new Map<string, keyof KeyboardState>([
+  ['w', 'w'], ['a', 'a'], ['s', 's'], ['d', 'd'], [' ', 'space'],
+  ['f', 'f'], ['g', 'g'], ['h', 'h'],
+  ['arrowup', 'arrowUp'], ['arrowdown', 'arrowDown'], ['arrowleft', 'arrowLeft'],
+  ['arrowright', 'arrowRight'], ['enter', 'enter'], ['shift', 'shift'], ['\\', 'backslash'],
+]);
 
-export const useKeyboard = () => {
-  const keysRef = useRef<KeyboardState>(initialState);
-  const [keys, setKeys] = useState<KeyboardState>(initialState);
-
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    // Prevent default for game keys to avoid scrolling/etc
-    const gameKeys = ['w', 'a', 's', 'd', ' ', 'f', 'g', 'h', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'enter', 'shift', '\\'];
-    if (gameKeys.includes(e.key.toLowerCase())) {
-      e.preventDefault();
-    }
-
-    const key = e.key.toLowerCase();
-
-    let updated = false;
-    const newState = { ...keysRef.current };
-
-    switch (key) {
-      case 'w':
-        if (!newState.w) { newState.w = true; updated = true; }
-        break;
-      case 'a':
-        if (!newState.a) { newState.a = true; updated = true; }
-        break;
-      case 's':
-        if (!newState.s) { newState.s = true; updated = true; }
-        break;
-      case 'd':
-        if (!newState.d) { newState.d = true; updated = true; }
-        break;
-      case ' ':
-        if (!newState.space) { newState.space = true; updated = true; }
-        break;
-      case 'f':
-        if (!newState.f) { newState.f = true; updated = true; }
-        break;
-      case 'g':
-        if (!newState.g) { newState.g = true; updated = true; }
-        break;
-      case 'h':
-        if (!newState.h) { newState.h = true; updated = true; }
-        break;
-      case 'arrowup':
-        if (!newState.arrowUp) { newState.arrowUp = true; updated = true; }
-        break;
-      case 'arrowdown':
-        if (!newState.arrowDown) { newState.arrowDown = true; updated = true; }
-        break;
-      case 'arrowleft':
-        if (!newState.arrowLeft) { newState.arrowLeft = true; updated = true; }
-        break;
-      case 'arrowright':
-        if (!newState.arrowRight) { newState.arrowRight = true; updated = true; }
-        break;
-      case 'enter':
-        if (!newState.enter) { newState.enter = true; updated = true; }
-        break;
-      case 'shift':
-        if (!newState.shift) { newState.shift = true; updated = true; }
-        break;
-      case '\\':
-        if (!newState.backslash) { newState.backslash = true; updated = true; }
-        break;
-    }
-
-    if (updated) {
-      keysRef.current = newState;
-      setKeys(newState);
-    }
-  }, []);
-
-  const handleKeyUp = useCallback((e: KeyboardEvent) => {
-    const key = e.key.toLowerCase();
-
-    let updated = false;
-    const newState = { ...keysRef.current };
-
-    switch (key) {
-      case 'w':
-        if (newState.w) { newState.w = false; updated = true; }
-        break;
-      case 'a':
-        if (newState.a) { newState.a = false; updated = true; }
-        break;
-      case 's':
-        if (newState.s) { newState.s = false; updated = true; }
-        break;
-      case 'd':
-        if (newState.d) { newState.d = false; updated = true; }
-        break;
-      case ' ':
-        if (newState.space) { newState.space = false; updated = true; }
-        break;
-      case 'f':
-        if (newState.f) { newState.f = false; updated = true; }
-        break;
-      case 'g':
-        if (newState.g) { newState.g = false; updated = true; }
-        break;
-      case 'h':
-        if (newState.h) { newState.h = false; updated = true; }
-        break;
-      case 'arrowup':
-        if (newState.arrowUp) { newState.arrowUp = false; updated = true; }
-        break;
-      case 'arrowdown':
-        if (newState.arrowDown) { newState.arrowDown = false; updated = true; }
-        break;
-      case 'arrowleft':
-        if (newState.arrowLeft) { newState.arrowLeft = false; updated = true; }
-        break;
-      case 'arrowright':
-        if (newState.arrowRight) { newState.arrowRight = false; updated = true; }
-        break;
-      case 'enter':
-        if (newState.enter) { newState.enter = false; updated = true; }
-        break;
-      case 'shift':
-        if (newState.shift) { newState.shift = false; updated = true; }
-        break;
-      case '\\':
-        if (newState.backslash) { newState.backslash = false; updated = true; }
-        break;
-    }
-
-    if (updated) {
-      keysRef.current = newState;
-      setKeys(newState);
-    }
-  }, []);
+export function useKeyboard() {
+  const [keyboard] = useState(() => {
+    const buffer = createInputBuffer();
+    const listeners = new Set<() => void>();
+    return {
+      ...buffer,
+      subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+      },
+      notify() {
+        listeners.forEach(listener => listener());
+      },
+    };
+  });
 
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+    const handle = (event: KeyboardEvent) => {
+      const key = bindings.get(event.key.toLowerCase());
+      if (!key) return;
+      const down = event.type === 'keydown';
+      if (down) event.preventDefault();
+      if (down && event.repeat) return;
+      if (keyboard.push(key, down, performance.now())) keyboard.notify();
     };
-  }, [handleKeyDown, handleKeyUp]);
+    window.addEventListener('keydown', handle);
+    window.addEventListener('keyup', handle);
+    window.addEventListener('blur', keyboard.clear);
+    return () => {
+      window.removeEventListener('keydown', handle);
+      window.removeEventListener('keyup', handle);
+      window.removeEventListener('blur', keyboard.clear);
+    };
+  }, [keyboard]);
 
-  return { keys, keysRef };
-};
+  return keyboard;
+}

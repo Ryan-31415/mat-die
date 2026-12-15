@@ -400,7 +400,7 @@ describe('scientist charging in hacker zones', () => {
 
     const orb = result.current.gameState.projectiles.find(p => p.type === 'electric-orb');
     expect(orb).toBeDefined();
-    expect(orb!.chargeLevel).toBeCloseTo((Date.now() - freshStart!) / 1500);
+    expect(orb!.chargeLevel).toBeCloseTo((result.current.gameState.now - freshStart!) / 1500);
     expect(scientist().mana).toBeCloseTo(55);
     expect(scientist().skillCooldownRemaining).toBe(CHARACTERS.scientist.skill.cooldown);
     expect(scientist().isChargingSkill).toBe(false);

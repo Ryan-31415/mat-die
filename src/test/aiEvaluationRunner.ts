@@ -1,5 +1,3 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
@@ -9,7 +7,7 @@ import { z } from 'zod';
 import { ARENA, PLAYER_SIZE, CHARACTERS, type CharacterType } from '@/types/game';
 import { MAPS, type MapId } from '@/types/map';
 import { createAISettings, AI_PRESET_IDS } from '@/types/ai';
-import { useGameEngine } from '@/hooks/useGameEngine';
+import { createRound, LOGIC_TICK_MS } from '@/engine/round';
 import { emptyAIKeys } from '@/hooks/ai/controller';
 import { CURRENT_AI, deterministicEngineRandom, evaluationCloneController, evaluationController, evaluationSeed, timingSummary } from './aiEvaluation';
 import { loadEvaluationBaseline } from './aiBaseline';
@@ -74,9 +72,9 @@ export function evaluationConditions(manifest: EvaluationManifest): EvaluationCo
   }
   return result;
 }
-const noRoundEnd = () => {};
 export function candidateFingerprint() {
-  const paths = [...readdirSync('src/hooks/ai').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/hooks/ai/' + name),
+  const paths = [...readdirSync('src/engine').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/engine/' + name),
+    ...readdirSync('src/hooks/ai').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/hooks/ai/' + name),
     ...readdirSync('src/types').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/types/' + name),
     'src/hooks/useGameEngine.ts', 'src/hooks/gameAI.ts', 'src/test/aiBaseline.ts', 'src/test/aiEvaluation.ts', 'src/test/aiEvaluationRunner.ts',
     'src/test/aiEvaluationScenarios.ts', 'src/test/aiEvaluationSession.ts', 'src/test/aiEvaluationDiagnostics.ts', 'src/test/aiEvaluationMelee.ts'];
@@ -98,10 +96,10 @@ export async function runDeterministicEvaluation() {
   const shard = /^(\d+)\/(\d+)$/.exec(process.env.AI_EVAL_SHARD ?? '0/1');
   if (!shard || +shard[2] < 1 || +shard[1] >= +shard[2]) throw new Error('Invalid AI_EVAL_SHARD');
   const shardIndex = +shard[1], shardCount = +shard[2];
-  const signature = { schemaVersion: 1, protocolVersion: 6, traceDefinitionVersion: 2, candidateSha256, baselineSha256: frozen.hash,
+  const signature = { schemaVersion: 1, protocolVersion: 7, ticksPerSecond: 60, clock: 'fixed-simulation-ms', traceDefinitionVersion: 2, candidateSha256, baselineSha256: frozen.hash,
     baselineBundleSha256: frozen.bundleHash, baselineCharacterRulesSha256: frozen.characterRulesHash, baselineAdapterVersion: frozen.adapterVersion,
     manifestSha256, shardIndex, shardCount,
-    executorSha256: process.env.AI_EVAL_EXECUTOR_SHA ?? 'direct-vitest', workers: Number(process.env.AI_EVAL_WORKERS ?? 1) };
+    executorSha256: process.env.AI_EVAL_EXECUTOR_SHA ?? 'node-core', workers: Number(process.env.AI_EVAL_WORKERS ?? 1) };
   mkdirSync(output, { recursive: true });
   const metadataPath = output + '/run.json', rowsPath = output + '/games.jsonl';
   if (existsSync(metadataPath)) {
@@ -109,7 +107,7 @@ export async function runDeterministicEvaluation() {
     for (const [key, value] of Object.entries(signature)) if (old[key] !== value) throw new Error('Checkpoint provenance mismatch: ' + key);
   } else writeFileSync(metadataPath, JSON.stringify({ ...signature, manifest, manifestJson, manifestPath,
     node: process.version, cpu: cpus()[0]?.model, startedAt: new Date().toISOString(),
-    methodology: '60Hz real engine with virtual time, dual restricted controllers, identity normalization, stateless independent RNG streams. Timings include React hooks and exclude browser rendering; throughput is separate from virtual seconds.' }, null, 2));
+    methodology: '60Hz fixed simulation, dual restricted controllers, identity normalization and seeded independent RNG streams. Tick timing measures direct engine calls.' }, null, 2));
   const completed = new Set<string>();
   const sessions = new Map<string, EvaluationSessionCheckpoint>();
   if (existsSync(rowsPath)) for (const line of readFileSync(rowsPath, 'utf8').trim().split('\n').filter(Boolean)) {
@@ -135,99 +133,94 @@ export async function runDeterministicEvaluation() {
     }
   };
   if (!existsSync(rowsPath)) writeFileSync(rowsPath, '');
-  vi.useFakeTimers();
-  const quiet = vi.spyOn(console, 'log').mockImplementation(() => {});
-  try {
-    for (const condition of evaluationConditions(manifest)) {
-        checkBudget(true);
-        const { character, enemy, map, preset, seed, side, id, pattern, version, round, scene } = condition;
-        const ordinal = index++;
-        if ((manifest.mode === 'session' ? Math.floor(ordinal / 3) : ordinal) % shardCount !== shardIndex) continue;
-        expectedIds.add(id);
-        if (completed.has(id)) { finished++; continue; }
-        const previous = round && round > 1 ? sessions.get(id.replace(/\/\d+$/, '/' + (round - 1))) : undefined;
-        if (round && round > 1 && !previous) throw new Error('Missing preceding session checkpoint: ' + id);
-        const roundStart = previous?.endTime ?? manifest.startTime;
-        vi.setSystemTime(roundStart);
-        const settings = createAISettings(preset);
-        const effectiveSeed = evaluationSeed(seed, character, enemy, map, preset + (pattern ? ':' + pattern : scene ? ':melee:' + scene : ''));
-        const evaluatedAPI = version === 'baseline' ? frozen.api : CURRENT_AI;
-        const candidate = evaluationController(evaluatedAPI, settings, effectiveSeed, side, previous?.controllers[side - 1]);
-        const otherSide = side === 1 ? 2 : 1;
-        const baseline = evaluationController(frozen.api, settings, effectiveSeed, otherSide, previous?.controllers[otherSide - 1]);
-        const opponent = scene ? meleeOpponentController(scene, otherSide, roundStart)
-          : pattern ? scriptedEvaluationController(pattern, otherSide, manifest.startTime) : baseline;
-        const opportunity = scene ? probeMeleeOpportunity(character, scene, side, map, effectiveSeed, roundStart) : undefined;
-        const runtime = { random: deterministicEngineRandom(effectiveSeed), controllers: {
-          1: side === 1 ? candidate : opponent, 2: side === 2 ? candidate : opponent,
-        }, cloneControllers: {
-          1: evaluationCloneController(side === 1 ? evaluatedAPI : frozen.api, 1, previous?.cloneModels[0]),
-          2: evaluationCloneController(side === 2 ? evaluatedAPI : frozen.api, 2, previous?.cloneModels[1]),
-        } };
-        const game = renderHook(() => useGameEngine(CHARACTERS[side === 1 ? character : enemy], CHARACTERS[side === 2 ? character : enemy],
-          manifest.roundSeconds, noRoundEnd, 'multi', false, 1, map, undefined, true, undefined, runtime));
-        if (scene) initializeMeleeScene(game.result.current.gameState, scene, side, roundStart, map);
-        act(() => game.result.current.setKeysRef({ current: emptyAIKeys() }));
-        const initialHealth = game.result.current.gameState.players.map(player => player.health);
-        const tickTimes: number[] = [];
-        const beforeGame = performance.now();
-        let opportunityDamage: number | undefined;
-        try {
-          for (let tick = 0; tick < Math.ceil((manifest.roundSeconds + 2) * 1000 / 17) && game.result.current.gameState.isRoundActive; tick++) {
-            checkBudget();
-            const priorState = game.result.current.gameState;
-            const before = performance.now();
-            act(() => { vi.advanceTimersByTime(17); });
-            tickTimes.push(performance.now() - before);
-            const nextState = game.result.current.gameState;
-            if (opportunity && opportunityDamage === undefined && (Date.now() - roundStart >= opportunity.windowMs || !nextState.isRoundActive)) {
-              opportunityDamage = nextState.diagnostics!.effectiveDamage[side - 1];
-            }
-            for (const [controller, owner] of [[candidate, side], [baseline, otherSide]] as const) {
-              const priorRuntime = priorState.evaluationState?.controllers[owner];
-              const nextRuntime = nextState.evaluationState?.controllers[owner];
-              const elapsed = nextRuntime && priorRuntime ? nextRuntime.activeTime - priorRuntime.activeTime : 0;
-              if (elapsed > 0) recordEvaluationFrame(controller.trace, priorState.players[owner - 1], nextState.players[owner - 1],
-                nextRuntime, elapsed, ARENA.padding, ARENA.width - ARENA.padding - PLAYER_SIZE,
-                nextState.diagnostics!.receivedDamage[owner - 1] - priorState.diagnostics!.receivedDamage[owner - 1],
-                priorState.players[owner === 1 ? 1 : 0]);
-              if (nextRuntime && priorRuntime) controller.trace.failedJumpIncreases += Math.max(0,
-                (nextRuntime.memory?.failedJumps ?? 0) - (priorRuntime.memory?.failedJumps ?? 0));
-            }
-          }
-          const state = game.result.current.gameState, metrics = state.diagnostics!;
-          const { entityActions: _entityActions, entityActionIds: _entityActionIds, entityClones: _entityClones,
-            activeActionIds: _activeActionIds, actionHitIds: _actionHitIds, blockedIds: _blockedIds, dotSources: _dotSources,
-            poisonOwners: _poisonOwners, pendingMelee: _pendingMelee, seenIds: _seenIds, hitIds: _hitIds, ...reportedMetrics } = metrics;
-          const ledgerErrors = state.players.map((player, i) => initialHealth[i] + metrics.healing[i] - metrics.receivedDamage[i] - player.health);
-          const complete = state.roundWinner !== null && ledgerErrors.every(error => Math.abs(error) < 1e-7) &&
-            state.players.every(player => Number.isFinite(player.health) && Number.isFinite(player.x) && Number.isFinite(player.y));
-          const endSession = round ? captureEvaluationSession(state.evaluationState!, Date.now()) : undefined;
-          appendFileSync(rowsPath, JSON.stringify({ ...condition, effectiveSeed,
-            status: complete ? 'complete' : 'incomplete', winner: state.roundWinner,
-            score: state.roundWinner === 'draw' ? 0.5 : state.roundWinner === side ? 1 : 0,
-            seconds: (Date.now() - roundStart) / 1000, wallSeconds: (performance.now() - beforeGame) / 1000,
-            ...(round ? { roundStart, endSession } : {}),
-            finalHealth: state.players.map(player => player.health), ledgerErrors, metrics: reportedMetrics,
-            ...(process.env.AI_EVAL_STAGE3 === '1' ? { stage3: {
-              attackProjectileHits: metrics.hitIds.filter(key => key.startsWith(side + ':') &&
-                metrics.entityActions[key.slice(2)] === 'attack' && !metrics.entityClones[key.slice(2)]).length,
-            } } : {}),
-            candidateTrace: reportEvaluationTrace(candidate.trace), baselineTrace: pattern || scene ? null : reportEvaluationTrace(baseline.trace),
-            ...(opportunity ? { meleeOpportunity: { ...opportunity, actualDamage: opportunityDamage ?? 0,
-              used: opportunity.eligible && (opportunityDamage ?? 0) > 0 } } : {}),
-            candidateTiming: timingSummary(candidate.timings().slice(30)), baselineTiming: timingSummary(baseline.timings().slice(30)),
-            tickTiming: timingSummary(tickTimes.slice(30)) }) + '\n');
-          if (!complete) throw new Error('Incomplete result or HP ledger failure: ' + id);
-          if (endSession) sessions.set(id, endSession);
-          finished++;
-        } finally { game.unmount(); cleanup(); vi.clearAllTimers(); quiet.mockClear(); }
-        const memory = process.memoryUsage();
-        appendFileSync(output + '/resources.jsonl', JSON.stringify({ finished, id, heapUsed: memory.heapUsed, rss: memory.rss }) + '\n');
-        if (finished % 10 === 0) process.stdout.write(`Evaluation ${finished} games, heap ${(memory.heapUsed / 1048576).toFixed(1)}MB, last ${id}\n`);
-        await setImmediate();
+  for (const condition of evaluationConditions(manifest)) {
+    checkBudget(true);
+    const { character, enemy, map, preset, seed, side, id, pattern, version, round, scene } = condition;
+    const ordinal = index++;
+    if ((manifest.mode === 'session' ? Math.floor(ordinal / 3) : ordinal) % shardCount !== shardIndex) continue;
+    expectedIds.add(id);
+    if (completed.has(id)) { finished++; continue; }
+    const previous = round && round > 1 ? sessions.get(id.replace(/\/\d+$/, '/' + (round - 1))) : undefined;
+    if (round && round > 1 && !previous) throw new Error('Missing preceding session checkpoint: ' + id);
+    const roundStart = previous?.endTime ?? manifest.startTime;
+    const settings = createAISettings(preset);
+    const effectiveSeed = evaluationSeed(seed, character, enemy, map, preset + (pattern ? ':' + pattern : scene ? ':melee:' + scene : ''));
+    const evaluatedAPI = version === 'baseline' ? frozen.api : CURRENT_AI;
+    const candidate = evaluationController(evaluatedAPI, settings, effectiveSeed, side, previous?.controllers[side - 1]);
+    const otherSide = side === 1 ? 2 : 1;
+    const baseline = evaluationController(frozen.api, settings, effectiveSeed, otherSide, previous?.controllers[otherSide - 1]);
+    const opponent = scene ? meleeOpponentController(scene, otherSide, roundStart)
+      : pattern ? scriptedEvaluationController(pattern, otherSide, manifest.startTime) : baseline;
+    const opportunity = scene ? probeMeleeOpportunity(character, scene, side, map, effectiveSeed, roundStart) : undefined;
+    const runtime = { random: deterministicEngineRandom(effectiveSeed), controllers: {
+      1: side === 1 ? candidate : opponent, 2: side === 2 ? candidate : opponent,
+    }, cloneControllers: {
+      1: evaluationCloneController(side === 1 ? evaluatedAPI : frozen.api, 1, previous?.cloneModels[0]),
+      2: evaluationCloneController(side === 2 ? evaluatedAPI : frozen.api, 2, previous?.cloneModels[1]),
+    } };
+    const game = createRound({
+      players: [CHARACTERS[side === 1 ? character : enemy], CHARACTERS[side === 2 ? character : enemy]],
+      roundTimeLimit: manifest.roundSeconds, mapId: map, startTime: roundStart, collectDiagnostics: true, seed: effectiveSeed, runtime,
+    });
+    if (scene) initializeMeleeScene(game.state, scene, side, roundStart, map);
+    const keys = emptyAIKeys();
+    const initialHealth = game.state.players.map(player => player.health);
+    const tickTimes: number[] = [];
+    const beforeGame = performance.now();
+    let opportunityDamage: number | undefined;
+    for (let tick = 0; tick < Math.ceil((manifest.roundSeconds + 2) * 1000 / LOGIC_TICK_MS) && game.state.isRoundActive; tick++) {
+      checkBudget();
+      const priorState = game.state;
+      const before = performance.now();
+      game.step(keys);
+      tickTimes.push(performance.now() - before);
+      const nextState = game.state;
+      if (opportunity && opportunityDamage === undefined && (nextState.now - roundStart >= opportunity.windowMs || !nextState.isRoundActive)) {
+        opportunityDamage = nextState.diagnostics!.effectiveDamage[side - 1];
       }
-  } finally { quiet.mockRestore(); vi.useRealTimers(); }
+      for (const [controller, owner] of [[candidate, side], [baseline, otherSide]] as const) {
+        const priorRuntime = priorState.evaluationState?.controllers[owner];
+        const nextRuntime = nextState.evaluationState?.controllers[owner];
+        const elapsed = nextRuntime && priorRuntime ? nextRuntime.activeTime - priorRuntime.activeTime : 0;
+        if (elapsed > 0) recordEvaluationFrame(controller.trace, priorState.players[owner - 1], nextState.players[owner - 1],
+          nextRuntime, elapsed, ARENA.padding, ARENA.width - ARENA.padding - PLAYER_SIZE,
+          nextState.diagnostics!.receivedDamage[owner - 1] - priorState.diagnostics!.receivedDamage[owner - 1],
+          priorState.players[owner === 1 ? 1 : 0]);
+        if (nextRuntime && priorRuntime) controller.trace.failedJumpIncreases += Math.max(0,
+          (nextRuntime.memory?.failedJumps ?? 0) - (priorRuntime.memory?.failedJumps ?? 0));
+      }
+    }
+    const state = game.state, metrics = state.diagnostics!;
+    const { entityActions: _entityActions, entityActionIds: _entityActionIds, entityClones: _entityClones,
+      activeActionIds: _activeActionIds, actionHitIds: _actionHitIds, blockedIds: _blockedIds, dotSources: _dotSources,
+      poisonOwners: _poisonOwners, pendingMelee: _pendingMelee, seenIds: _seenIds, hitIds: _hitIds, ...reportedMetrics } = metrics;
+    const ledgerErrors = state.players.map((player, i) => initialHealth[i] + metrics.healing[i] - metrics.receivedDamage[i] - player.health);
+    const complete = state.roundWinner !== null && ledgerErrors.every(error => Math.abs(error) < 1e-7) &&
+      state.players.every(player => Number.isFinite(player.health) && Number.isFinite(player.x) && Number.isFinite(player.y));
+    const endSession = round ? captureEvaluationSession(state.evaluationState!, state.now) : undefined;
+    appendFileSync(rowsPath, JSON.stringify({ ...condition, effectiveSeed,
+      status: complete ? 'complete' : 'incomplete', winner: state.roundWinner,
+      score: state.roundWinner === 'draw' ? 0.5 : state.roundWinner === side ? 1 : 0,
+      seconds: (state.now - roundStart) / 1000, wallSeconds: (performance.now() - beforeGame) / 1000,
+      ...(round ? { roundStart, endSession } : {}),
+      finalHealth: state.players.map(player => player.health), ledgerErrors, metrics: reportedMetrics,
+      ...(process.env.AI_EVAL_STAGE3 === '1' ? { stage3: {
+        attackProjectileHits: metrics.hitIds.filter(key => key.startsWith(side + ':') &&
+          metrics.entityActions[key.slice(2)] === 'attack' && !metrics.entityClones[key.slice(2)]).length,
+      } } : {}),
+      candidateTrace: reportEvaluationTrace(candidate.trace), baselineTrace: pattern || scene ? null : reportEvaluationTrace(baseline.trace),
+      ...(opportunity ? { meleeOpportunity: { ...opportunity, actualDamage: opportunityDamage ?? 0,
+        used: opportunity.eligible && (opportunityDamage ?? 0) > 0 } } : {}),
+      candidateTiming: timingSummary(candidate.timings().slice(30)), baselineTiming: timingSummary(baseline.timings().slice(30)),
+      tickTiming: timingSummary(tickTimes.slice(30)) }) + '\n');
+    if (!complete) throw new Error('Incomplete result or HP ledger failure: ' + id);
+    if (endSession) sessions.set(id, endSession);
+    finished++;
+    const memory = process.memoryUsage();
+    appendFileSync(output + '/resources.jsonl', JSON.stringify({ finished, id, heapUsed: memory.heapUsed, rss: memory.rss }) + '\n');
+    if (finished % 10 === 0) process.stdout.write(`Evaluation ${finished} games, heap ${(memory.heapUsed / 1048576).toFixed(1)}MB, last ${id}\n`);
+    await setImmediate();
+  }
   if (index !== manifest.expectedGames || finished !== expectedIds.size || [...completed].some(id => !expectedIds.has(id))) throw new Error('Experiment coverage mismatch');
   writeFileSync(output + '/complete.json', JSON.stringify({ ...signature, expected: expectedIds.size, completed: finished }, null, 2));
 }
