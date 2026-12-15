@@ -36,3 +36,45 @@ export const EMPTY_INPUT: KeyboardState = {
   backslash: false,
 };
 
+type GameKey = keyof KeyboardState;
+
+export function createInputBuffer() {
+  const pending: { key: GameKey; down: boolean; at: number }[] = [];
+  let held = EMPTY_INPUT;
+  let received = EMPTY_INPUT;
+
+  return {
+    push(key: GameKey, down: boolean, at: number) {
+      if (received[key] === down) return false;
+      received = { ...received, [key]: down };
+      pending.push({ key, down, at });
+      return true;
+    },
+    read(at: number) {
+      if (!pending.length || pending[0].at > at) return held;
+      held = { ...held };
+      const presses: GameKey[] = [];
+      let consumed = 0;
+      while (consumed < pending.length && pending[consumed].at <= at) {
+        const { key, down } = pending[consumed++];
+        held[key] = down;
+        if (down) presses.push(key);
+      }
+      pending.splice(0, consumed);
+      // A press and release between ticks still supplies one tick of input.
+      let sampled = held;
+      for (const key of presses) {
+        if (sampled[key]) continue;
+        if (sampled === held) sampled = { ...held };
+        sampled[key] = true;
+      }
+      return sampled;
+    },
+    clear() {
+      pending.length = 0;
+      held = EMPTY_INPUT;
+      received = EMPTY_INPUT;
+    },
+  };
+}
+

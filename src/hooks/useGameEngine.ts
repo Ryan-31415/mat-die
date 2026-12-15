@@ -13,8 +13,11 @@ import type { AILearningSession } from './ai/state';
 interface MatchOptions {
   maxRounds: number;
   onMatchEnd: (progress: MatchProgress) => void;
-  inputAt: (time: number) => KeyboardState;
-  clearInput: () => void;
+  input: {
+    read: (time: number) => KeyboardState;
+    clear: () => void;
+    subscribe: (listener: () => void) => () => void;
+  };
 }
 
 export function useGameEngine(
@@ -60,20 +63,25 @@ export function useGameEngine(
 
   const togglePause = useCallback(() => {
     restartClock.current = true;
-    callbacks.current.matchOptions?.clearInput();
+    callbacks.current.matchOptions?.input.clear();
     setGameState(round.setPaused(!round.state.isPaused));
   }, [round]);
 
   useEffect(() => {
     // Historical hook fixtures advance a fake wall clock to probe exact event boundaries.
     const now = () => import.meta.env.MODE === 'test' ? Date.now() : performance.now();
-    const clock = createRealtimeClock(now());
-    let previous = now();
+    const start = now();
+    const clock = createRealtimeClock(start);
+    const input = callbacks.current.matchOptions?.input;
+    let previous = start;
     let shown = round.state;
     let winnerDelay = 0;
     let finalProgress: MatchProgress | null = null;
-    let lastInput: KeyboardState | undefined;
+    let lastInput = EMPTY_INPUT;
+    let nextTickAt = start + LOGIC_TICK_MS;
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    let wakeQueued = false;
 
     const publish = (inputChanged = false) => {
       if (shown === round.state) return;
@@ -83,15 +91,14 @@ export function useGameEngine(
     };
 
     const autoPause = () => {
-      if (callbacks.current.matchOptions) callbacks.current.matchOptions.clearInput();
+      if (input) input.clear();
       else if (keysHolder.current) keysHolder.current.current = { ...EMPTY_INPUT };
       restartClock.current = true;
       round.setPaused(true);
       publish();
     };
 
-    const frame = () => {
-      const time = now();
+    const frame = (time: number, inputPending = false) => {
       if (restartClock.current) {
         clock.reset(time);
         restartClock.current = false;
@@ -99,16 +106,16 @@ export function useGameEngine(
       const referenceDelta = import.meta.env.MODE === 'test' ? time - previous : undefined;
       previous = time;
       const { ticks, pause, lastTickAt } = referenceDelta === undefined
-        ? clock.advance(time) : { ticks: 1, pause: false, lastTickAt: time };
+        ? clock.advance(time, inputPending) : { ticks: 1, pause: false, lastTickAt: time };
       let inputChanged = false;
       if (pause) autoPause();
-      if (keysHolder.current && !round.state.isPaused) {
+      if ((input || keysHolder.current) && !round.state.isPaused) {
         for (let index = 0; index < ticks; index++) {
           if (winnerDelay > 0) {
             if (--winnerDelay === 0) {
               if (finalProgress) callbacks.current.matchOptions?.onMatchEnd(finalProgress);
               else if (match) {
-                callbacks.current.matchOptions?.clearInput();
+                input?.clear();
                 match.advanceRound();
               }
               else if (round.state.roundWinner) callbacks.current.onRoundEnd(round.state.roundWinner);
@@ -118,11 +125,9 @@ export function useGameEngine(
           if (!round.state.isRoundActive) continue;
           const behind = ticks - index - 1;
           const deadline = behind ? lastTickAt - behind * LOGIC_TICK_MS : time;
-          const keys = referenceDelta === undefined
-            ? callbacks.current.matchOptions?.inputAt(deadline) ?? keysHolder.current.current
-            : keysHolder.current.current;
+          const keys = input?.read(deadline) ?? keysHolder.current?.current ?? EMPTY_INPUT;
           if (referenceDelta === undefined) {
-            inputChanged ||= lastInput !== undefined && keys !== lastInput;
+            inputChanged ||= keys !== lastInput;
             lastInput = keys;
           }
           if (match) {
@@ -143,17 +148,34 @@ export function useGameEngine(
     const visibility = () => { if (document.hidden) autoPause(); };
     document.addEventListener('visibilitychange', visibility);
     let interval: ReturnType<typeof setInterval> | undefined;
+    let unsubscribe: (() => void) | undefined;
     restartClock.current = false;
-    if (import.meta.env.MODE === 'test') interval = setInterval(frame, 1000 / 60);
+    if (import.meta.env.MODE === 'test') interval = setInterval(() => frame(now()), LOGIC_TICK_MS);
     else {
-      const schedule = (nextTickAt: number) => {
-        timeout = setTimeout(() => schedule(frame()), Math.max(1, Math.ceil(nextTickAt - now())));
+      const schedule = (deadline: number) => {
+        if (disposed) return;
+        nextTickAt = deadline;
+        timeout = setTimeout(() => schedule(frame(now())), Math.max(1, Math.ceil(deadline - now())));
       };
-      schedule(now() + LOGIC_TICK_MS);
+      unsubscribe = input?.subscribe(() => {
+        if (wakeQueued || round.state.isPaused || !round.state.isRoundActive) return;
+        wakeQueued = true;
+        queueMicrotask(() => {
+          wakeQueued = false;
+          if (disposed || document.hidden || restartClock.current || round.state.isPaused || !round.state.isRoundActive) return;
+          const time = now();
+          if (time < nextTickAt - LOGIC_TICK_MS) return;
+          clearTimeout(timeout);
+          schedule(frame(time, true));
+        });
+      });
+      schedule(nextTickAt);
       visibility();
     }
 
     return () => {
+      disposed = true;
+      unsubscribe?.();
       document.removeEventListener('visibilitychange', visibility);
       if (interval !== undefined) clearInterval(interval);
       if (timeout !== undefined) clearTimeout(timeout);

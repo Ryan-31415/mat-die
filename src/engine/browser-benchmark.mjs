@@ -9,7 +9,9 @@ const edge = process.env.ENGINE_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edg
 const revision = process.env.ENGINE_BASELINE ?? '40c99f10208d';
 const samples = Number(process.argv[2] ?? 5);
 const sampleMs = Number(process.argv[3] ?? 3000);
+const inputProbes = Number(process.env.ENGINE_INPUT_PROBES ?? 0);
 assert(Number.isInteger(samples) && samples > 0 && sampleMs >= 1000);
+assert(Number.isInteger(inputProbes) && inputProbes >= 0);
 const working = await mkdtemp(join(tmpdir(), 'mat-die-browser-'));
 const builtAssets = resolve(process.env.ENGINE_BROWSER_ASSETS ?? 'dist/engine-final/assets');
 const css = await readFile(join(builtAssets, (await readdir(builtAssets)).find(name => name.endsWith('.css'))), 'utf8');
@@ -30,6 +32,7 @@ for (const variant of ['before', 'after']) {
       scores={[0,0]} onRoundEnd={cancel} onMatchEnd={cancel} onReturnToMenu={cancel}
       gameMode="multi" isOvertime={false} roundsCompleted={0} mapId="jungle" />);
     const send = (key, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {key}));
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const playerElement = () => [...document.querySelectorAll('div.absolute')].find(
       node => node.className === 'absolute' && node.style.width === PLAYER_SIZE + 'px'
          && node.style.height === PLAYER_SIZE + 'px' && node.style.left !== '',
@@ -67,6 +70,38 @@ for (const variant of ['before', 'after']) {
         };
         requestAnimationFrame(step);
       });
+    };
+    window.measureInput = async (count, run) => {
+      await wait(400);
+      const player = playerElement();
+      if (!player) throw new Error('Initial player element was not rendered');
+      const samples = [];
+      for (let trial = 0; trial < count; trial++) {
+        // Vary the phase relative to both fixed ticks and browser frames.
+        await wait(35 + (trial * 11 + run * 7) % 23);
+        const key = trial % 2 === 0 ? 'd' : 'a';
+        const start = parseFloat(player.style.left);
+        const at = performance.now();
+        let domMs = null;
+        const moved = () => (parseFloat(player.style.left) - start) * (key === 'd' ? 1 : -1) > 0;
+        const observer = new MutationObserver(() => {
+          if (domMs === null && moved()) domMs = performance.now() - at;
+        });
+        observer.observe(player, { attributes: true, attributeFilter: ['style'] });
+        send(key, true);
+        let frameMs = null;
+        for (let frame = 0; frame < 4; frame++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          if (moved()) {
+            frameMs = performance.now() - at;
+            break;
+          }
+        }
+        observer.disconnect();
+        send(key, false);
+        samples.push({ domMs, frameMs });
+      }
+      return samples;
     };
     window.checkPause = async () => {
       const isPaused = () => [...document.querySelectorAll('h2')].some(node => node.textContent === '일시 정지');
@@ -146,6 +181,7 @@ try {
   }
   const task = async () => (await cmd('Performance.getMetrics')).metrics.find(m => m.name === 'TaskDuration').value;
   const values = { before: [], after: [] };
+  const input = { before: [], after: [] };
   let pauseCheck;
   for (let i = -1; i < samples; i++) for (const variant of i % 2 ? ['after', 'before'] : ['before', 'after']) {
     await cmd('Page.stopLoading');
@@ -167,6 +203,15 @@ try {
       p50: percentile(.50), p95: percentile(.95), p99: percentile(.99), maxMs: sorted.at(-1), above25ms: sorted.filter(x => x > 25).length,
       mainThreadTaskMs: cpuMs, firstMovementMs: run.inputLatency, domMovementMs: run.domMovementMs };
     if (i >= 0) values[variant].push(data);
+    if (inputProbes && i >= 0) {
+      await evaluate('window.dispose()');
+      await cmd('Page.setDocumentContent', {
+        frameId: frameTree.frame.id,
+        html: '<!doctype html><meta charset=utf-8><style>' + css + '</style><main></main>',
+      });
+      assert(await evaluate(script + '\n;typeof window.measureInput === "function"'));
+      input[variant].push(...await evaluate('window.measureInput(' + inputProbes + ', ' + i + ')'));
+    }
     if (variant === 'after' && i === samples - 1) {
       pauseCheck = await evaluate('window.checkPause()');
       assert.deepEqual(pauseCheck, { shortPause: false, longPause: true });
@@ -174,7 +219,7 @@ try {
     await evaluate('window.dispose()');
   }
   socket.close();
-  console.log(JSON.stringify({ baseline: revision, browser: browserInfo.Browser, sampleMs, values, pauseCheck }, null, 2));
+  console.log(JSON.stringify({ baseline: revision, browser: browserInfo.Browser, sampleMs, values, input, pauseCheck }, null, 2));
 } finally {
   browser.kill();
 }

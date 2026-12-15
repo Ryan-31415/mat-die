@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '@/types/game';
-import { EMPTY_INPUT } from './input';
-import { createRound, type RoundConfig } from './round';
+import { createInputBuffer, EMPTY_INPUT } from './input';
+import { createRound, LOGIC_TICK_MS, type RoundConfig } from './round';
 import { createMatch, scoreRound, initialMatchProgress } from './match';
 import { createRealtimeClock } from './realtime';
 import { runHeadlessMatch } from './headless';
@@ -68,5 +68,49 @@ describe('independent engine', () => {
     expect(replay([15, 33, 83, 116, 150, 200, 250, 500 - 1, 500])).toEqual(
       replay(Array.from({ length: 30 }, (_, i) => (i + 1) * 1000 / 60)));
     expect(createRealtimeClock(0, 250).advance(250)).toMatchObject({ pause: true, ticks: 0 });
+  });
+
+  it('can run the next tick on input without granting extra simulation ticks', () => {
+    const clock = createRealtimeClock(0);
+    expect(clock.advance(3).ticks).toBe(0);
+    expect(clock.advance(10, true)).toMatchObject({ ticks: 1, lastTickAt: LOGIC_TICK_MS });
+    expect(clock.advance(11, true).ticks).toBe(0);
+    expect(clock.advance(LOGIC_TICK_MS).ticks).toBe(0);
+    expect(clock.advance(2 * LOGIC_TICK_MS).ticks).toBe(1);
+
+    // Even continuous input can lead the wall clock only by the configured window.
+    const busyClock = createRealtimeClock(0);
+    let total = 0;
+    for (let time = 1; time <= 1_000; time++) total += busyClock.advance(time, true).ticks;
+    expect(total).toBe(61);
+    expect(busyClock.advance(1_250, true)).toMatchObject({ ticks: 0, pause: true });
+    busyClock.reset(2_000);
+    expect(busyClock.advance(2_002, true).ticks).toBe(1);
+    expect(busyClock.advance(2_004, true).ticks).toBe(0);
+  });
+
+  it('keeps simultaneous input and samples a complete tap once during catch-up', () => {
+    const input = createInputBuffer();
+    expect(input.push('f', true, 20)).toBe(true);
+    expect(input.push('f', true, 22)).toBe(false);
+    input.push('arrowLeft', true, 23);
+    input.push('f', false, 24);
+    expect(input.read(16)).toBe(EMPTY_INPUT);
+    expect(input.read(33)).toMatchObject({ f: true, arrowLeft: true });
+    expect(input.read(50)).toMatchObject({ f: false, arrowLeft: true });
+    input.push('arrowLeft', false, 55);
+    input.push('d', true, 60);
+    expect(input.read(56)).toMatchObject({ arrowLeft: false, d: false });
+    input.clear();
+    expect(input.read(67)).toBe(EMPTY_INPUT);
+  });
+
+  it('starts a real attack from a tap that ends before the first tick', () => {
+    const round = createRound(base);
+    const input = createInputBuffer();
+    input.push('f', true, 2);
+    input.push('f', false, 6);
+    expect(round.step(input.read(LOGIC_TICK_MS)).players[0].isAttacking).toBe(true);
+    expect(input.read(2 * LOGIC_TICK_MS).f).toBe(false);
   });
 });

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import type { MatchProgress } from '@/engine/match';
 import { Character, ARENA, PLAYER_SIZE } from '@/types/game';
 import { visualActorId } from '@/types/combatVisual';
@@ -42,8 +41,8 @@ const GameArena = ({
   aiSessionRef,
 }: GameArenaProps) => {
   const map = MAPS[mapId];
-  const { keysRef, inputAt, clearInput } = useKeyboard();
-  const { gameState, setKeysRef, togglePause, matchProgress } = useGameEngine(
+  const input = useKeyboard();
+  const { gameState, togglePause, matchProgress } = useGameEngine(
     player1Character,
     player2Character,
     settings.roundTimeLimit,
@@ -56,14 +55,12 @@ const GameArena = ({
     false,
     settings.ai,
     undefined,
-    { maxRounds: settings.maxRounds, onMatchEnd, inputAt, clearInput },
+    { maxRounds: settings.maxRounds, onMatchEnd, input },
   );
 
   const displayedRoundNumber = gameState.combatVisual.roundId;
   const scores = matchProgress!.scores;
   const isFinalRoundDraw = gameState.roundWinner === 'draw' && !gameState.isOvertime && matchProgress!.isOvertime;
-
-  useEffect(() => { setKeysRef(keysRef); }, [setKeysRef, keysRef]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4">
