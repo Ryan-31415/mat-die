@@ -2,6 +2,7 @@ import { Player, ARENA, PLAYER_SIZE } from '@/types/game';
 import { MapId } from '@/types/map';
 
 interface MapEffectsRendererProps {
+  now?: number;
   mapId: MapId;
   players: [Player, Player];
   isRoundActive: boolean;
@@ -41,7 +42,7 @@ interface MapEffectsRendererProps {
   lavaPhase?: number;
 }
 
-const MapEffectsRenderer = ({
+const MapEffectsRenderer = ({ now = Date.now(),
   mapId,
   players,
   isRoundActive,
@@ -143,7 +144,6 @@ const MapEffectsRenderer = ({
 
   // Graveyard
   if (mapId === 'graveyard') {
-    const now = Date.now();
     return (
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {/* Fog */}

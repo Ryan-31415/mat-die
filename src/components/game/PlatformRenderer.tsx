@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Platform } from '@/types/platform';
 import { MapId } from '@/types/map';
 
@@ -43,4 +44,4 @@ const PlatformRenderer = ({ platform, mapId }: PlatformRendererProps) => {
   );
 };
 
-export default PlatformRenderer;
+export default memo(PlatformRenderer);

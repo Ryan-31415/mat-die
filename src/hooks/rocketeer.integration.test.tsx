@@ -89,7 +89,9 @@ describe('Rocketeer combat', () => {
       result.current.gameState.projectiles.push(napalm(createProjectile('rocket', 1, target.x + 20, target.y + 20, 0, 0, 16)));
       step(); result.current.gameState.hazardZones.splice(0);
     };
-    hit(); step(500);
+    hit();
+    // Advance through the first simulation tick at or after the second 250ms deadline.
+    step(512);
     expect(result.current.gameState.players[targetIndex].health).toBeCloseTo(134 - 2.4);
     hit();
     expect(result.current.gameState.players[targetIndex].burnDuration).toBe(3000);

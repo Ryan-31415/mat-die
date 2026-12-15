@@ -182,10 +182,11 @@ export function stepPlayerForces(next: Player, deltaTime: number) {
     next.velocityY += GRAVITY * (deltaTime / 1000);
     next.velocityY = Math.min(MAX_FALL_SPEED, next.velocityY);
   } else if (next.isFlying) next.velocityY = 0;
-  for (const key of ['knockbackVelocityX', 'knockbackVelocityY'] as const) {
-    if (Math.abs(next[key]) > 10) next[key] *= Math.pow(0.9, deltaTime / 16);
-    else next[key] = 0;
-  }
+  const decayX = Math.abs(next.knockbackVelocityX) > 10;
+  const decayY = Math.abs(next.knockbackVelocityY) > 10;
+  const decay = decayX || decayY ? Math.pow(0.9, deltaTime / 16) : 0;
+  next.knockbackVelocityX = decayX ? next.knockbackVelocityX * decay : 0;
+  next.knockbackVelocityY = decayY ? next.knockbackVelocityY * decay : 0;
   return next;
 }
 

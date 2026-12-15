@@ -1,10 +1,8 @@
 import { ARENA, CHARACTERS, PLAYER_SIZE, type CharacterType } from '@/types/game';
 import { FLOOR_Y } from '@/types/combatPhysics';
 import { createAttackHitbox, createHazardZone, createProjectile } from '@/types/projectile';
-import { useGameEngine } from '@/hooks/useGameEngine';
+import { createRound, type GameEngineState, LOGIC_TICK_MS } from '@/engine/round';
 import type { MapId } from '@/types/map';
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
 import type { AIWorld } from '@/hooks/ai/world';
 import { emptyAIKeys } from '@/hooks/ai/controller';
 import { deterministicEngineRandom, keysForSide } from './aiEvaluation';
@@ -26,7 +24,7 @@ function baseMeleeScene(scene: MeleeScenario): typeof MELEE_SCENARIOS[number] {
 }
 export const MELEE_CHARACTERS = ['gladiator', 'ninja', 'reaper'] as const;
 export const meleeEnemy = (scene: MeleeScenario): CharacterType => ['parry', 'unreflectable'].includes(baseMeleeScene(scene)) ? 'archer' : 'gladiator';
-type EvaluationGameState = ReturnType<typeof useGameEngine>['gameState'];
+type EvaluationGameState = GameEngineState;
 
 /** Fixed initial scenes, never future opponent input or oracle results in the AI world. */
 export function initializeMeleeScene(state: EvaluationGameState, scenario: MeleeScenario, side: 1 | 2, now: number, map: MapId) {
@@ -86,18 +84,19 @@ export function meleeOpponentController(scenario: MeleeScenario, side: 1 | 2, st
 export const MELEE_OPPORTUNITY_MS = 510;
 /** Counterfactual real-engine probe, kept outside AI timing/state. One basic attack followed by idle. */
 export function probeMeleeOpportunity(character: CharacterType, scene: MeleeScenario, side: 1 | 2, map: MapId, seed: number, start: number) {
-  vi.setSystemTime(start);
   const enemy = meleeEnemy(scene), other = side === 1 ? 2 : 1;
   const attack = (world: AIWorld) => keysForSide({ ...emptyAIKeys(), shift: world.now - start < 20 }, side);
   const runtime = { random: deterministicEngineRandom(seed), controllers: { [side]: attack, [other]: meleeOpponentController(scene, other, start) } };
-  const game = renderHook(() => useGameEngine(CHARACTERS[side === 1 ? character : enemy], CHARACTERS[side === 2 ? character : enemy],
-    2, () => {}, 'multi', false, 1, map, undefined, true, undefined, runtime));
-  initializeMeleeScene(game.result.current.gameState, scene, side, start, map);
-  act(() => game.result.current.setKeysRef({ current: emptyAIKeys() }));
-  try {
-    for (let tick = 0; tick < 30 && game.result.current.gameState.isRoundActive; tick++) act(() => { vi.advanceTimersByTime(17); });
-    const metrics = game.result.current.gameState.diagnostics!;
-    const damage = metrics.effectiveDamage[side - 1], receivedDamage = metrics.receivedDamage[side - 1];
-    return { eligible: damage > 0 && receivedDamage === 0, windowMs: MELEE_OPPORTUNITY_MS, oracleDamage: damage, oracleReceivedDamage: receivedDamage };
-  } finally { game.unmount(); cleanup(); vi.clearAllTimers(); vi.setSystemTime(start); }
+  const game = createRound({
+    players: [CHARACTERS[side === 1 ? character : enemy], CHARACTERS[side === 2 ? character : enemy]],
+    roundTimeLimit: 2, mapId: map, collectDiagnostics: true, runtime, seed, startTime: start,
+  });
+  initializeMeleeScene(game.state, scene, side, start, map);
+  const input = emptyAIKeys();
+  // Include the fixed tick that crosses the observation boundary, as in the main evaluation.
+  const ticks = Math.ceil(MELEE_OPPORTUNITY_MS / LOGIC_TICK_MS);
+  for (let tick = 0; tick < ticks && game.state.isRoundActive; tick++) game.step(input);
+  const metrics = game.state.diagnostics!;
+  const damage = metrics.effectiveDamage[side - 1], receivedDamage = metrics.receivedDamage[side - 1];
+  return { eligible: damage > 0 && receivedDamage === 0, windowMs: MELEE_OPPORTUNITY_MS, oracleDamage: damage, oracleReceivedDamage: receivedDamage };
 }

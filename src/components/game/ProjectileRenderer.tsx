@@ -1,10 +1,11 @@
 import { Projectile } from '@/types/projectile';
 
 interface ProjectileRendererProps {
+  now?: number;
   projectile: Projectile;
 }
 
-const ProjectileRenderer = ({ projectile }: ProjectileRendererProps) => {
+const ProjectileRenderer = ({ now = Date.now(), projectile }: ProjectileRendererProps) => {
   if (projectile.type === 'rocket' || projectile.type === 'homing-rocket') {
     const color = projectile.type === 'rocket' ? '#ef4444' : '#3b82f6';
     const angle = Math.atan2(projectile.velocityY, projectile.velocityX) * 180 / Math.PI;
@@ -128,7 +129,7 @@ const ProjectileRenderer = ({ projectile }: ProjectileRendererProps) => {
           background: 'radial-gradient(circle, #00ff88, #00dd66, #00aa44, #006633)',
           borderRadius: '50%',
           boxShadow: '0 0 15px #00ff88, 0 0 30px #00dd66, inset 0 0 10px #00ff88',
-          transform: `rotate(${Date.now() / 10 % 360}deg)`,
+          transform: `rotate(${now / 10 % 360}deg)`,
         };
       case 'electric-orb': {
         const chargeLevel = projectile.chargeLevel || 0;
@@ -176,7 +177,7 @@ const ProjectileRenderer = ({ projectile }: ProjectileRendererProps) => {
           background: 'radial-gradient(circle, #e0f7fa, #81d4fa, #29b6f6)',
           borderRadius: '40%', // Irregular jagged shape approximation
           boxShadow: '0 0 15px #4fc3f7, inset 0 0 10px #ffffff',
-          transform: `rotate(${Date.now() / 5 % 360}deg)`, // Fast spin
+          transform: `rotate(${now / 5 % 360}deg)`, // Fast spin
         };
       case 'net':
         return {
@@ -186,7 +187,7 @@ const ProjectileRenderer = ({ projectile }: ProjectileRendererProps) => {
           boxShadow: 'inset 0 0 10px #8B4513',
           backgroundImage: 'radial-gradient(#8B4513 1px, transparent 1px)',
           backgroundSize: '8px 8px',
-          transform: `rotate(${Date.now() / 5 % 360}deg)`,
+          transform: `rotate(${now / 5 % 360}deg)`,
         };
       case 'hacker-missile':
         return {

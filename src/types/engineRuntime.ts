@@ -1,4 +1,4 @@
-import type { KeyboardState } from '@/hooks/useKeyboard';
+import type { KeyboardState } from '@/engine/input';
 import type { AIWorld } from '@/hooks/ai/world';
 import type { AIDecision } from '@/hooks/ai/controller';
 import type { AIMemory } from '@/hooks/ai/state';

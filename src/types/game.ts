@@ -445,7 +445,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
 };
 
 // Create initial player state
-export const createInitialPlayer = (id: 1 | 2, character: Character | null): Player => ({
+export const createInitialPlayer = (id: 1 | 2, character: Character | null, now = Date.now()): Player => ({
   id,
   character,
   x: id === 1 ? ARENA.padding + 50 : ARENA.width - ARENA.padding - 50 - PLAYER_SIZE,
@@ -466,7 +466,7 @@ export const createInitialPlayer = (id: 1 | 2, character: Character | null): Pla
   knockbackVelocityY: 0,
   // Physics
   isGrounded: true,
-  lastGroundedTime: Date.now(),
+  lastGroundedTime: now,
   isJumping: false,
   canDoubleJump: false,
   // Status effects
@@ -510,7 +510,7 @@ export const createInitialPlayer = (id: 1 | 2, character: Character | null): Pla
   mageUltimateDuration: 0,
   napalmDuration: 0,
   isClone: false,
-  createdAt: Date.now(),
+  createdAt: now,
   skillChargeStartTime: undefined,
   isChargingSkill: false,
   isMarked: false,

@@ -4,13 +4,14 @@ import WeaponVisual from './weapons/WeaponVisual';
 import { weaponPose } from './weapons/weaponPose';
 
 interface PlayerRendererProps {
+  now?: number;
   player: Player;
   character: Character;
   attack?: BasicAttackVisual;
   visualTime?: number;
 }
 
-const PlayerRenderer = ({ player, character, attack, visualTime = 0 }: PlayerRendererProps) => {
+const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTime = 0 }: PlayerRendererProps) => {
   const statusEffects = [];
   if (player.isPoisoned) statusEffects.push('☠️');
   if (player.isSlowed) statusEffects.push('🐌');
@@ -34,7 +35,6 @@ const PlayerRenderer = ({ player, character, attack, visualTime = 0 }: PlayerRen
   if (player.hunterFocusedDuration > 0) statusEffects.push('🔭');
 
   const pose = weaponPose(character.id, attack ? visualTime - attack.startedAt : null, player);
-  const now = Date.now();
   const trailPositions = player.trailPositions || [];
 
   return (

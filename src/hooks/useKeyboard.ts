@@ -1,46 +1,26 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 
-export interface KeyboardState {
-  // Player 1 controls
-  w: boolean;
-  a: boolean;
-  s: boolean;
-  d: boolean;
-  space: boolean;
-  f: boolean;
-  g: boolean;
-  h: boolean;
-  // Player 2 controls
-  arrowUp: boolean;
-  arrowDown: boolean;
-  arrowLeft: boolean;
-  arrowRight: boolean;
-  enter: boolean;
-  shift: boolean;
-  backslash: boolean;
-}
-
-const initialState: KeyboardState = {
-  w: false,
-  a: false,
-  s: false,
-  d: false,
-  space: false,
-  f: false,
-  g: false,
-  h: false,
-  arrowUp: false,
-  arrowDown: false,
-  arrowLeft: false,
-  arrowRight: false,
-  enter: false,
-  shift: false,
-  backslash: false,
-};
+import { EMPTY_INPUT as initialState, type KeyboardState } from '@/engine/input';
+export type { KeyboardState } from '@/engine/input';
 
 export const useKeyboard = () => {
   const keysRef = useRef<KeyboardState>(initialState);
-  const [keys, setKeys] = useState<KeyboardState>(initialState);
+  const applied = useRef<KeyboardState>(initialState);
+  const changes = useRef<{ at: number; keys: KeyboardState }[]>([]);
+  const clearInput = useCallback(() => {
+    keysRef.current = initialState;
+    applied.current = initialState;
+    changes.current = [];
+  }, []);
+  const inputAt = useCallback((time: number) => {
+    const pending = changes.current;
+    let consumed = 0;
+    while (consumed < pending.length && pending[consumed].at <= time) {
+      applied.current = pending[consumed++].keys;
+    }
+    if (consumed) pending.splice(0, consumed);
+    return applied.current;
+  }, []);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     // Prevent default for game keys to avoid scrolling/etc
@@ -104,7 +84,7 @@ export const useKeyboard = () => {
 
     if (updated) {
       keysRef.current = newState;
-      setKeys(newState);
+      changes.current.push({ at: performance.now(), keys: newState });
     }
   }, []);
 
@@ -164,7 +144,7 @@ export const useKeyboard = () => {
 
     if (updated) {
       keysRef.current = newState;
-      setKeys(newState);
+      changes.current.push({ at: performance.now(), keys: newState });
     }
   }, []);
 
@@ -178,5 +158,5 @@ export const useKeyboard = () => {
     };
   }, [handleKeyDown, handleKeyUp]);
 
-  return { keys, keysRef };
+  return { keysRef, inputAt, clearInput };
 };

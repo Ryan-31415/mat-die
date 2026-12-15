@@ -10,7 +10,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:engine": "vitest run --config vitest.engine.config.ts",
+    "bench:engine": "node src/engine/benchmark.mjs",
+    "bench:physics": "node src/engine/physics-benchmark.mjs",
+    "bench:browser": "node src/engine/browser-benchmark.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

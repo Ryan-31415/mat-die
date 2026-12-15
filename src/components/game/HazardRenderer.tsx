@@ -1,12 +1,13 @@
 import { HazardZone } from '@/types/projectile';
 
 interface HazardRendererProps {
+  now?: number;
   zone: HazardZone;
 }
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, type CSSProperties } from 'react';
 
-const HazardRenderer = ({ zone }: HazardRendererProps) => {
+const HazardRenderer = ({ now = Date.now(), zone }: HazardRendererProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Matrix effect for packet block zone
@@ -45,7 +46,7 @@ const HazardRenderer = ({ zone }: HazardRendererProps) => {
     return () => cancelAnimationFrame(animationFrameId);
   }, [zone.type, zone.width, zone.height]);
 
-  const getHazardStyle = () => {
+  const getHazardStyle = (): CSSProperties => {
     switch (zone.type) {
       case 'fire-pool':
         return {
@@ -78,7 +79,7 @@ const HazardRenderer = ({ zone }: HazardRendererProps) => {
           border: '3px solid rgba(255, 255, 255, 0.9)',
         };
       case 'bear-trap':
-        const age = Date.now() - zone.createdAt;
+        const age = now - zone.createdAt;
         const isTransparent = age > 1500;
         return {
           background: 'linear-gradient(45deg, #4b5563, #1f2937)',
@@ -117,7 +118,7 @@ const HazardRenderer = ({ zone }: HazardRendererProps) => {
     }
   };
 
-  const remainingTime = zone.duration - (Date.now() - zone.createdAt);
+  const remainingTime = zone.duration - (now - zone.createdAt);
   const healthPercentage = zone.health && zone.maxHealth
     ? (zone.health / zone.maxHealth) * 100
     : null;
@@ -165,7 +166,7 @@ const HazardRenderer = ({ zone }: HazardRendererProps) => {
           />
 
           {/* Lightning Attack Visual - properly positioned relative to the game area */}
-          {zone.lastAttack && zone.lastAttackTarget && (Date.now() - zone.lastAttack < 200) && (
+          {zone.lastAttack && zone.lastAttackTarget && (now - zone.lastAttack < 200) && (
             <svg
               className="absolute pointer-events-none overflow-visible"
               style={{

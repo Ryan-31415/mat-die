@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHARACTERS, createInitialPlayer, type CharacterType } from '@/types/game';
+import { createRound } from '@/engine/round';
 import { AI_PRESET_IDS, createAISettings, type AIPreset, type AISettings } from '@/types/ai';
 import { useGameEngine } from '../useGameEngine';
 import { useGameState } from '../useGameState';
@@ -103,19 +104,24 @@ describe('difficulty lifecycle and flow', () => {
   it('compares seeded preset responses against the same moving target', () => {
     const measurements: { preset: AIPreset; seed: number; firstDecision: number; observations: number; decisions: number; attempts: number; damage: number }[] = [];
     for (const seed of [731, 1907]) for (const preset of AI_PRESET_IDS) {
-      vi.setSystemTime(new Date('2026-10-06T00:00:00Z'));
-      const game = setup(preset, 'archer', false, seed);
-      Object.assign(game.result.current.gameState.players[0], { health: 10000, maxHealth: 10000 });
+      const game = createRound({
+        players: [CHARACTERS.gladiator, CHARACTERS.archer], roundTimeLimit: 60,
+        gameMode: 'single', mapId: 'wasteland', seed, collectDiagnostics: true,
+        aiSettings: createAISettings(preset),
+      });
+      Object.assign(game.state, { nextSandstormTime: Infinity });
+      Object.assign(game.state.players[0], { health: 10000, maxHealth: 10000 });
+      const keys = emptyAIKeys();
       let firstDecision = 0;
       for (let tick = 0; tick < 360; tick++) {
         const direction = Math.floor(tick / 60) % 2;
-        game.keys.current.a = direction === 1; game.keys.current.d = direction === 0;
-        game.step();
-        if (!firstDecision && game.result.current.gameState.aiState.difficulty.decisionsMade > 0) firstDecision = tick + 1;
+        keys.a = direction === 1;
+        keys.d = direction === 0;
+        const state = game.step(keys);
+        if (!firstDecision && state.aiState.difficulty.decisionsMade > 0) firstDecision = tick + 1;
       }
-      const state = game.result.current.gameState;
+      const state = game.state;
       measurements.push({ preset, seed, firstDecision, observations: state.aiState.difficulty.observationsTaken, decisions: state.aiState.difficulty.decisionsMade, attempts: state.diagnostics.attempts[1], damage: state.diagnostics.directDamage[1] });
-      game.unmount();
     }
     for (const seed of [731, 1907]) {
       const rows = measurements.filter(row => row.seed === seed);
