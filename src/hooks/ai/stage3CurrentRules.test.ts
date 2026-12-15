@@ -78,10 +78,10 @@ describe('current-rule stage-three correctness without combat simulations', () =
     s.enemy.markDuration = 0;
     expect(s.shot().damage).toBeCloseTo(normal.damage * 1.25);
   });
-  it('uses the current top-edge net, -105 velocity, 325 gravity and 45px coil contact', () => {
+  it('uses the current top-edge net, -95 velocity, 315 gravity and 45px coil contact', () => {
     const s = scene(250), net = hunterNetLaunch(s.owner, 100), shape = projectileProperties('net');
-    expect(net).toMatchObject({ x: s.owner.x + 20, y: s.owner.y, velocityY: -105 });
-    expect(shape).toMatchObject({ width: 45, height: 45, gravity: 325 });
+    expect(net).toMatchObject({ x: s.owner.x + 20, y: s.owner.y, velocityY: -95 });
+    expect(shape).toMatchObject({ width: 45, height: 45, gravity: 315 });
     const coil = { ...createHazardZone('tesla-coil', 1, s.owner.x + 125, 420, 2, 30000,
       { now: s.world.now, random: () => .5 }), health: 1, isGrounded: true };
     s.world.hazardZones = [coil];
