@@ -4,7 +4,7 @@ import { CHARACTERS } from '@/types/game';
 import { createAISettings } from '@/types/ai';
 import { createHazardZone, createProjectile, type ProjectileType } from '@/types/projectile';
 import { useGameEngine } from '../useGameEngine';
-import { decideAI, emptyAIKeys } from './controller';
+import { emptyAIKeys } from './controller';
 import { prepareAIFrame, type AIWorld } from './world';
 
 afterEach(() => { cleanup(); vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -103,36 +103,37 @@ describe('shared existing projectile paths stop at the real coil phase', () => {
     expect(game.result.current.gameState.projectiles[0].hitCoilIds).toEqual(['coil', 'coil2']);
     expect(game.result.current.gameState.hazardZones.map(zone => zone.health)).toEqual([165, 165]);
   });
-  it.each([1, 2] as const)('P%i recalculates a guided endpoint but respects coil contact before the swept body', side => {
-    const other = side === 1 ? 2 : 1;
-    const { game, state, world, step } = setup(16, other, 'homing-rocket');
-    Object.assign(state.players[side - 1], { x: 400, attackCooldownRemaining: 5000 });
-    Object.assign(state.players[other - 1], { x: 700, attackCooldownRemaining: 5000 });
-    state.hazardZones[0].x = 230;
-    Object.assign(state.projectiles[0], { x: 430, y: 440, velocityX: -12500, initialSpeed: 12500 });
-    const input = world(), source = structuredClone(input), frame = forecast(input);
-    const decision = decideAI(frame, input.players[side - 1]);
-    expect(decision.risk).toBe(0);
-    expect(decideAI(forecast({ ...input, hazardZones: [] }), input.players[side - 1]).risk).toBeGreaterThan(0);
-    expect(input).toEqual(source);
-    act(() => game.result.current.setKeysRef({ current: decision.keys }));
-    step();
-    expect(game.result.current.gameState.players[side - 1].health).toBe(source.players[side - 1].health);
-    expect(game.result.current.gameState.projectiles.some(p => p.id === 'shot')).toBe(false);
-    expect(game.result.current.gameState.hazardZones[0].health).toBe(165);
-  });
-  for (const side of [1, 2] as const) it.each(['bat', 'fireball'] as const)(`P${side}/%s coil phase suppresses same-callback body damage`, type => {
+  for (const side of [1, 2] as const) it.each([false, true])(
+    `P${side} resolves a guided rocket by earliest swept contact (coil first=%s)`, coilFirst => {
+      const other = side === 1 ? 2 : 1;
+      const { game, state, world, step } = setup(16, other, 'homing-rocket');
+      Object.assign(state.players[side - 1], { x: 400, attackCooldownRemaining: 5000 });
+      Object.assign(state.players[other - 1], { x: 700, attackCooldownRemaining: 5000 });
+      state.hazardZones[0].x = coilFirst ? 480 : 230;
+      Object.assign(state.projectiles[0], { x: 550, y: 440, velocityX: -12500, initialSpeed: 12500 });
+      const input = world(), source = structuredClone(input), frame = forecast(input);
+      expect(frame.paths[0].coilContacts).toHaveLength(coilFirst ? 1 : 0);
+      expect(input).toEqual(source);
+      step();
+      const final = game.result.current.gameState;
+      expect(final.players[side - 1].health).toBe(source.players[side - 1].health - (coilFirst ? 0 : 10));
+      expect(final.projectiles.some(p => p.id === 'shot')).toBe(false);
+      expect(final.hazardZones[0].health).toBe(coilFirst ? 165 : 175);
+    });
+  for (const side of [1, 2] as const) it.each(['bat', 'fireball'] as const)(`P${side}/%s resolves simultaneous coil and fighter contact by piercing rules`, type => {
     const other = side === 1 ? 2 : 1;
     const { game, state, world, step } = setup(16, other, type);
     Object.assign(state.players[side - 1], { x: 330, attackCooldownRemaining: 5000 });
     Object.assign(state.players[other - 1], { x: 700, attackCooldownRemaining: 5000 });
     state.projectiles[0].lifetime = 0; // Alive in current callback, expired next callback.
-    const input = world(), frame = forecast(input), decision = decideAI(frame, input.players[side - 1]);
-    expect(decision.risk).toBe(0);
-    expect(decideAI(forecast({ ...input, hazardZones: [] }), input.players[side - 1]).risk).toBeGreaterThan(0);
-    act(() => game.result.current.setKeysRef({ current: decision.keys }));
+    const input = world(), source = structuredClone(input), frame = forecast(input);
+    const pierces = type === 'bat';
+    expect(frame.paths[0].coilContacts).toHaveLength(pierces ? 1 : 0);
+    expect(input).toEqual(source);
     step();
-    expect(game.result.current.gameState.players[side - 1].health).toBe(input.players[side - 1].health);
-    expect(game.result.current.gameState.projectiles.some(p => p.id === 'shot')).toBe(type === 'bat');
+    const final = game.result.current.gameState;
+    expect(final.players[side - 1].health).toBe(source.players[side - 1].health - 10);
+    expect(final.hazardZones[0].health).toBe(pierces ? 165 : 175);
+    expect(final.projectiles.some(p => p.id === 'shot')).toBe(pierces);
   });
 });
