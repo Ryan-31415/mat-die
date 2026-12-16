@@ -50,9 +50,9 @@ describe('AI difficulty controls', () => {
     expect(aggression).toHaveValue(1.75); expect(aggression).not.toBeDisabled();
     expect(screen.getByText('상급', { selector: 'span' }).closest('[data-difficulty]')).toHaveAttribute('data-difficulty', 'hard');
     expect(AI_PRESET_COLORS.hard).toContain('linear-gradient');
-    expect(AI_PRESET_COLORS.perfect).toContain('#1e40af');
+    expect(AI_PRESET_COLORS.perfect).toContain('#722ceb');
     for (const color of Object.values(AI_PRESET_COLORS)) expect(color).toContain('linear-gradient');
-    expect(AI_PRESET_COLORS.medium).toContain('#facc15');
+    expect(AI_PRESET_COLORS.medium).toContain('#f3e260');
   });
   it('routes explicit confirmation and back to the supplied actions', () => {
     const onBack = vi.fn(), onConfirm = vi.fn();
