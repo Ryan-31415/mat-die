@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { createRequire } from 'node:module';
 import { availableParallelism, cpus } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -319,7 +322,7 @@ async function main() {
   const config = parseConfig(engine, args);
   const agents = config.characters.length * config.difficulties.length;
   const planned = agents * (agents + 1) * config.maps.length * config.seeds;
-  assert(planned <= 1_000_000, 'Limit each run to 1,000,000 matches; split larger experiments');
+  assert(planned <= 250_000, 'Limit each run to 250,000 matches; split larger experiments');
   console.log(JSON.stringify({ config, plannedMatches: planned }, null, 2));
   if (args['dry-run']) return;
   const jobs = makeJobs(config);
@@ -349,8 +352,18 @@ async function main() {
     matchesPerSecond: run.results.length * 1000 / run.wallMs,
     ticksPerSecond: ticks * 1000 / run.wallMs,
   };
-  await writeFile(join(out, 'matches.jsonl'), run.results.map(row => JSON.stringify(row)).join('\n') + '\n');
-  await writeFile(join(out, 'matches.csv'), csv(run.results.map(matchCsvRow)));
+  await pipeline(Readable.from((function* () {
+    for (const row of run.results) yield JSON.stringify(row) + '\n';
+  })()), createWriteStream(join(out, 'matches.jsonl'), { flags: 'wx' }));
+  await pipeline(Readable.from((function* () {
+    const keys = Object.keys(matchCsvRow(run.results[0]));
+    const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+    yield keys.map(cell).join(',') + '\n';
+    for (const match of run.results) {
+      const row = matchCsvRow(match);
+      yield keys.map(key => cell(row[key])).join(',') + '\n';
+    }
+  })()), createWriteStream(join(out, 'matches.csv'), { flags: 'wx' }));
   await writeFile(join(out, 'summary.csv'), csv(summary));
   await writeFile(join(out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   // Written last: its presence marks a complete run.
