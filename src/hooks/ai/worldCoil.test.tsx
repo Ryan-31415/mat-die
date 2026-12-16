@@ -40,13 +40,14 @@ describe('shared existing projectile paths stop at the real coil phase', () => {
       const source = structuredClone(world()), frame = forecast(world()), path = frame.paths[0];
       expect(world()).toEqual(source);
       expect(path.coilContacts).toEqual([{ coilId: 'coil', step: 1, rawDamage: 10 }]);
-      if (type !== 'bat') expect(path.endStep).toBe(0);
+      const pierces = type === 'bat' || type === 'large-snowball';
+      if (!pierces) expect(path.endStep).toBe(0);
       else expect(path.endStep).toBeGreaterThan(1);
       step();
       const final = game.result.current.gameState;
       expect(final.hazardZones.find(zone => zone.id === 'coil')!.health).toBe(165);
-      expect(final.projectiles.some(p => p.id === 'shot')).toBe(type === 'bat');
-      if (type === 'bat') expect(final.projectiles[0].hitCoilIds).toEqual(['coil']);
+      expect(final.projectiles.some(p => p.id === 'shot')).toBe(pierces);
+      if (pierces) expect(final.projectiles[0].hitCoilIds).toEqual(['coil']);
       const predicted = frame.pools.filter(pool => pool.sourceProjectileId === 'shot');
       const actual = final.hazardZones.filter(zone => zone.type !== 'tesla-coil');
       expect(predicted).toHaveLength(actual.length);
@@ -66,7 +67,7 @@ describe('shared existing projectile paths stop at the real coil phase', () => {
     if (scene === 'dead') state.hazardZones[0].health = 0;
     if (scene === 'napalm') Object.assign(state.projectiles[0], {
       isNapalm: true, firePoolDamage: 2.5, firePoolDuration: 4000, createsFirePool: true });
-    const frame = forecast(world()), intercepted = ['expired', 'dead', 'napalm'].includes(scene);
+    const frame = forecast(world()), intercepted = ['expired', 'dead', 'napalm', 'tunnel'].includes(scene);
     expect(frame.paths[0].coilContacts.length > 0).toBe(intercepted);
     step();
     const final = game.result.current.gameState;
