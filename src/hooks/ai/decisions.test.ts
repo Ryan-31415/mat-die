@@ -94,8 +94,10 @@ describe('environment and character tactics', () => {
     const returned = advanceProjectile(bat, { x: 400, y: 310 }, now, 1 / 60);
     expect(returned.returnPhase).toBe('returning'); expect(returned.velocityX).toBeLessThan(0);
     const continued = advanceProjectile(returned, { x: 100, y: 100 }, now + 17, 1 / 60);
-    expect(continued.velocityX).toBe(returned.velocityX);
-    expect(continued.velocityY).toBe(returned.velocityY);
+    expect(continued.returnPhase).toBe('returning');
+    expect(continued.velocityX).toBeLessThan(0);
+    expect(Math.hypot(continued.velocityX, continued.velocityY)).toBeCloseTo(650);
+    expect(continued.velocityY).toBeLessThan(returned.velocityY);
   });
   it('intercepts its returning bat rather than walking away from the heal', () => {
     const ai = p(2, 'reaper', { x: 480, health: 50 });
