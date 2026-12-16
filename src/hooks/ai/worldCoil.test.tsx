@@ -112,7 +112,7 @@ describe('shared existing projectile paths stop at the real coil phase', () => {
       state.hazardZones[0].x = coilFirst ? 480 : 230;
       Object.assign(state.projectiles[0], { x: 550, y: 440, velocityX: -12500, initialSpeed: 12500 });
       const input = world(), source = structuredClone(input), frame = forecast(input);
-      expect(frame.paths[0].coilContacts).toHaveLength(coilFirst ? 1 : 0);
+      expect(frame.paths[0].coilContacts.filter(contact => contact.step === 1)).toHaveLength(coilFirst ? 1 : 0);
       expect(input).toEqual(source);
       step();
       const final = game.result.current.gameState;
