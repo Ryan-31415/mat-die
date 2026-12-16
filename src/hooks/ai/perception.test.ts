@@ -243,13 +243,14 @@ describe('current public rules at the restricted perception boundary', () => {
     expect(exact.maxHealth).toBe(175);
   });
 
-  it.each(['rocket', 'homing-rocket'] as const)('starts an observed %s at public speed 600 without reading hidden magnitude/age', type => {
+  it.each(['rocket', 'homing-rocket'] as const)('starts an observed %s at its current public launch speed without reading hidden magnitude/age', type => {
+    const speed = type === 'rocket' ? 640 : 600;
     for (const sign of [-1, 1]) {
       const w = world();
-      w.projectiles = [createProjectile(type, 1, 300, 300, sign * 600, 0, 16, clock)];
+      w.projectiles = [createProjectile(type, 1, 300, 300, sign * speed, 0, 16, clock)];
       const p = estimated();
       const a = perceiveWorld(w, p, createPerceptionMemory());
-      expect(a.world.projectiles[0]).toMatchObject({ initialSpeed: 600, flightTimeMs: 0, velocityX: sign * 600 });
+      expect(a.world.projectiles[0]).toMatchObject({ initialSpeed: speed, flightTimeMs: 0, velocityX: sign * speed });
       const hidden = structuredClone(w);
       Object.assign(hidden.projectiles[0], { velocityX: sign * 960, initialSpeed: 123, flightTimeMs: 1199 });
       expect(perceiveWorld(hidden, p, createPerceptionMemory())).toEqual(a);
@@ -258,8 +259,8 @@ describe('current public rules at the restricted perception boundary', () => {
       next.now += 50; next.projectiles[0].x += sign * 39;
       const b = perceiveWorld(next, p, a.memory).world.projectiles[0];
       expect(b.velocityX).toBe(sign * 780);
-      expect(b.initialSpeed).toBe(600);
-      expect(b.flightTimeMs).toBeCloseTo(600);
+      expect(b.initialSpeed).toBe(speed);
+      expect(b.flightTimeMs).toBeCloseTo((780 / speed - 1) / 0.6 * 1200);
       next.projectiles[0].x = w.projectiles[0].x + sign * 60;
       expect(perceiveWorld(next, p, a.memory).world.projectiles[0].flightTimeMs).toBe(1200);
     }
