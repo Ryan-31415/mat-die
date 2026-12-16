@@ -27,3 +27,6 @@ dist-ssr
 
 # Local AI evaluation worktree copy
 /docs/ai-runs/stage5-c02/worktree/
+
+# Generated AI benchmark output
+/benchmark-results/
