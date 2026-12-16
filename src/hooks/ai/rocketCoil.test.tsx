@@ -62,18 +62,18 @@ describe('prospective rocket coil outcome against real engine damage', () => {
 
 describe('rocket coil contact order and observed lifecycle', () => {
   for (const side of [1, 2] as const) for (const homing of [false, true]) {
-    it.each(['expired before arrival', 'fall into path', 'endpoint tunneling', 'coil before body'] as const)(
+    it.each(['expired before arrival', 'fall into path', 'endpoint tunneling', 'body before coil'] as const)(
       `P${side}/homing${homing}/%s`, scene => {
-        const dt = scene === 'endpoint tunneling' || scene === 'coil before body' ? 100 : 16;
+        const dt = scene === 'endpoint tunneling' || scene === 'body before coil' ? 100 : 16;
         vi.useFakeTimers(); vi.setSystemTime(10000 - dt); vi.spyOn(Math, 'random').mockReturnValue(0.3);
         const other = side === 1 ? 2 : 1, direction = side === 1 ? 1 : -1;
         const self = { ...createInitialPlayer(side, CHARACTERS.rocketeer), x: side === 1 ? 180 : 560, y: 440,
           facingRight: direction > 0, rootDuration: 5000, mana: 0 };
         const enemy = { ...createInitialPlayer(other, CHARACTERS.gladiator),
-          x: self.x + direction * (scene === 'coil before body' ? 30 : 300), y: 440,
+          x: self.x + direction * (scene === 'body before coil' ? 30 : 300), y: 440,
           rootDuration: 5000, mana: 0, attackCooldownRemaining: 5000 };
         const coil = { ...createHazardZone('tesla-coil', other,
-          self.x + direction * (scene === 'endpoint tunneling' ? 5 : scene === 'coil before body' ? 55 : 150),
+          self.x + direction * (scene === 'endpoint tunneling' ? 5 : scene === 'body before coil' ? 55 : 150),
           scene === 'fall into path' ? 200 : 420, 0, 30000), id: 'coil', createdAt: 10000,
           isGrounded: scene !== 'fall into path', velocityY: scene === 'fall into path' ? 1000 : 0 };
         if (scene === 'expired before arrival') coil.createdAt = -20001;
@@ -82,7 +82,8 @@ describe('rocket coil contact order and observed lifecycle', () => {
           mapId: 'wasteland', now: 10000, deltaTime: dt, isOvertime: false, roundTimeRemaining: 60,
           sandstormActive: false, sandstormDirection: 'right', sandstormTimer: 0,
           lightningStrikes: [], soulZones: [], vineShields: [] };
-        const hitsCoil = scene === 'fall into path' || scene === 'coil before body';
+        // Swept contacts catch tunneling; an earlier fighter contact wins over a later coil.
+        const hitsCoil = scene === 'fall into path' || scene === 'endpoint tunneling';
         const predicted = rocketeerShot(prepareAIFrame(world), self, enemy, () => enemy, homing, direction);
         expect(predicted).toBe(hitsCoil ? 'coil' : 'target');
         const game = renderHook(() => useGameEngine(world.players[0].character!, world.players[1].character!,
