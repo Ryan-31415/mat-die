@@ -35,7 +35,8 @@ describe('weapon motion boundaries', () => {
     expect(state.attacks['player:2'].melee.x).not.toBe(0);
     const next = advanceCombatVisual(state, 120);
     expect(next.attacks['player:2']).toBeDefined();
-    expect(advanceCombatVisual(next, 100).attacks['player:2']).toBeUndefined();
+    expect(advanceCombatVisual(next, 149).attacks['player:2']).toBeDefined();
+    expect(advanceCombatVisual(next, 150).attacks['player:2']).toBeUndefined();
     expect(state.time).toBe(0);
   });
 });
