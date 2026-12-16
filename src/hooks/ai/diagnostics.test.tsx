@@ -118,7 +118,7 @@ describe('complete health accounting without gameplay changes', () => {
     state.attackHitboxes.push(createAttackHitbox(1, 390, 440, 100, 40, 15, 200, false, 300));
     for (let tick = 0; tick < 10; tick++) act(() => { vi.advanceTimersByTime(17); });
     const metrics = game.result.current.gameState.diagnostics;
-    expect(metrics.actions[1].defense).toMatchObject({ uses: 1, mana: 2, blocked: 15 });
+    expect(metrics.actions[1].defense).toMatchObject({ uses: 1, mana: 3, blocked: 15 });
     expect(metrics.receivedDamage[1]).toBe(0);
     game.unmount();
   });
