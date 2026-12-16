@@ -78,7 +78,7 @@ const HazardRenderer = ({ now = Date.now(), zone }: HazardRendererProps) => {
           zIndex: 100,
           border: '3px solid rgba(255, 255, 255, 0.9)',
         };
-      case 'bear-trap':
+      case 'bear-trap': {
         const age = now - zone.createdAt;
         const isTransparent = age > 1500;
         return {
@@ -89,6 +89,7 @@ const HazardRenderer = ({ now = Date.now(), zone }: HazardRendererProps) => {
           opacity: isTransparent ? 0 : 1,
           transition: 'opacity 0.5s ease-in-out',
         };
+      }
       case 'blizzard':
         return {
           background: 'radial-gradient(circle, rgba(200, 230, 255, 0.4) 0%, rgba(100, 180, 255, 0.2) 60%, transparent 100%)',

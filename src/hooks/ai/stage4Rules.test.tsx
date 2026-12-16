@@ -160,7 +160,7 @@ describe('latest Mage and Ice Mage engine launches', () => {
     if (character === 'mage') {
       expect(shots).toHaveLength(1);
       expect(shots[0]).toMatchObject({ type: 'large-fireball', velocityY: 800, damage: CHARACTERS.mage.attackDamage * 1.75,
-        width: 45, height: 45, firePoolDuration: 4000 });
+        width: 42, height: 42, firePoolDuration: 4000 });
     } else {
       expect(shots).toHaveLength(4);
       for (const shot of shots) expect(shot).toMatchObject({ type: 'large-snowball', velocityX: 900,

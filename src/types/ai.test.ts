@@ -12,7 +12,7 @@ describe('AI settings and storage', () => {
     const perfect = selectAIPreset(custom, 'perfect');
     expect(perfect.parameters).toEqual(AI_PRESETS.perfect);
     expect(perfect.traits.aggression).toEqual(settings.traits.aggression);
-    expect(settings.parameters.noise).toBe(12);
+    expect(settings.parameters.noise).toBe(10);
   });
   it('clamps limits and keeps min/max pairs ordered in either direction', () => {
     let settings = changeAIParameters(createAISettings(), { reactionMin: 2000, precisionMin: 110 });

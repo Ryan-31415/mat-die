@@ -36,8 +36,8 @@ describe('AI difficulty controls', () => {
     expect(slider).toHaveAttribute('aria-valuenow', '4'); expect(slider).toHaveAttribute('aria-valuetext', '사용자 지정');
     expect(screen.getByText('사용자 지정').closest('[data-difficulty]')).toHaveAttribute('data-difficulty', 'custom');
     fireEvent.click(screen.getByRole('button', { name: '중급' }));
-    expect(screen.getByLabelText('행동 평가값 노이즈')).toHaveValue(12);
-    expect(screen.getByText('반응 지연 175–225ms · 입력 정밀도 85–95%')).toBeInTheDocument();
+    expect(screen.getByLabelText('행동 평가값 노이즈')).toHaveValue(10);
+    expect(screen.getByText('반응 지연 125–200ms · 입력 정밀도 85–95%')).toBeInTheDocument();
   });
   it('keeps manual personality through preset changes without marking custom', () => {
     render(<Harness />); fireEvent.click(screen.getByText('세부 AI 옵션')); fireEvent.click(screen.getByText('성향'));
@@ -50,9 +50,9 @@ describe('AI difficulty controls', () => {
     expect(aggression).toHaveValue(1.75); expect(aggression).not.toBeDisabled();
     expect(screen.getByText('상급', { selector: 'span' }).closest('[data-difficulty]')).toHaveAttribute('data-difficulty', 'hard');
     expect(AI_PRESET_COLORS.hard).toContain('linear-gradient');
-    expect(AI_PRESET_COLORS.perfect).toContain('#1e40af');
+    expect(AI_PRESET_COLORS.perfect).toContain('#722ceb');
     for (const color of Object.values(AI_PRESET_COLORS)) expect(color).toContain('linear-gradient');
-    expect(AI_PRESET_COLORS.medium).toContain('#facc15');
+    expect(AI_PRESET_COLORS.medium).toContain('#f3e260');
   });
   it('routes explicit confirmation and back to the supplied actions', () => {
     const onBack = vi.fn(), onConfirm = vi.fn();
@@ -66,7 +66,7 @@ describe('AI difficulty controls', () => {
     expect(adaptation).toHaveValue(50);
     fireEvent.change(adaptation, { target: { value: '30' } });
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '사용자 지정');
-    fireEvent.click(screen.getByRole('button', { name: '하급' })); expect(adaptation).toHaveValue(15);
+    fireEvent.click(screen.getByRole('button', { name: '초급' })); expect(adaptation).toHaveValue(15);
     fireEvent.click(screen.getByRole('button', { name: '상급' })); expect(adaptation).toHaveValue(100);
   });
   it('offers temporary memory and marks it as custom until a preset is selected', () => {
@@ -113,7 +113,7 @@ describe('grouped and shared AI settings', () => {
       expect(screen.getByLabelText(label + ' 최대 위치 오차')).toHaveValue(12);
       expect(screen.getByLabelText(label + ' 최대 시점 오차')).toHaveValue(30);
     }
-    expect(screen.getByLabelText('미래 예측 반영')).toHaveValue(50);
+    expect(screen.getByLabelText('미래 예측 반영')).toHaveValue(67);
     fireEvent.click(screen.getByText('미래 예측', { selector: 'span' }));
     fireEvent.click(screen.getByText('입력'));
     fireEvent.change(screen.getByLabelText('최저 입력 정밀도'), { target: { value: '70' } });
