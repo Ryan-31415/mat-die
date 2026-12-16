@@ -5,7 +5,7 @@ import { createAttackHitbox, createHazardZone, createProjectile } from '@/types/
 import { useGameEngine } from '../useGameEngine';
 import { emptyAIKeys } from './controller';
 import { deterministicEngineRandom } from '@/test/aiEvaluation';
-import { createCombatDiagnostics, entityDamageSource, recordAction, recordEntityAction, recordHealthChange } from './diagnostics';
+import { createCombatDiagnostics, nextCombatDiagnostics, entityDamageSource, recordAction, recordEntityAction, recordHealthChange } from './diagnostics';
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 describe('complete health accounting without gameplay changes', () => {
@@ -84,6 +84,26 @@ describe('complete health accounting without gameplay changes', () => {
     expect(metrics.cloneActions[0].attack).toMatchObject({ uses: 1, hits: 1, damage: 2 });
     expect(metrics.actions[0].attack.damage).toBe(15);
     expect(metrics.actions[0].skill).toMatchObject({ damage: 0, selfDamage: 10 });
+    game.unmount();
+  });
+  it('separates environmental HP loss, lava burn, opposing damage and self damage', () => {
+    const game = renderHook(() => useGameEngine(CHARACTERS.gladiator, CHARACTERS.ninja, 60, () => {}));
+    const target = game.result.current.gameState.players[0];
+    const metrics = createCombatDiagnostics();
+    recordHealthChange(metrics, target, 100, 85, { kind: 'environment', ownerId: null });
+    recordHealthChange(metrics, target, 85, 83, { kind: 'burn', ownerId: null });
+    recordHealthChange(metrics, target, 83, 80, { kind: 'burn', ownerId: 2 });
+    recordHealthChange(metrics, target, 80, 75, { kind: 'zone', ownerId: 1 });
+    recordHealthChange(metrics, target, 75, 74, { kind: 'poison', ownerId: null });
+    recordHealthChange(metrics, target, 74, 79, { kind: 'direct', ownerId: 1 });
+    expect(metrics.damageByOrigin).toEqual({ opponent: [3, 0], self: [5, 0], environment: [17, 0], unattributed: [1, 0] });
+    expect(metrics.damageByKind.burn[0]).toBe(5);
+    expect(metrics.receivedDamage[0]).toBe(26);
+    expect(metrics.healing[0]).toBe(5);
+    const next = nextCombatDiagnostics(metrics)!;
+    recordHealthChange(next, target, 79, 78, { kind: 'environment', ownerId: null });
+    expect(next.damageByOrigin.environment[0]).toBe(18);
+    expect(metrics.damageByOrigin.environment[0]).toBe(17);
     game.unmount();
   });
   it('keeps skill provenance through large-fireball meteors and pools', () => {

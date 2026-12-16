@@ -16,7 +16,7 @@ import { build } from 'esbuild';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(import.meta.url);
 const START_TIME = 10_000;
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 async function bundleEngine() {
   const output = await build({
@@ -65,40 +65,47 @@ function controller(engine, side, agent) {
 }
 
 function runMatch(engine, job) {
-  const { p1, p2, map, environmentSeed, seconds, diagnostics } = job;
+  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks } = job;
   const game = engine.createRound({
     players: [engine.CHARACTERS[p1.character], engine.CHARACTERS[p2.character]],
     gameMode: 'multi', mapId: map, roundTimeLimit: seconds,
     seed: environmentSeed, startTime: START_TIME, collectDiagnostics: diagnostics,
     runtime: { controllers: { 1: controller(engine, 1, p1), 2: controller(engine, 2, p2) } },
   });
-  const limit = Math.ceil(seconds * 1000 / engine.LOGIC_TICK_MS) + 2;
+  const limit = seconds === 0 ? (maxTicks ?? Infinity) : Math.ceil(seconds * 1000 / engine.LOGIC_TICK_MS) + 2;
   const started = performance.now();
   while (game.state.isRoundActive && game.tick < limit) game.step(engine.EMPTY_INPUT);
   const elapsedMs = performance.now() - started;
   const state = game.state;
-  assert([1, 2, 'draw'].includes(state.roundWinner), 'Round did not terminate: ' + job.id);
+  const capped = seconds === 0 && maxTicks != null && game.tick >= maxTicks && state.isRoundActive;
+  assert(capped ? state.roundWinner === null : [1, 2, 'draw'].includes(state.roundWinner), 'Round did not terminate: ' + job.id);
   const stats = state.diagnostics;
   const players = state.players.map((p, i) => {
     const ai = state.evaluationState.controllers[i + 1];
     assert(ai && ai.observationsTaken > 0, 'Missing controller observations: ' + job.id);
     const result = {
-      health: p.health, maxHealth: p.maxHealth, mana: p.mana,
+      health: p.health, maxHealth: p.maxHealth, healthRatio: p.health / p.maxHealth, mana: p.mana,
       decisions: ai.decisionsMade, observations: ai.observationsTaken,
       ...(stats ? {
         attempts: stats.attempts[i], hits: stats.hits[i],
         directDamage: stats.directDamage[i], effectiveDamage: stats.effectiveDamage[i],
         receivedDamage: stats.receivedDamage[i], healing: stats.healing[i],
+        environmentDamage: stats.damageByOrigin.environment[i],
+        environmentImpactDamage: stats.environmentDamage[i],
+        environmentBurnDamage: stats.damageByOrigin.environment[i] - stats.damageByKind.environment[i],
+        cloneDamageReceived: stats.cloneDamage[i],
+        damageByKind: Object.fromEntries(Object.entries(stats.damageByKind).map(([key, values]) => [key, values[i]])),
+        damageByOrigin: Object.fromEntries(Object.entries(stats.damageByOrigin).map(([key, values]) => [key, values[i]])),
         actions: stats.actions[i], cloneActions: stats.cloneActions[i],
         meleeGeometry: stats.meleeGeometry[i],
       } : {}),
     };
-    assert(Object.values(result).every(v => typeof v !== 'number' || Number.isFinite(v)), 'Nonfinite result: ' + job.id);
+    assert(Object.values(flattenNumbers(result)).every(Number.isFinite), 'Nonfinite result: ' + job.id);
     return result;
   });
   return {
     ...job, winner: state.roundWinner,
-    termination: state.players.some(p => p.health <= 0) ? 'ko' : 'timeout',
+    termination: capped ? 'tick_limit' : state.players.some(p => p.health <= 0) ? 'ko' : 'timeout',
     ticks: game.tick, simulatedMs: state.now - START_TIME, elapsedMs, players,
   };
 }
@@ -119,7 +126,7 @@ function makeJobs(config) {
             jobs.push({
               id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
               p1: swap ? B : A, p2: swap ? A : B,
-              seconds: config.seconds, diagnostics: config.diagnostics,
+              seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics,
             });
           }
         }
@@ -176,28 +183,43 @@ async function runPool(source, jobs, workerCount, progress = () => {}) {
   }
 }
 
+// Keep nested JSON diagnostics and expose their numeric leaves in CSV and aggregates.
+function flattenNumbers(object, prefix = '', out = {}) {
+  for (const [key, value] of Object.entries(object)) {
+    const name = prefix ? prefix + '_' + key : key;
+    if (typeof value === 'number') out[name] = value;
+    else if (value && typeof value === 'object' && !Array.isArray(value)) flattenNumbers(value, name, out);
+  }
+  return out;
+}
+
 function summarize(results) {
   const groups = new Map();
-  const add = (group, key, win, player) => {
+  const add = (group, key, win, player, match) => {
     const id = group + ':' + key;
     const row = groups.get(id) ?? {
-      group, key, games: 0, wins: 0, draws: 0, losses: 0,
-      health: 0, decisions: 0, observations: 0, attempts: 0, hits: 0,
+      group, key, games: 0, wins: 0, draws: 0, losses: 0, unfinished: 0,
+      koGames: 0, timeoutGames: 0, koWins: 0, timeoutWins: 0,
+      health: 0, healthRatio: 0, mana: 0, simulatedMs: 0, decisions: 0, observations: 0, attempts: 0, hits: 0,
       effectiveDamage: 0, receivedDamage: 0, diagnosticGames: 0,
     };
     row.games++;
-    if (win === 'draw') row.draws++;
+    if (win === null) row.unfinished++;
+    else if (win === 'draw') row.draws++;
     else if (win) row.wins++;
     else row.losses++;
+    if (match.termination === 'ko') { row.koGames++; if (win === true) row.koWins++; }
+    if (match.termination === 'timeout') { row.timeoutGames++; if (win === true) row.timeoutWins++; }
     row.health += player.health;
+    row.healthRatio += player.healthRatio;
+    row.mana += player.mana;
+    row.simulatedMs += match.simulatedMs;
     row.decisions += player.decisions;
     row.observations += player.observations;
     if (player.attempts !== undefined) {
       row.diagnosticGames++;
-      row.attempts += player.attempts;
-      row.hits += player.hits;
-      row.effectiveDamage += player.effectiveDamage;
-      row.receivedDamage += player.receivedDamage;
+      const { health, maxHealth, healthRatio, mana, decisions, observations, ...metrics } = player;
+      for (const [name, value] of Object.entries(flattenNumbers(metrics))) row[name] = (row[name] ?? 0) + value;
     }
     groups.set(id, row);
   };
@@ -205,21 +227,25 @@ function summarize(results) {
     for (let i = 0; i < 2; i++) {
       const own = i === 0 ? match.p1 : match.p2;
       const opponent = i === 0 ? match.p2 : match.p1;
-      const win = match.winner === 'draw' ? 'draw' : match.winner === i + 1;
+      const win = match.winner === null ? null : match.winner === 'draw' ? 'draw' : match.winner === i + 1;
       const player = match.players[i];
-      add('all', own.difficulty, win, player);
+      add('all', own.difficulty, win, player, match);
       if (own.difficulty !== opponent.difficulty) {
-        add('crossDifficulty', own.difficulty, win, player);
-        add('character', own.difficulty + '/' + own.character, win, player);
-        add('map', own.difficulty + '/' + match.map, win, player);
+        add('crossDifficulty', own.difficulty, win, player, match);
+        add('character', own.difficulty + '/' + own.character, win, player, match);
+        add('map', own.difficulty + '/' + match.map, win, player, match);
       }
-      add('pair', own.difficulty + '/' + opponent.difficulty, win, player);
+      add('pair', own.difficulty + '/' + opponent.difficulty, win, player, match);
     }
   }
   return [...groups.values()].map(row => ({
-    ...row, winRate: row.wins / row.games,
-    scoreRate: (row.wins + 0.5 * row.draws) / row.games,
+    ...row, completedGames: row.games - row.unfinished,
+    winRate: row.games > row.unfinished ? row.wins / (row.games - row.unfinished) : null,
+    scoreRate: row.games > row.unfinished ? (row.wins + 0.5 * row.draws) / (row.games - row.unfinished) : null,
     meanHealth: row.health / row.games,
+    meanHealthRatio: row.healthRatio / row.games,
+    meanMana: row.mana / row.games,
+    meanSimulatedMs: row.simulatedMs / row.games,
     hitsPerAttempt: row.diagnosticGames && row.attempts ? row.hits / row.attempts : null,
   }));
 }
@@ -236,9 +262,7 @@ function matchCsvRow(match) {
   const row = { ...base, p1Difficulty: p1.difficulty, p1Character: p1.character, p1Seed: p1.seed,
     p2Difficulty: p2.difficulty, p2Character: p2.character, p2Seed: p2.seed };
   for (let i = 0; i < 2; i++) {
-    for (const [key, value] of Object.entries(players[i])) {
-      if (typeof value === 'number') row['p' + (i + 1) + '_' + key] = value;
-    }
+    Object.assign(row, flattenNumbers(players[i], 'p' + (i + 1)));
   }
   return row;
 }
@@ -270,6 +294,9 @@ function parseConfig(engine, args) {
     assert(Number.isSafeInteger(n) && n >= min && n <= max, name + ' must be an integer from ' + min + ' to ' + max);
     return n;
   }
+  const seconds = args.seconds === 'unlimited' ? 0 : integer(args.seconds, defaults.seconds, 0, 600, 'seconds');
+  const maxTicks = args['max-ticks'] === undefined ? null : integer(args['max-ticks'], null, 1, Number.MAX_SAFE_INTEGER, 'max-ticks');
+  assert(maxTicks === null || seconds === 0, '--max-ticks requires an unlimited match');
   return {
     preset,
     difficulties: selected(args.difficulties, defaults.difficulties, all.difficulties, 'difficulties'),
@@ -277,7 +304,7 @@ function parseConfig(engine, args) {
     maps: selected(args.maps, defaults.maps, all.maps, 'maps'),
     seeds: integer(args.seeds, defaults.seeds, 1, 10000, 'seeds'),
     seed: integer(args.seed, 731, 0, 0xffffffff, 'seed'),
-    seconds: integer(args.seconds, defaults.seconds, 1, 600, 'seconds'),
+    seconds, maxTicks,
     workers: integer(args.workers, Math.max(1, Math.min(8, availableParallelism() - 1)), 1, 256, 'workers'),
     diagnostics: !args['no-diagnostics'],
   };
@@ -300,7 +327,7 @@ async function selfTest(source, engine) {
   assert(serial.results.some(row => row.players.some(p => p.attempts > 0)), 'No combat actions recorded');
   const summary = summarize(parallel.results);
   assert.equal(summary.filter(row => row.group === 'all').reduce((n, row) => n + row.games, 0), jobs.length * 2);
-  assert(summary.every(row => row.wins + row.draws + row.losses === row.games));
+  assert(summary.every(row => row.wins + row.draws + row.losses + row.unfinished === row.games));
   console.log('AI benchmark self-test passed (' + jobs.length + ' matches, 1 vs 2 workers).');
 }
 
@@ -308,12 +335,12 @@ async function main() {
   const { values: args } = parseArgs({ options: {
     help: { type: 'boolean', short: 'h' }, preset: { type: 'string' },
     difficulties: { type: 'string' }, characters: { type: 'string' }, maps: { type: 'string' },
-    seeds: { type: 'string' }, seed: { type: 'string' }, seconds: { type: 'string' },
+    seeds: { type: 'string' }, seed: { type: 'string' }, seconds: { type: 'string' }, 'max-ticks': { type: 'string' },
     workers: { type: 'string' }, out: { type: 'string' }, 'no-diagnostics': { type: 'boolean' },
     'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' },
   } });
   if (args.help) {
-    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N] [--workers N] [--out DIR] [--no-diagnostics] [--dry-run] [--self-test]');
+    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--out DIR] [--no-diagnostics] [--dry-run] [--self-test]');
     return;
   }
   const source = await bundleEngine();
@@ -347,7 +374,9 @@ async function main() {
     completedAt: new Date().toISOString(), node: process.version, cpu: cpus()[0]?.model,
     availableParallelism: availableParallelism(), config,
     settings: Object.fromEntries(config.difficulties.map(id => [id, engine.createAISettings(id)])),
-    matches: run.results.length, workers: run.workers, ticks, wallMs: run.wallMs,
+    matches: run.results.length, completedMatches: run.results.filter(row => row.winner !== null).length,
+    unfinishedMatches: run.results.filter(row => row.winner === null).length,
+    workers: run.workers, ticks, wallMs: run.wallMs,
     simulatedMs: run.results.reduce((n, row) => n + row.simulatedMs, 0),
     matchesPerSecond: run.results.length * 1000 / run.wallMs,
     ticksPerSecond: ticks * 1000 / run.wallMs,
@@ -370,7 +399,9 @@ async function main() {
   await writeFile(join(out, 'metadata.json'), JSON.stringify(metadata, null, 2) + '\n');
   console.table(summary.filter(row => row.group === 'crossDifficulty').map(row => ({
     difficulty: row.key, games: row.games, wins: row.wins, draws: row.draws,
-    winRate: (100 * row.winRate).toFixed(2) + '%', scoreRate: (100 * row.scoreRate).toFixed(2) + '%',
+    unfinished: row.unfinished,
+    winRate: row.winRate === null ? 'N/A' : (100 * row.winRate).toFixed(2) + '%',
+    scoreRate: row.scoreRate === null ? 'N/A' : (100 * row.scoreRate).toFixed(2) + '%',
   })));
   console.log(JSON.stringify({ output: out, ...metadata }, null, 2));
 }

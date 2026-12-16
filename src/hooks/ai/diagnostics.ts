@@ -2,6 +2,7 @@ import type { Player } from '@/types/game';
 
 export type CombatAction = 'attack' | 'skill' | 'ultimate' | 'defense';
 export type DamageKind = 'direct' | 'zone' | 'burn' | 'poison' | 'environment' | 'self';
+export type DamageOrigin = 'opponent' | 'self' | 'environment' | 'unattributed';
 export interface DamageSource { kind: DamageKind; ownerId: 1 | 2 | null; entityId?: string; action?: CombatAction; actionId?: string; isClone?: boolean }
 export interface ActionMetrics {
   uses: number; mana: number; damage: number; healing: number; blocked: number;
@@ -33,6 +34,8 @@ export interface CombatDiagnostics {
   healing: [number, number];
   cloneDamage: [number, number];
   damageByKind: Record<DamageKind, [number, number]>;
+  /** Actual main-player HP loss, classified by ownership rather than delivery mechanism. */
+  damageByOrigin: Record<DamageOrigin, [number, number]>;
   actions: [Record<CombatAction, ActionMetrics>, Record<CombatAction, ActionMetrics>];
   cloneActions: [Record<CombatAction, ActionMetrics>, Record<CombatAction, ActionMetrics>];
   entityActions: Record<string, CombatAction>;
@@ -50,6 +53,7 @@ export const createCombatDiagnostics = (): CombatDiagnostics => ({
   attempts: [0, 0], hits: [0, 0], directDamage: [0, 0], environmentDamage: [0, 0], seenIds: [], hitIds: [], ticks: 0,
   effectiveDamage: [0, 0], receivedDamage: [0, 0], healing: [0, 0], cloneDamage: [0, 0],
   damageByKind: { direct: [0, 0], zone: [0, 0], burn: [0, 0], poison: [0, 0], environment: [0, 0], self: [0, 0] },
+  damageByOrigin: { opponent: [0, 0], self: [0, 0], environment: [0, 0], unattributed: [0, 0] },
   actions: [emptyActions(), emptyActions()], cloneActions: [emptyActions(), emptyActions()],
   entityActions: {}, entityActionIds: {}, entityClones: {}, activeActionIds: {}, actionHitIds: [], blockedIds: [], dotSources: {}, poisonOwners: {},
   meleeGeometry: [{ emitted: 0, completed: 0, contacts: 0, misses: 0, deflections: 0, deflectionOnly: 0 },
@@ -61,6 +65,8 @@ export function nextCombatDiagnostics(previous?: CombatDiagnostics, advanceTick 
     effectiveDamage: [...previous.effectiveDamage], receivedDamage: [...previous.receivedDamage], healing: [...previous.healing], cloneDamage: [...previous.cloneDamage],
     damageByKind: { direct: [...previous.damageByKind.direct], zone: [...previous.damageByKind.zone], burn: [...previous.damageByKind.burn],
       poison: [...previous.damageByKind.poison], environment: [...previous.damageByKind.environment], self: [...previous.damageByKind.self] },
+    damageByOrigin: { opponent: [...previous.damageByOrigin.opponent], self: [...previous.damageByOrigin.self],
+      environment: [...previous.damageByOrigin.environment], unattributed: [...previous.damageByOrigin.unattributed] },
     actions: [copyActions(previous.actions[0]), copyActions(previous.actions[1])],
     cloneActions: [copyActions(previous.cloneActions[0]), copyActions(previous.cloneActions[1])],
     entityActions: { ...previous.entityActions }, entityActionIds: { ...previous.entityActionIds }, entityClones: { ...previous.entityClones },
@@ -141,6 +147,11 @@ export function recordHealthChange(metrics: CombatDiagnostics | undefined, targe
     metrics.receivedDamage[target.id - 1] += damage;
     metrics.healing[target.id - 1] += healing;
     metrics.damageByKind[source.kind][target.id - 1] += damage;
+    // Ownerless burn is the lava burn in the current engine. Unknown sources
+    // (e.g. poison without ownership metadata) must not become environment damage.
+    const origin: DamageOrigin = source.kind === 'environment' || (source.kind === 'burn' && source.ownerId === null)
+      ? 'environment' : source.ownerId === null ? 'unattributed' : source.ownerId === target.id ? 'self' : 'opponent';
+    metrics.damageByOrigin[origin][target.id - 1] += damage;
   }
   if (source.ownerId !== null) {
     if (source.ownerId !== target.id && !target.isClone) metrics.effectiveDamage[source.ownerId - 1] += damage;
