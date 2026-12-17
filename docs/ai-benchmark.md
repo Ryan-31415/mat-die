@@ -134,6 +134,12 @@ does not average match-level percentiles. For example:
   `aiDecisionP95UpperMs` and `aiDecisionP99UpperMs` measure per-decision cost.
 - `aiStepCalls`, `aiStepMeanMs` and `aiStepP95UpperMs` measure the cost
   of the entire AI update per engine tick, including ticks without decisions.
+- `aiDecisionsPerSimSecond`, `aiDecisionMsPerSimSecond`, and
+  `aiStepMsPerSimSecond` normalize call frequency and CPU wall time by
+  simulated game duration, so difficulties with different decision frequencies
+  can be compared. `aiDecisionShareOfStep` estimates the portion of timed
+  controller work spent inside `decideAI` (instrumentation overhead makes it
+  approximate).
 - `profiledGames` counts player-games contributing timing samples.
 
 For investigating the expensive `perfect` AI, run a small controlled experiment
