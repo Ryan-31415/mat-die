@@ -279,6 +279,12 @@ function matchCsvRow(match) {
     p2Difficulty: p2.difficulty, p2Character: p2.character, p2Seed: p2.seed };
   for (let i = 0; i < 2; i++) {
     Object.assign(row, flattenNumbers(players[i], 'p' + (i + 1)));
+    if (players[i].aiTiming) for (const phase of AI_TIMING_PHASES) {
+      const timing = players[i].aiTiming[phase];
+      for (const key of ['meanMs', 'p50UpperMs', 'p95UpperMs', 'p99UpperMs']) {
+        if (key in timing) row['p' + (i + 1) + '_aiTiming_' + phase + '_' + key] = timing[key];
+      }
+    }
   }
   return row;
 }
@@ -441,7 +447,7 @@ async function main() {
   })));
   if (config.profileAI) console.table(summary.filter(row => row.group === 'all').map(row => ({
     difficulty: row.key, decisions: row.aiDecisionCalls,
-    decisionMeanMs: row.aiDecisionMeanMs.toFixed(3), decisionP95UpperMs: row.aiDecisionP95UpperMs,
+    decisionMeanMs: row.aiDecisionMeanMs?.toFixed(3) ?? 'N/A', decisionP95UpperMs: row.aiDecisionP95UpperMs,
     decisionMsPerSimSecond: row.aiDecisionMsPerSimSecond.toFixed(2),
     stepMeanMs: row.aiStepMeanMs.toFixed(3), stepP95UpperMs: row.aiStepP95UpperMs,
   })));
