@@ -7,6 +7,8 @@ import { gaussian, seededRandom } from './random';
 import type { AIMemory } from './state';
 import { prepareAIFrame, type AIWorld } from './world';
 
+export type AITimingObserver = (phase: 'perception' | 'learning' | 'frame' | 'decision' | 'input', durationMs: number) => void;
+
 export interface DifficultySession {
   automaticTraits: AITraits;
   model: OpponentModel;
@@ -62,7 +64,7 @@ function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number) {
 
 /** Pure transition. Every random draw and queue update is local to the returned state. */
 export function stepDifficulty(world: AIWorld, settings: AISettings, previous: DifficultyRuntime, observerId: 1 | 2 = 2,
-  diagnosePosition?: (decision: PositionDecision) => void): DifficultyRuntime {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver): DifficultyRuntime {
   const parameters = settings.parameters;
   const activeTime = previous.activeTime + Math.max(0, world.deltaTime);
   const rng = seededRandom(previous.session.randomState);
@@ -73,6 +75,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
   let lastObservedAt = previous.lastObservedAt;
   let observationsTaken = previous.observationsTaken;
   if (activeTime - lastObservedAt >= parameters.observationInterval) {
+    const perceptionStarted = profile ? performance.now() : 0;
     const sample = perceiveWorld(world, parameters, perception, activeTime, rng.next, observerId);
     perception = sample.memory;
     const delay = parameters.reactionMin + rng.next() * (parameters.reactionMax - parameters.reactionMin);
@@ -80,26 +83,36 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     observations.push({ readyAt, world: sample.world });
     lastObservedAt = activeTime;
     observationsTaken++;
+    if (profile) profile('perception', performance.now() - perceptionStarted);
   }
   let latest: AIWorld | undefined;
   let model = previous.session.model;
+  const learningStarted = profile ? performance.now() : 0;
   while (observations.length && observations[0].readyAt <= activeTime) {
     const sample = observations.shift();
     latest = sample.world;
     // Only matured observations teach P2; clone learning is never used here.
     model = observeOpponent(model, latest.players[observerId === 1 ? 1 : 0], latest.players[observerId - 1], latest.now, parameters.learningOptions);
   }
+  if (profile && latest) profile('learning', performance.now() - learningStarted);
   let memory = previous.memory;
   let decisionsMade = previous.decisionsMade;
   if (latest) {
+    const frameStarted = profile ? performance.now() : 0;
     const forecasts = parameters.prediction > 0 ? parameters.forecasts : {
       opponent: { ...parameters.forecasts.opponent, horizonMs: 0 },
       projectiles: { ...parameters.forecasts.projectiles, horizonMs: 0 },
       environment: { ...parameters.forecasts.environment, horizonMs: 0 },
     };
-    const decision = decideAI(prepareAIFrame(latest, { forecasts, random: rng.next }), latest.players[observerId - 1], model, memory, { parameters, traits: resolveTraits(settings, previous.session), random: rng.next }, diagnosePosition);
+    const frame = prepareAIFrame(latest, { forecasts, random: rng.next });
+    const traits = resolveTraits(settings, previous.session);
+    if (profile) profile('frame', performance.now() - frameStarted);
+    const decisionStarted = profile ? performance.now() : 0;
+    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next }, diagnosePosition);
+    if (profile) profile('decision', performance.now() - decisionStarted);
     memory = decision.memory;
     decisionsMade++;
+    const inputStarted = profile ? performance.now() : 0;
     (observerId === 1 ? playerOneInputGroups : inputGroups).forEach((group, index) => {
       const kind = (Object.keys(AI_INPUT_LABELS) as AIInputKey[])[index];
       const input = parameters.inputs[kind];
@@ -117,6 +130,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
       inputs.push({ group: index, readyAt: activeTime + (delayMaxMs > 0 ? rng.next() * delayMaxMs : 0), values });
     });
     inputs = flushInputs(inputs, keys, activeTime);
+    if (profile) profile('input', performance.now() - inputStarted);
   }
   return {
     session: { ...previous.session, model, randomState: rng.state() }, activeTime, lastObservedAt,

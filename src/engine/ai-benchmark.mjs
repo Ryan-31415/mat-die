@@ -12,11 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { build } from 'esbuild';
+import { AI_TIMING_BUCKET_UPPER_MS, AI_TIMING_PHASES, createAITimingCollector, mergeAITimingProfile, summarizeAITimingProfile } from './ai-benchmark-profile.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(import.meta.url);
 const START_TIME = 10_000;
-const schemaVersion = 2;
+const schemaVersion = 3;
 
 async function bundleEngine() {
   const output = await build({
@@ -52,25 +53,28 @@ function seedFor(base, index, stream) {
   return (value ^ (value >>> 16)) >>> 0;
 }
 
-function controller(engine, side, agent) {
+function controller(engine, side, agent, timing) {
   const settings = engine.createAISettings(agent.difficulty);
   return {
     initial: () => engine.createDifficultyRuntime(engine.createDifficultySession(agent.seed)),
     reset: previous => engine.createDifficultyRuntime(previous.session),
     step(world, previous) {
-      const state = engine.stepDifficulty(world, settings, previous, side);
+      const started = timing ? performance.now() : 0;
+      const state = engine.stepDifficulty(world, settings, previous, side, undefined, timing?.record);
+      if (timing) timing.record('step', performance.now() - started);
       return { keys: state.keys, state };
     },
   };
 }
 
 function runMatch(engine, job) {
-  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks } = job;
+  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks, profileAI } = job;
+  const timing = profileAI ? [createAITimingCollector(), createAITimingCollector()] : null;
   const game = engine.createRound({
     players: [engine.CHARACTERS[p1.character], engine.CHARACTERS[p2.character]],
     gameMode: 'multi', mapId: map, roundTimeLimit: seconds,
     seed: environmentSeed, startTime: START_TIME, collectDiagnostics: diagnostics,
-    runtime: { controllers: { 1: controller(engine, 1, p1), 2: controller(engine, 2, p2) } },
+    runtime: { controllers: { 1: controller(engine, 1, p1, timing?.[0]), 2: controller(engine, 2, p2, timing?.[1]) } },
   });
   const limit = seconds === 0 ? (maxTicks ?? Infinity) : Math.ceil(seconds * 1000 / engine.LOGIC_TICK_MS) + 2;
   const started = performance.now();
@@ -86,6 +90,7 @@ function runMatch(engine, job) {
     const result = {
       health: p.health, maxHealth: p.maxHealth, healthRatio: p.health / p.maxHealth, mana: p.mana,
       decisions: ai.decisionsMade, observations: ai.observationsTaken,
+      ...(timing ? { aiTiming: timing[i].snapshot() } : {}),
       ...(stats ? {
         attempts: stats.attempts[i], hits: stats.hits[i],
         directDamage: stats.directDamage[i], effectiveDamage: stats.effectiveDamage[i],
@@ -126,7 +131,7 @@ function makeJobs(config) {
             jobs.push({
               id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
               p1: swap ? B : A, p2: swap ? A : B,
-              seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics,
+              seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics, profileAI: config.profileAI,
             });
           }
         }
@@ -201,7 +206,7 @@ function summarize(results) {
       group, key, games: 0, wins: 0, draws: 0, losses: 0, unfinished: 0,
       koGames: 0, timeoutGames: 0, koWins: 0, timeoutWins: 0,
       health: 0, healthRatio: 0, mana: 0, simulatedMs: 0, decisions: 0, observations: 0, attempts: 0, hits: 0,
-      effectiveDamage: 0, receivedDamage: 0, diagnosticGames: 0,
+      effectiveDamage: 0, receivedDamage: 0, diagnosticGames: 0, profiledGames: 0,
     };
     row.games++;
     if (win === null) row.unfinished++;
@@ -216,9 +221,13 @@ function summarize(results) {
     row.simulatedMs += match.simulatedMs;
     row.decisions += player.decisions;
     row.observations += player.observations;
+    if (player.aiTiming) {
+      row.profiledGames++;
+      row._aiTiming = mergeAITimingProfile(row._aiTiming, player.aiTiming);
+    }
     if (player.attempts !== undefined) {
       row.diagnosticGames++;
-      const { health, maxHealth, healthRatio, mana, decisions, observations, ...metrics } = player;
+      const { health, maxHealth, healthRatio, mana, decisions, observations, aiTiming, ...metrics } = player;
       for (const [name, value] of Object.entries(flattenNumbers(metrics))) row[name] = (row[name] ?? 0) + value;
     }
     groups.set(id, row);
@@ -238,8 +247,15 @@ function summarize(results) {
       add('pair', own.difficulty + '/' + opponent.difficulty, win, player, match);
     }
   }
-  return [...groups.values()].map(row => ({
-    ...row, completedGames: row.games - row.unfinished,
+  return [...groups.values()].map(({ _aiTiming, ...row }) => ({
+    ...row, ...summarizeAITimingProfile(_aiTiming),
+    ...(_aiTiming ? {
+      aiDecisionsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.count * 1000 / row.simulatedMs : null,
+      aiDecisionMsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.totalMs * 1000 / row.simulatedMs : null,
+      aiStepMsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.step.totalMs * 1000 / row.simulatedMs : null,
+      aiDecisionShareOfStep: _aiTiming.step.totalMs > 0 ? _aiTiming.decision.totalMs / _aiTiming.step.totalMs : null,
+    } : {}),
+    completedGames: row.games - row.unfinished,
     winRate: row.games > row.unfinished ? row.wins / (row.games - row.unfinished) : null,
     scoreRate: row.games > row.unfinished ? (row.wins + 0.5 * row.draws) / (row.games - row.unfinished) : null,
     meanHealth: row.health / row.games,
@@ -263,6 +279,12 @@ function matchCsvRow(match) {
     p2Difficulty: p2.difficulty, p2Character: p2.character, p2Seed: p2.seed };
   for (let i = 0; i < 2; i++) {
     Object.assign(row, flattenNumbers(players[i], 'p' + (i + 1)));
+    if (players[i].aiTiming) for (const phase of AI_TIMING_PHASES) {
+      const timing = players[i].aiTiming[phase];
+      for (const key of ['meanMs', 'p50UpperMs', 'p95UpperMs', 'p99UpperMs']) {
+        if (key in timing) row['p' + (i + 1) + '_aiTiming_' + phase + '_' + key] = timing[key];
+      }
+    }
   }
   return row;
 }
@@ -307,6 +329,7 @@ function parseConfig(engine, args) {
     seconds, maxTicks,
     workers: integer(args.workers, Math.max(1, Math.min(8, availableParallelism() - 1)), 1, 256, 'workers'),
     diagnostics: !args['no-diagnostics'],
+    profileAI: !!args['profile-ai'],
   };
 }
 
@@ -321,10 +344,26 @@ async function selfTest(source, engine) {
   }
   const serial = await runPool(source, jobs, 1);
   const parallel = await runPool(source, jobs, 2);
-  const stable = rows => rows.map(({ elapsedMs, ...row }) => row);
+  const stable = rows => rows.map(({ elapsedMs, profileAI, players, ...row }) => ({
+    ...row, players: players.map(({ aiTiming, ...player }) => player),
+  }));
   assert.deepEqual(stable(serial.results), stable(parallel.results), 'Worker count changed simulation results');
   assert(serial.results.every(row => row.players.every(p => p.decisions > 0)));
   assert(serial.results.some(row => row.players.some(p => p.attempts > 0)), 'No combat actions recorded');
+  const profiledJobs = jobs.map(job => ({ ...job, profileAI: true }));
+  const profiled = await runPool(source, profiledJobs, 2);
+  assert.deepEqual(stable(serial.results), stable(profiled.results), 'Profiling changed simulation results');
+  for (const match of profiled.results) for (const player of match.players) {
+    assert.equal(player.aiTiming.decision.count, player.decisions);
+    assert.equal(player.aiTiming.frame.count, player.decisions);
+    assert.equal(player.aiTiming.input.count, player.decisions);
+    assert.equal(player.aiTiming.perception.count, player.observations);
+    assert(player.aiTiming.step.count >= player.decisions);
+    assert(player.aiTiming.decision.totalMs >= 0);
+  }
+  const timingSummary = summarize(profiled.results);
+  assert(timingSummary.filter(row => row.group === 'all').every(row =>
+    row.aiDecisionCalls === row.decisions && row.aiStepP95UpperMs !== null));
   const summary = summarize(parallel.results);
   assert.equal(summary.filter(row => row.group === 'all').reduce((n, row) => n + row.games, 0), jobs.length * 2);
   assert(summary.every(row => row.wins + row.draws + row.losses + row.unfinished === row.games));
@@ -337,10 +376,10 @@ async function main() {
     difficulties: { type: 'string' }, characters: { type: 'string' }, maps: { type: 'string' },
     seeds: { type: 'string' }, seed: { type: 'string' }, seconds: { type: 'string' }, 'max-ticks': { type: 'string' },
     workers: { type: 'string' }, out: { type: 'string' }, 'no-diagnostics': { type: 'boolean' },
-    'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' },
+    'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' }, 'profile-ai': { type: 'boolean' },
   } });
   if (args.help) {
-    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--out DIR] [--no-diagnostics] [--dry-run] [--self-test]');
+    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--out DIR] [--no-diagnostics] [--profile-ai] [--dry-run] [--self-test]');
     return;
   }
   const source = await bundleEngine();
@@ -373,6 +412,9 @@ async function main() {
     schemaVersion, commit, dirty: status === null ? null : status.length > 0,
     completedAt: new Date().toISOString(), node: process.version, cpu: cpus()[0]?.model,
     availableParallelism: availableParallelism(), config,
+    aiTiming: { enabled: config.profileAI, phases: AI_TIMING_PHASES,
+      percentileMethod: 'mergeable log histogram; approximate upper bound in milliseconds; null on overflow',
+      histogramBucketUpperMs: AI_TIMING_BUCKET_UPPER_MS },
     settings: Object.fromEntries(config.difficulties.map(id => [id, engine.createAISettings(id)])),
     matches: run.results.length, completedMatches: run.results.filter(row => row.winner !== null).length,
     unfinishedMatches: run.results.filter(row => row.winner === null).length,
@@ -402,6 +444,12 @@ async function main() {
     unfinished: row.unfinished,
     winRate: row.winRate === null ? 'N/A' : (100 * row.winRate).toFixed(2) + '%',
     scoreRate: row.scoreRate === null ? 'N/A' : (100 * row.scoreRate).toFixed(2) + '%',
+  })));
+  if (config.profileAI) console.table(summary.filter(row => row.group === 'all').map(row => ({
+    difficulty: row.key, decisions: row.aiDecisionCalls,
+    decisionMeanMs: row.aiDecisionMeanMs?.toFixed(3) ?? 'N/A', decisionP95UpperMs: row.aiDecisionP95UpperMs,
+    decisionMsPerSimSecond: row.aiDecisionMsPerSimSecond.toFixed(2),
+    stepMeanMs: row.aiStepMeanMs.toFixed(3), stepP95UpperMs: row.aiStepP95UpperMs,
   })));
   console.log(JSON.stringify({ output: out, ...metadata }, null, 2));
 }

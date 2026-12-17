@@ -13,6 +13,7 @@ using the npm lockfile). Use a supported Node.js version for Vite.
 npm run bench:ai -- --help
 npm run bench:ai -- --preset smoke
 npm run bench:ai -- --preset quick --workers 8
+npm run bench:ai -- --difficulties hard,perfect --characters gladiator --maps default --seeds 3 --seconds 30 --workers 1 --profile-ai
 npm run bench:ai -- --preset full --dry-run
 npm run bench:ai -- --preset full --workers 8
 npm run bench:ai -- --preset quick --seconds unlimited
@@ -33,7 +34,10 @@ Use --difficulties, --characters and --maps (comma-separated IDs), --seeds
 (number of replicates), --seed (unsigned 32-bit master seed), --seconds,
 --workers and --out to override defaults. Default preset is quick; default
 workers is at most eight, based on available CPU parallelism. --no-diagnostics
-disables diagnostic counters for throughput measurement. `--seconds` accepts
+disables diagnostic counters for throughput measurement. `--profile-ai` enables
+optional AI pipeline CPU timing. Without the flag there is no timing instrumentation.
+For latency comparisons, prefer `--workers 1` with matching seeds and hardware;
+multiple workers introduce contention. `--seconds` accepts
 1–600 seconds, `0`, or `unlimited` (both unlimited forms use the engine's
 native no-time-limit mode). Unlimited matches end only on KO, including
 simultaneous KO. They may never finish if neither player can defeat the other.
@@ -68,6 +72,7 @@ output folder is never overwritten. Files:
 - matches.jsonl: full match rows including side, AI seed, outcome, tick count,
   simulated time, health, health ratio, mana, decision/observation counters
   and, by default, action, clone, melee and damage attribution diagnostics.
+  With `--profile-ai`, players additionally include `aiTiming` phase samples.
 - matches.csv: flat match rows and scalar player metrics, including numeric
   leaves of nested diagnostics (e.g. `p1_actions_attack_uses`).
 - summary.csv / summary.json: per-player-perspective aggregates by difficulty,
@@ -77,7 +82,9 @@ output folder is never overwritten. Files:
   settings, experiment configuration, runtime environment, total ticks and
   throughput. Written last; absence means the run is incomplete.
 
-Schema version 2 adds `unfinished`, `completedGames`, `koGames`,
+Schema version 3 adds optional `aiTiming` in match results, grouped AI timing
+metrics in summaries, and bucket definitions in metadata. All schema version 2
+fields are preserved. Schema version 2 adds `unfinished`, `completedGames`, `koGames`,
 `timeoutGames`, `koWins`, `timeoutWins`, mean health ratio, mana and
 simulated duration to summaries. Diagnostic numeric leaves are summed in
 all summary groups, including actions, clone actions and melee geometry.
@@ -93,6 +100,54 @@ new diagnostic fields are omitted;
 hitsPerAttempt is null. Per-match elapsedMs is wall-clock time and
 includes contention; aggregate wallMs includes worker startup and match
 execution, not bundling, shutdown or result export. Throughput is not FPS.
+
+### AI decision timing (`--profile-ai`)
+
+This is CPU wall-time **instrumentation**, not a test of strategic quality or
+win rate. The normal deterministic 60 Hz simulation is not delayed. Timing
+measurement has overhead and is affected by garbage collection, CPU load,
+worker count, JIT warmup, and machine differences. The timings should not be
+compared to unprofiled match elapsed time as if profiling were free.
+
+Each player records:
+
+- `step`: complete difficulty-controller update on each engine tick (including
+  observation queues, inference, input scheduling and timing instrumentation).
+- `perception`: taking a new sampled observation and scheduling its arrival.
+- `learning`: consuming ready observations and updating the opponent model.
+- `frame`: preparing the prediction frame and resolving traits for a decision.
+- `decision`: `decideAI` strategy evaluation itself, excluding frame preparation.
+- `input`: converting the decision to delayed/precision-controlled inputs.
+
+Every phase has sample count, total milliseconds, mean and maximum. Only
+`step` and `decision` additionally have approximate p50/p95/p99 values, in
+`...P95UpperMs`-style fields. Those are **upper boundaries of logarithmic
+histogram buckets**, not exact percentiles. The first 64 buckets have upper
+bounds `0.002 * 1.25^i` ms for indices 0–63; one final overflow bucket
+stores larger times. A percentile in the overflow bucket is `null`. Raw
+mergeable histograms are stored under each player's `aiTiming` in
+`matches.jsonl`, not expanded in `matches.csv`. The grouped summary merges
+those histograms across *all* samples before calculating its percentiles; it
+does not average match-level percentiles. For example:
+
+- `aiDecisionCalls`, `aiDecisionTotalMs`, `aiDecisionMeanMs`,
+  `aiDecisionP95UpperMs` and `aiDecisionP99UpperMs` measure per-decision cost.
+- `aiStepCalls`, `aiStepMeanMs` and `aiStepP95UpperMs` measure the cost
+  of the entire AI update per engine tick, including ticks without decisions.
+- `aiDecisionsPerSimSecond`, `aiDecisionMsPerSimSecond`, and
+  `aiStepMsPerSimSecond` normalize call frequency and CPU wall time by
+  simulated game duration, so difficulties with different decision frequencies
+  can be compared. `aiDecisionShareOfStep` estimates the portion of timed
+  controller work spent inside `decideAI` (instrumentation overhead makes it
+  approximate).
+- `profiledGames` counts player-games contributing timing samples.
+
+For investigating the expensive `perfect` AI, run a small controlled experiment
+with `--difficulties hard,perfect --profile-ai --workers 1` and compare the
+`decision`, `frame`, and `step` phases. The AI can make decisions at
+*different rates* per difficulty, so also compare calls per simulated second
+and total milliseconds per simulated second. Profiling does not change RNG
+calls or player inputs; the self-test checks outcomes with and without it.
 
 ### Damage metrics (per player)
 
@@ -118,8 +173,12 @@ not additive across views.
 ## Validation and limits
 
 The self-test compares 1- and 2-worker outputs excluding elapsedMs, checks
-seat swapping, controller activity, combat activity and aggregate counts.
+seat swapping, controller activity, combat activity and aggregate counts,
+then verifies that enabling profiling preserves deterministic match outcomes
+and that timing sample counts agree with AI activity counters.
 Vitest also checks output files and refusal to overwrite existing results.
 These are smoke tests, not evidence of full-game parity or full-load speed.
-A large run retains results in memory until export; no checkpoint/resume,
-cross-version AI comparison, or per-decision profiling is implemented yet.
+A large run retains results in memory until export; no checkpoint/resume or
+cross-version AI comparison is implemented. Profiling stores compact per-match
+histograms (not raw timing samples), but increases worker CPU work, output size
+and in-memory results. Short, single-worker runs are recommended for latency.
