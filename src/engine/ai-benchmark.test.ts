@@ -26,7 +26,8 @@ describe('headless AI benchmark', () => {
       const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
       const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
       expect(metadata.matches).toBe(6);
-      expect(metadata.schemaVersion).toBe(2);
+      expect(metadata.schemaVersion).toBe(3);
+      expect(metadata.aiTiming.enabled).toBe(false);
       expect(metadata.completedMatches).toBe(6);
       expect(metadata.unfinishedMatches).toBe(0);
       expect(metadata.workers).toBe(2);
@@ -52,6 +53,59 @@ describe('headless AI benchmark', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 125_000);
+  it('profiles AI phases without changing deterministic round results', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mat-die-bench-'));
+    const normal = join(dir, 'normal');
+    const profiled = join(dir, 'profiled');
+    try {
+      const args = ['--preset', 'smoke', '--characters', 'archer', '--seconds', '2',
+        '--workers', '1', '--no-diagnostics'];
+      run(...args, '--out', normal);
+      run(...args, '--profile-ai', '--out', profiled);
+      const load = (path: string) => readFileSync(join(path, 'matches.jsonl'), 'utf8')
+        .trim().split('\n').map(line => JSON.parse(line));
+      const plainRows = load(normal);
+      const profiledRows = load(profiled);
+      const stripTiming = (rows: typeof profiledRows) => rows.map(({ elapsedMs, profileAI, players, ...round }: {
+        elapsedMs: number; profileAI: boolean; players: Array<Record<string, unknown>>;
+      }) => ({ ...round, players: players.map(({ aiTiming, ...player }) => player) }));
+      expect(stripTiming(profiledRows)).toEqual(stripTiming(plainRows));
+      for (const round of profiledRows) {
+        for (const player of round.players) {
+          const timing = player.aiTiming;
+          expect(timing).toBeDefined();
+          expect(timing.step.count).toBeGreaterThanOrEqual(player.decisions);
+          expect(timing.perception.count).toBe(player.observations);
+          for (const phase of ['learning', 'frame', 'decision', 'input']) {
+            expect(timing[phase].count).toBe(player.decisions);
+          }
+          expect(timing.decision.totalMs).toBeGreaterThan(0);
+          expect(timing.decision.histogram).toHaveLength(65);
+          expect(timing.decision.histogram.reduce((a: number, b: number) => a + b, 0))
+            .toBe(player.decisions);
+          expect(timing.decision.p95UpperMs).toBeGreaterThan(0);
+        }
+      }
+      const metadata = JSON.parse(readFileSync(join(profiled, 'metadata.json'), 'utf8'));
+      expect(metadata.schemaVersion).toBe(3);
+      expect(metadata.aiTiming.enabled).toBe(true);
+      expect(metadata.aiTiming.histogramBucketUpperMs).toHaveLength(64);
+      const summary = JSON.parse(readFileSync(join(profiled, 'summary.json'), 'utf8'));
+      expect(summary.filter((row: { group: string }) => row.group === 'all').every(
+        (row: { aiDecisionCalls: number; decisions: number; aiDecisionP95UpperMs: number }) =>
+          row.aiDecisionCalls === row.decisions && row.aiDecisionP95UpperMs > 0,
+      )).toBe(true);
+      expect(readFileSync(join(profiled, 'matches.csv'), 'utf8'))
+        .toContain('p1_aiTiming_decision_totalMs');
+      expect(readFileSync(join(profiled, 'summary.csv'), 'utf8'))
+        .toContain('aiDecisionP95UpperMs');
+      expect(profiledRows.every((row: { players: Array<{ attempts?: number }> }) =>
+        row.players.every(player => player.attempts === undefined))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 125_000);
+
   it('accepts unlimited rounds without a default cap and rejects finite caps', () => {
     for (const seconds of ['0', 'unlimited']) {
       const plan = JSON.parse(run('--preset', 'smoke', '--seconds', seconds, '--dry-run'));
