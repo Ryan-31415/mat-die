@@ -93,7 +93,8 @@ describe('headless AI benchmark', () => {
       const summary = JSON.parse(readFileSync(join(profiled, 'summary.json'), 'utf8'));
       expect(summary.filter((row: { group: string }) => row.group === 'all').every(
         (row: { aiDecisionCalls: number; decisions: number; aiDecisionP95UpperMs: number }) =>
-          row.aiDecisionCalls === row.decisions && row.aiDecisionP95UpperMs > 0,
+          row.aiDecisionCalls === row.decisions && row.aiDecisionP95UpperMs > 0 &&
+          Number.isFinite((row as typeof row & { aiDecisionMsPerSimSecond: number }).aiDecisionMsPerSimSecond),
       )).toBe(true);
       expect(readFileSync(join(profiled, 'matches.csv'), 'utf8'))
         .toContain('p1_aiTiming_decision_totalMs');
