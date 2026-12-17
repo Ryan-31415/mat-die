@@ -107,6 +107,31 @@ describe('headless AI benchmark', () => {
     }
   }, 125_000);
 
+  it('exports valid timing fields even when no AI decision has matured yet', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mat-die-bench-'));
+    const out = join(dir, 'results');
+    try {
+      run('--difficulties', 'easy', '--characters', 'gladiator', '--maps', 'default',
+        '--seeds', '1', '--seconds', 'unlimited', '--max-ticks', '1',
+        '--workers', '1', '--profile-ai', '--out', out);
+      const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n')
+        .map(line => JSON.parse(line));
+      expect(rows).toHaveLength(2);
+      expect(rows.every(row => row.termination === 'tick_limit')).toBe(true);
+      for (const round of rows) for (const player of round.players) {
+        expect(player.aiTiming.decision.count).toBe(0);
+        expect(player.aiTiming.decision.meanMs).toBeNull();
+        expect(player.aiTiming.decision.p95UpperMs).toBeNull();
+        expect(player.aiTiming.step.count).toBeGreaterThan(0);
+      }
+      const csv = readFileSync(join(out, 'matches.csv'), 'utf8').trim().split('\n');
+      expect(csv[0]).toContain('p1_aiTiming_decision_meanMs');
+      expect(csv[0]).toContain('p1_aiTiming_decision_p95UpperMs');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 125_000);
+
   it('accepts unlimited rounds without a default cap and rejects finite caps', () => {
     for (const seconds of ['0', 'unlimited']) {
       const plan = JSON.parse(run('--preset', 'smoke', '--seconds', seconds, '--dry-run'));
