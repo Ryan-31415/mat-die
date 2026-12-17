@@ -248,7 +248,14 @@ function summarize(results) {
     }
   }
   return [...groups.values()].map(({ _aiTiming, ...row }) => ({
-    ...row, ...summarizeAITimingProfile(_aiTiming), completedGames: row.games - row.unfinished,
+    ...row, ...summarizeAITimingProfile(_aiTiming),
+    ...(_aiTiming ? {
+      aiDecisionsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.count * 1000 / row.simulatedMs : null,
+      aiDecisionMsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.totalMs * 1000 / row.simulatedMs : null,
+      aiStepMsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.step.totalMs * 1000 / row.simulatedMs : null,
+      aiDecisionShareOfStep: _aiTiming.step.totalMs > 0 ? _aiTiming.decision.totalMs / _aiTiming.step.totalMs : null,
+    } : {}),
+    completedGames: row.games - row.unfinished,
     winRate: row.games > row.unfinished ? row.wins / (row.games - row.unfinished) : null,
     scoreRate: row.games > row.unfinished ? (row.wins + 0.5 * row.draws) / (row.games - row.unfinished) : null,
     meanHealth: row.health / row.games,
@@ -435,6 +442,7 @@ async function main() {
   if (config.profileAI) console.table(summary.filter(row => row.group === 'all').map(row => ({
     difficulty: row.key, decisions: row.aiDecisionCalls,
     decisionMeanMs: row.aiDecisionMeanMs.toFixed(3), decisionP95UpperMs: row.aiDecisionP95UpperMs,
+    decisionMsPerSimSecond: row.aiDecisionMsPerSimSecond.toFixed(2),
     stepMeanMs: row.aiStepMeanMs.toFixed(3), stepP95UpperMs: row.aiStepP95UpperMs,
   })));
   console.log(JSON.stringify({ output: out, ...metadata }, null, 2));
