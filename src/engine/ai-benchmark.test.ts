@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { assess } from './ai-benchmark-paired.mjs';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
 const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], {
@@ -13,6 +14,17 @@ const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args]
 });
 
 describe('headless AI benchmark', () => {
+  it('classifies paired runs by the confidence bounds at both sample sizes', () => {
+    const assessCosts = (costs: number[]) => assess(costs.map(cost => ({
+      baseline: { cost: 100 }, candidate: { cost },
+    })), 'cost');
+    expect(assessCosts([105, 99, 99, 99, 99, 99, 99, 99]).status).toBe('uncertain');
+    expect(assessCosts([105, 105, 105, ...Array(13).fill(99)]).status).toBe('pass');
+    expect(assessCosts([105, 105, 105, 105, ...Array(12).fill(99)]).status).toBe('uncertain');
+    expect(assessCosts(Array(8).fill(101)).status).toBe('regression');
+    expect(assessCosts(Array(8).fill(100)).status).toBe('pass');
+  });
+
   it('produces identical outcomes with one and two workers', () => {
     expect(run('--self-test')).toContain('AI benchmark self-test passed');
   }, 125_000);

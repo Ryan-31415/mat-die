@@ -59,7 +59,7 @@ async function main() {
     baseline: { type: 'string' }, candidate: { type: 'string' }, preset: { type: 'string' },
     difficulties: { type: 'string' }, characters: { type: 'string' }, maps: { type: 'string' },
     seeds: { type: 'string' }, seed: { type: 'string' }, seconds: { type: 'string' },
-    'max-ticks': { type: 'string' },
+    'max-ticks': { type: 'string' }, 'match-id': { type: 'string', multiple: true },
   };
   const { values: args } = parseArgs({ options });
   assert(args.baseline, 'Provide --baseline with the source directory of the pinned baseline');
@@ -70,9 +70,14 @@ async function main() {
   const baseline = loadEngine(before);
   const candidate = loadEngine(after);
   const jobs = makeJobs(parseConfig(baseline, { preset: 'smoke', ...args }));
+  const ids = args['match-id']?.map(value => {
+    assert(/^\d+$/.test(value) && Number(value) < jobs.length, 'Unknown match id: ' + value);
+    return Number(value);
+  });
+  const selectedJobs = ids ? [...new Set(ids)].map(id => jobs[id]) : jobs;
   let ticks = 0;
-  for (const job of jobs) ticks += compareMatch(baseline, candidate, job);
-  console.log('AI decision parity passed (' + jobs.length + ' matches, ' + ticks + ' ticks).');
+  for (const job of selectedJobs) ticks += compareMatch(baseline, candidate, job);
+  console.log('AI decision parity passed (' + selectedJobs.length + ' matches, ' + ticks + ' ticks).');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

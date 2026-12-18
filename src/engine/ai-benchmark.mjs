@@ -181,10 +181,9 @@ async function runPool(source, jobs, workerCount, progress = () => {}, warmupCou
   let next = 0;
   let completed = 0;
   const started = performance.now();
-  const warmup = Array.from({ length: warmupCount }, (_, i) => ({
-    ...jobs[Math.floor(i * jobs.length / warmupCount)],
-    diagnostics: false, profileAI: false, profileAIInternal: false, rawDecision: false,
-  }));
+  // Include the final workload, which is the highest tier in the standard matrix.
+  const warmup = Array.from({ length: warmupCount }, (_, i) =>
+    jobs[Math.floor((i + 1) * (jobs.length - 1) / warmupCount)]);
   try {
     await new Promise((done, fail) => {
       const assign = worker => {

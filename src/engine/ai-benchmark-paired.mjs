@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
@@ -14,7 +14,7 @@ const metrics = {
   '--raw-decision': ['aiDecisionP95Ms', 'aiDecisionP99Ms'],
 };
 
-function assess(pairs, field) {
+export function assess(pairs, field) {
   assert(pairs.length === 8 || pairs.length === 16);
   const values = pairs.map(({ baseline, candidate }) => {
     assert(Number.isFinite(baseline[field]) && baseline[field] > 0 && Number.isFinite(candidate[field]),
@@ -87,10 +87,16 @@ function run() {
     field, results.filter(row => row.mode === '--profile-ai').reduce((sum, row) => sum + row.metrics[field].median, 0) / conditions.length,
   ]));
   const statuses = results.flatMap(row => Object.values(row.metrics).map(value => value.status));
-  const report = { bundleHashes, averageImprovement, regressionStatus: statuses.includes('regression') ? 'regression' :
-    statuses.includes('uncertain') ? 'uncertain' : 'pass', conditions: results };
+  const report = {
+    bundleHashes, averageImprovement,
+    meetsTargets: averageImprovement.aiStepMsPerSimSecond >= 15 &&
+      averageImprovement.aiDecisionMsPerSimSecond >= 20,
+    regressionStatus: statuses.includes('regression') ? 'regression' :
+      statuses.includes('uncertain') ? 'uncertain' : 'pass',
+    conditions: results,
+  };
   writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
   console.log(JSON.stringify(report, null, 2));
 }
 
-run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run();
