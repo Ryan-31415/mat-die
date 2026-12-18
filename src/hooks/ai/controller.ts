@@ -154,6 +154,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     }
     return positions;
   };
+  const hasGuidedProjectiles = !player.isClone && paths.some(path => path.projectile.type === 'homing-rocket');
   function evaluate(action: Readonly<Action>, skill = player.isShielding || player.isChargingSkill, sampleNoise = true,
     clear?: CoilClearOutcome, track = false) {
     const candidateStarted = profile ? performance.now() : 0;
@@ -163,6 +164,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     const start = predictActionStart(world, player, raw, skill);
     const chargeMotion = id === 'scientist' ? scientistChargeMotion(world, player, start, skill) : undefined;
     const point = { x: player.x, y: player.y };
+    const shieldAt = { x: point.x, isShielding: false, facingRight: start.facingRight };
     const trajectory = track ? [{ ...point }] : undefined;
     let vy = action.jump && canJump ? JUMP_FORCE : player.velocityY;
     let vx = player.velocityX, kx = player.knockbackVelocityX, ky = player.knockbackVelocityY;
@@ -174,11 +176,13 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     let nextCounterAt = opponent.attackCooldownRemaining;
     const direction = player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
     const approaches = direction !== 0 && Math.sign(goal.x - player.x) === direction;
-    const hits = new Uint8Array(paths.length);
-    const guided = paths.map(path => !player.isClone && path.projectile.type === 'homing-rocket' ? { ...path.projectile } : undefined);
-    const guidedTimes = new Float64Array(paths.length);
-    const destroyedGuidedVines = new Set<string>();
-    const candidatePools: { x: number; y: number; width: number; height: number; impactTime: number; damage: number }[] = [];
+    const hits = paths.length ? new Uint8Array(paths.length) : undefined;
+    const guided = hasGuidedProjectiles
+      ? paths.map(path => path.projectile.type === 'homing-rocket' ? { ...path.projectile } : undefined)
+      : undefined;
+    const guidedTimes = guided ? new Float64Array(paths.length) : undefined;
+    let destroyedGuidedVines: Set<string> | undefined;
+    let candidatePools: { x: number; y: number; width: number; height: number; impactTime: number; damage: number }[] | undefined;
     for (let step = 1; step <= frame.steps; step++) {
       let sectionStarted = profile ? performance.now() : 0;
       const priorRisk = risk;
@@ -193,7 +197,6 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       // Later holding is credited only with enough mana for worst-case upkeep;
       // no private shield timer or future regeneration is assumed.
       const shielding = start.isShielding && (step === 1 || player.mana >= player.character!.skill.manaCost * (1 + Math.ceil(elapsed * 10)));
-      const shieldAt = { ...point, isShielding: shielding, facingRight: start.facingRight };
       const flying = player.isFlying && elapsed * 1000 < player.invulnerableDuration;
       const invulnerable = player.isInvulnerable && elapsed * 1000 < player.invulnerableDuration;
       if (step === 1) {
@@ -248,6 +251,9 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         sectionStarted = end;
       }
       if (!invulnerable) {
+        // This view stays local to the candidate and uses the position after movement.
+        shieldAt.x = point.x;
+        shieldAt.isShielding = shielding;
         if (opponentInRange) risk += opponentLineRisk(opponent, point, targets[step], elapsed, now) / frame.steps;
         if (environmentInRange && hazardsByStep) {
           // Removing a coil belongs to this candidate even though its projected position is shared.
@@ -265,12 +271,12 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         if (projectileInRange && environmentInRange) for (const pool of pools) if (elapsed >= pool.impactTime &&
           (!pool.duration || (elapsed - pool.impactTime) * 1000 <= pool.duration) && hazardOverlapsPlayer(point, pool, 8))
           risk += (pool.damage === undefined ? 160 : Math.max(160, pool.damage * 120)) / frame.steps;
-        for (const pool of candidatePools) if (elapsed >= pool.impactTime && overlapsPlayer(point, pool, 8)) risk += Math.max(160, pool.damage * 120) / frame.steps;
+        if (candidatePools) for (const pool of candidatePools) if (elapsed >= pool.impactTime && overlapsPlayer(point, pool, 8)) risk += Math.max(160, pool.damage * 120) / frame.steps;
         if (opponentInRange) for (const hitbox of hitboxes) if (now + elapsed * 1000 - hitbox.createdAt <= hitbox.duration && overlapsPlayer(point, hitbox) &&
-          !shieldFacesX({ ...shieldAt, ...point }, hitbox.sourceX ?? opponent.x + PLAYER_SIZE / 2)) risk += 180 / frame.steps;
+          !shieldFacesX(shieldAt, hitbox.sourceX ?? opponent.x + PLAYER_SIZE / 2)) risk += 180 / frame.steps;
         if (opponentInRange && opponent.isFlying && opponent.invulnerableDuration > elapsed * 1000 && Math.hypot(point.x - targets[step].x, point.y - targets[step].y) < 65) risk += 300 / frame.steps;
         else if (opponentInRange && isMelee(opponent.character!.id) && opponent.attackCooldownRemaining < elapsed * 1000 && Math.abs(point.y - targets[step].y) < PLAYER_SIZE && Math.abs(point.x - targets[step].x) < opponent.character!.attackRange + 15 &&
-          !shieldFacesX({ ...shieldAt, ...point }, targets[step].x + PLAYER_SIZE / 2)) risk += (isMelee(id) && !lowHealth ? 8 : 30) / frame.steps;
+          !shieldFacesX(shieldAt, targets[step].x + PLAYER_SIZE / 2)) risk += (isMelee(id) && !lowHealth ? 8 : 30) / frame.steps;
         if (opponentInRange && isMelee(id) && player.attackCooldownRemaining > elapsed * 1000) {
           const counter = meleeOpportunityAt({ ...opponent, ...targets[step],
             isStunned: opponent.isStunned && opponent.stunDuration > elapsed * 1000,
@@ -289,10 +295,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
           threatMs += end - sectionStarted;
           sectionStarted = end;
         }
-        for (let index = 0; index < paths.length; index++) {
+        if (hits) for (let index = 0; index < paths.length; index++) {
           const path = paths[index], p = path.projectile;
           const phase = path.returning[step] ? 2 : 1;
-          const homing = guided[index];
+          const homing = guided?.[index];
           if ((homing ? now + Math.max(0, elapsed - frame.times[1]) * 1000 - p.createdAt > p.lifetime || !projectileInRange : step > path.endStep) ||
               (hits[index] & phase) || (p.type === 'bat' && (phase === 2 ? p.hasHitReturn : p.hasHitForward))) continue;
           // A bat survives a coil but returns before the fighter-hit phase in
@@ -304,13 +310,13 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
             const before = projectileForecast && error ? forecastPoint(homing, projectileForecast, error, elapsed - dt) : homing;
             x0 = before.x; y0 = before.y;
             const sampleTime = projectileForecast && error && projectileForecast.horizonMs > 0 ? forecastTime(projectileForecast, error, elapsed) : elapsed;
-            stepProjectileMotion(homing, world.players[homing.ownerId - 1], now + Math.max(0, sampleTime - frame.times[1]) * 1000, sampleTime - guidedTimes[index], { ...point, isInvisible: player.isInvisible });
-            guidedTimes[index] = sampleTime;
+            stepProjectileMotion(homing, world.players[homing.ownerId - 1], now + Math.max(0, sampleTime - frame.times[1]) * 1000, sampleTime - guidedTimes![index], { ...point, isInvisible: player.isInvisible });
+            guidedTimes![index] = sampleTime;
             const after = projectileForecast && error ? forecastPoint(homing, projectileForecast, error, elapsed) : homing;
             x1 = after.x; y1 = after.y;
             let contact = Infinity;
             if (environmentInRange) for (const vine of frame.vines) {
-              if (!destroyedGuidedVines.has(vine.id) && now + environmentTime(vine.id, elapsed) * 1000 - vine.createdAt <= vine.duration) {
+              if (!destroyedGuidedVines?.has(vine.id) && now + environmentTime(vine.id, elapsed) * 1000 - vine.createdAt <= vine.duration) {
                 const time = getProjectileCollisionTime({ ...homing, x: x1, y: y1 }, { x: x0, y: y0 }, environmentPoint(vine, elapsed));
                 if (time !== null && time < contact) contact = time;
               }
@@ -320,11 +326,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
             if (contact < body || (outside && body === Infinity)) {
               if (contact < body) for (const vine of frame.vines) {
                 if (getProjectileCollisionTime({ ...homing, x: x1, y: y1 }, { x: x0, y: y0 }, environmentPoint(vine, elapsed)) === contact)
-                  destroyedGuidedVines.add(vine.id);
+                  (destroyedGuidedVines ??= new Set<string>()).add(vine.id);
               }
               if (p.isNapalm) {
                 const poolSize = p.explosionRadius * 2;
-                candidatePools.push({ x: x0 + (x1 - x0) * (contact === Infinity ? 1 : contact) + p.width / 2 - poolSize / 2,
+                (candidatePools ??= []).push({ x: x0 + (x1 - x0) * (contact === Infinity ? 1 : contact) + p.width / 2 - poolSize / 2,
                   y: y0 + (y1 - y0) * (contact === Infinity ? 1 : contact) + p.height / 2 - poolSize / 2,
                   width: poolSize, height: poolSize, impactTime: elapsed, damage: p.firePoolDamage ?? p.damage * 0.1 });
               }
@@ -338,7 +344,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
               if (p.isNapalm) {
                 const contact = getProjectileCollisionTime({ ...homing, x: x1, y: y1 }, { x: x0, y: y0 }, coil) ?? 1;
                 const size = Math.max(p.explosionRadius, p.width / 2, p.height / 2) * 2;
-                candidatePools.push({
+                (candidatePools ??= []).push({
                   x: Math.max(coil.x, Math.min(x0 + (x1 - x0) * contact + p.width / 2, coil.x + coil.width)) - size / 2,
                   y: Math.max(coil.y, Math.min(y0 + (y1 - y0) * contact + p.height / 2, coil.y + coil.height)) - size / 2,
                   width: size, height: size, impactTime: elapsed, damage: p.firePoolDamage ?? p.damage * 0.1 });
@@ -349,7 +355,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
           }
           if (Math.max(x0, x1) + p.width < point.x || Math.min(x0, x1) > point.x + PLAYER_SIZE || Math.max(y0, y1) + p.height < point.y || Math.min(y0, y1) > point.y + PLAYER_SIZE) continue;
           if (checkProjectileCollision({ x: x1, y: y1, width: p.width, height: p.height }, { x: x0, y: y0 }, { ...point, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
-            if (shieldFacesX({ ...shieldAt, ...point }, x0 + p.width / 2)) {
+            if (shieldFacesX(shieldAt, x0 + p.width / 2)) {
               hits[index] = 3;
               continue;
             }
