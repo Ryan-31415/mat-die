@@ -128,6 +128,32 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     const error = frame.environmentErrors.get(id);
     return environment && error ? forecastTime(environment, error, elapsed) : elapsed;
   };
+  const activeEnvironmentZones = <T extends { id: string; x: number; y: number; createdAt: number; duration: number }>(
+    entities: readonly T[], elapsed: number, step?: number,
+  ): T[] => {
+    const active: T[] = [];
+    for (const entity of entities) {
+      if (now + environmentTime(entity.id, elapsed) * 1000 - entity.createdAt <= entity.duration)
+        active.push(environmentPoint(entity, elapsed, step));
+    }
+    return active;
+  };
+  // A frame's elapsed time sequence is identical for all candidate paths.
+  const hazardsByStep: (typeof zones | undefined)[] | undefined = zones.length ? [] : undefined;
+  const lightningByStep: (number[] | undefined)[] | undefined = warnings.length ? [] : undefined;
+  const soulsByStep: (AIFrame['souls'] | undefined)[] | undefined = frame.souls.length ? [] : undefined;
+  const windByStep: (number | null | undefined)[] | undefined = world.sandstormActive ? [] : undefined;
+  const lightningAt = (elapsed: number, dt: number) => {
+    const positions: number[] = [];
+    for (const strike of warnings) {
+      const key = 'lightning:' + strike.x + ':' + strike.warningStart;
+      const strikeTime = environmentTime(key, elapsed), previousStrikeTime = environmentTime(key, elapsed - dt);
+      const strikeIn = (LIGHTNING_WARNING_MS - (now - strike.warningStart)) / 1000;
+      if (strikeTime >= strikeIn && previousStrikeTime < strikeIn)
+        positions.push(environmentPoint({ id: key, x: strike.x, y: 0 }, elapsed).x);
+    }
+    return positions;
+  };
   function evaluate(action: Readonly<Action>, skill = player.isShielding || player.isChargingSkill, sampleNoise = true,
     clear?: CoilClearOutcome, track = false) {
     const candidateStarted = profile ? performance.now() : 0;
@@ -199,7 +225,15 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
           if (next.isGrounded || point.y >= FLOOR_Y) vy = 0;
         }
       }
-      if (environmentInRange && world.sandstormActive && environmentTime('wind', elapsed) * 1000 < world.sandstormTimer) kx += sandstormImpulse(now + elapsed * 1000, dt, world.sandstormDirection);
+      if (environmentInRange && windByStep) {
+        let wind = windByStep[step];
+        if (wind === undefined) {
+          wind = environmentTime('wind', elapsed) * 1000 < world.sandstormTimer
+            ? sandstormImpulse(now + elapsed * 1000, dt, world.sandstormDirection) : null;
+          windByStep[step] = wind;
+        }
+        if (wind !== null) kx += wind;
+      }
       trajectory?.push({ ...point });
       if (archerTactics && !firePoint && fireAtMs <= world.deltaTime * 2 && elapsed * 1000 >= Math.max(0, fireAtMs)) {
         firePoint = { x: point.x, y: point.y, facingRight: step === 1 ? start.facingRight
@@ -215,14 +249,18 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       }
       if (!invulnerable) {
         if (opponentInRange) risk += opponentLineRisk(opponent, point, targets[step], elapsed, now) / frame.steps;
-        if (environmentInRange) for (const zone of zones) if (!(zone.id === clear?.coilId && step >= clear.step) &&
-          now + environmentTime(zone.id, elapsed) * 1000 - zone.createdAt <= zone.duration) risk += hazardRisk(point, environmentPoint(zone, elapsed, step)) / frame.steps;
-        if (environmentInRange) for (const strike of warnings) {
-          const key = 'lightning:' + strike.x + ':' + strike.warningStart;
-          const strikeTime = environmentTime(key, elapsed), previousStrikeTime = environmentTime(key, elapsed - dt);
-          const strikePoint = environmentPoint({ id: key, x: strike.x, y: 0 }, elapsed);
-          const strikeIn = (LIGHTNING_WARNING_MS - (now - strike.warningStart)) / 1000;
-          if (strikeTime >= strikeIn && previousStrikeTime < strikeIn && Math.abs(point.x + PLAYER_SIZE / 2 - strikePoint.x) < LIGHTNING_RADIUS + 8) risk += 240;
+        if (environmentInRange && hazardsByStep) {
+          // Removing a coil belongs to this candidate even though its projected position is shared.
+          const hazards = hazardsByStep[step] ??= activeEnvironmentZones(zones, elapsed, step);
+          for (const zone of hazards) {
+            if (!(zone.id === clear?.coilId && step >= clear.step)) risk += hazardRisk(point, zone) / frame.steps;
+          }
+        }
+        if (environmentInRange && lightningByStep) {
+          const positions = lightningByStep[step] ??= lightningAt(elapsed, dt);
+          for (const x of positions) {
+            if (Math.abs(point.x + PLAYER_SIZE / 2 - x) < LIGHTNING_RADIUS + 8) risk += 240;
+          }
         }
         if (projectileInRange && environmentInRange) for (const pool of pools) if (elapsed >= pool.impactTime &&
           (!pool.duration || (elapsed - pool.impactTime) * 1000 <= pool.duration) && hazardOverlapsPlayer(point, pool, 8))
@@ -327,7 +365,12 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       }
       // Immediate threats remain perceptible even when future prediction is disabled.
       if (step > 1 && prediction < 1) risk = priorRisk + lavaRisk + (risk - priorRisk - lavaRisk) * prediction;
-      if (environmentInRange) for (const zone of frame.souls) if (now + environmentTime(zone.id, elapsed) * 1000 - zone.createdAt <= zone.duration && overlapsPlayer(point, environmentPoint(zone, elapsed))) benefit += ((1 - player.health / player.maxHealth) * 14 + (1 - player.mana / player.maxMana) * 6) * traits.recovery / frame.steps;
+      if (environmentInRange && soulsByStep) {
+        const souls = soulsByStep[step] ??= activeEnvironmentZones(frame.souls, elapsed);
+        for (const zone of souls) {
+          if (overlapsPlayer(point, zone)) benefit += ((1 - player.health / player.maxHealth) * 14 + (1 - player.mana / player.maxMana) * 6) * traits.recovery / frame.steps;
+        }
+      }
       const shieldFront = opponent.isShielding && (point.x - targets[step].x) * (opponent.facingRight ? 1 : -1) > 0;
       if (opponentInRange && id === 'reaper' && flying && !opponent.isInvulnerable &&
           playerOverlapsRect(targets[step], reaperContactGeometry(point))) {
