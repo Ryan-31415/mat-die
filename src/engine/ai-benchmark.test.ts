@@ -26,7 +26,7 @@ describe('headless AI benchmark', () => {
       const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
       const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
       expect(metadata.matches).toBe(6);
-      expect(metadata.schemaVersion).toBe(3);
+      expect(metadata.schemaVersion).toBe(4);
       expect(metadata.aiTiming.enabled).toBe(false);
       expect(metadata.completedMatches).toBe(6);
       expect(metadata.unfinishedMatches).toBe(0);
@@ -57,23 +57,53 @@ describe('headless AI benchmark', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mat-die-bench-'));
     const normal = join(dir, 'normal');
     const profiled = join(dir, 'profiled');
+    const internal = join(dir, 'internal');
     try {
       const args = ['--preset', 'smoke', '--characters', 'archer', '--seconds', '2',
         '--workers', '1', '--no-diagnostics'];
       run(...args, '--out', normal);
       run(...args, '--profile-ai', '--out', profiled);
+      run(...args, '--profile-ai-internal', '--out', internal);
       const load = (path: string) => readFileSync(join(path, 'matches.jsonl'), 'utf8')
         .trim().split('\n').map(line => JSON.parse(line));
       const plainRows = load(normal);
       const profiledRows = load(profiled);
-      const stripTiming = (rows: typeof profiledRows) => rows.map(({ elapsedMs, profileAI, players, ...round }: {
-        elapsedMs: number; profileAI: boolean; players: Array<Record<string, unknown>>;
+      const stripTiming = (rows: typeof profiledRows) => rows.map(({ elapsedMs, profileAI, profileAIInternal, players, ...round }: {
+        elapsedMs: number; profileAI: boolean; profileAIInternal: boolean; players: Array<Record<string, unknown>>;
       }) => ({ ...round, players: players.map(({ aiTiming, ...player }) => player) }));
       expect(stripTiming(profiledRows)).toEqual(stripTiming(plainRows));
+      const internalRows = load(internal);
+      expect(stripTiming(internalRows)).toEqual(stripTiming(plainRows));
+      const internalPhases = ['goal', 'opponentForecast', 'movementSelection', 'combatSelection',
+        'combatCoupling', 'finalization', 'candidateEvaluation', 'candidateMotion', 'candidateThreat',
+        'candidateProjectile', 'candidateBenefit'];
+      for (const round of internalRows) for (const player of round.players) {
+        const timing = player.aiTiming;
+        expect(timing.candidateEvaluation.count).toBeGreaterThanOrEqual(timing.movementSelection.count * 3);
+        expect(timing.goal.count).toBeLessThanOrEqual(player.decisions);
+        for (const phase of internalPhases) {
+          const row = timing[phase];
+          expect(row.totalMs).toBeGreaterThanOrEqual(0);
+          expect(row.histogram.reduce((sum: number, n: number) => sum + n, 0)).toBe(row.count);
+        }
+        for (const phase of ['candidateMotion', 'candidateThreat', 'candidateProjectile', 'candidateBenefit']) {
+          expect(timing[phase].count).toBe(timing.candidateEvaluation.count);
+        }
+      }
+      expect(internalRows.some(round => round.players.some(player => player.aiTiming.candidateEvaluation.count > 0))).toBe(true);
+      const internalMeta = JSON.parse(readFileSync(join(internal, 'metadata.json'), 'utf8'));
+      expect(internalMeta.aiTiming.internalEnabled).toBe(true);
+      expect(internalMeta.aiTiming.phases).toEqual(expect.arrayContaining(internalPhases));
+      const internalSummary = JSON.parse(readFileSync(join(internal, 'summary.json'), 'utf8'));
+      expect(internalSummary.every((row: { aiCandidateEvaluationMsPerSimSecond: number }) =>
+        Number.isFinite(row.aiCandidateEvaluationMsPerSimSecond))).toBe(true);
+      expect(readFileSync(join(internal, 'matches.csv'), 'utf8')).toContain('p1_aiTiming_candidateProjectile_p95UpperMs');
+      expect(readFileSync(join(internal, 'summary.csv'), 'utf8')).toContain('aiCandidateEvaluationMsPerSimSecond');
       for (const round of profiledRows) {
         for (const player of round.players) {
           const timing = player.aiTiming;
           expect(timing).toBeDefined();
+          expect(timing.candidateEvaluation).toBeUndefined();
           expect(timing.step.count).toBeGreaterThanOrEqual(player.decisions);
           expect(timing.perception.count).toBe(player.observations);
           for (const phase of ['learning', 'frame', 'decision', 'input']) {
@@ -87,8 +117,9 @@ describe('headless AI benchmark', () => {
         }
       }
       const metadata = JSON.parse(readFileSync(join(profiled, 'metadata.json'), 'utf8'));
-      expect(metadata.schemaVersion).toBe(3);
+      expect(metadata.schemaVersion).toBe(4);
       expect(metadata.aiTiming.enabled).toBe(true);
+      expect(metadata.aiTiming.internalEnabled).toBe(false);
       expect(metadata.aiTiming.histogramBucketUpperMs).toHaveLength(64);
       const summary = JSON.parse(readFileSync(join(profiled, 'summary.json'), 'utf8'));
       expect(summary.filter((row: { group: string }) => row.group === 'all').every(

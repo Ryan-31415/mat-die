@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { build } from 'esbuild';
-import { AI_TIMING_BUCKET_UPPER_MS, AI_TIMING_PHASES, createAITimingCollector, mergeAITimingProfile, summarizeAITimingProfile } from './ai-benchmark-profile.mjs';
+import { AI_TIMING_BUCKET_UPPER_MS, AI_TIMING_PHASES, AI_INTERNAL_TIMING_PHASES, createAITimingCollector, mergeAITimingProfile, summarizeAITimingProfile } from './ai-benchmark-profile.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(import.meta.url);
 const START_TIME = 10_000;
-const schemaVersion = 3;
+const schemaVersion = 4;
 
 async function bundleEngine() {
   const output = await build({
@@ -60,7 +60,7 @@ function controller(engine, side, agent, timing) {
     reset: previous => engine.createDifficultyRuntime(previous.session),
     step(world, previous) {
       const started = timing ? performance.now() : 0;
-      const state = engine.stepDifficulty(world, settings, previous, side, undefined, timing?.record);
+      const state = engine.stepDifficulty(world, settings, previous, side, undefined, timing?.record, timing?.internalRecord);
       if (timing) timing.record('step', performance.now() - started);
       return { keys: state.keys, state };
     },
@@ -68,8 +68,8 @@ function controller(engine, side, agent, timing) {
 }
 
 function runMatch(engine, job) {
-  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks, profileAI } = job;
-  const timing = profileAI ? [createAITimingCollector(), createAITimingCollector()] : null;
+  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks, profileAI, profileAIInternal } = job;
+  const timing = profileAI ? [createAITimingCollector(profileAIInternal), createAITimingCollector(profileAIInternal)] : null;
   const game = engine.createRound({
     players: [engine.CHARACTERS[p1.character], engine.CHARACTERS[p2.character]],
     gameMode: 'multi', mapId: map, roundTimeLimit: seconds,
@@ -132,6 +132,7 @@ function makeJobs(config) {
               id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
               p1: swap ? B : A, p2: swap ? A : B,
               seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics, profileAI: config.profileAI,
+              profileAIInternal: config.profileAIInternal,
             });
           }
         }
@@ -248,7 +249,7 @@ function summarize(results) {
     }
   }
   return [...groups.values()].map(({ _aiTiming, ...row }) => ({
-    ...row, ...summarizeAITimingProfile(_aiTiming),
+    ...row, ...summarizeAITimingProfile(_aiTiming, row.simulatedMs),
     ...(_aiTiming ? {
       aiDecisionsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.count * 1000 / row.simulatedMs : null,
       aiDecisionMsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.totalMs * 1000 / row.simulatedMs : null,
@@ -279,7 +280,7 @@ function matchCsvRow(match) {
     p2Difficulty: p2.difficulty, p2Character: p2.character, p2Seed: p2.seed };
   for (let i = 0; i < 2; i++) {
     Object.assign(row, flattenNumbers(players[i], 'p' + (i + 1)));
-    if (players[i].aiTiming) for (const phase of AI_TIMING_PHASES) {
+    if (players[i].aiTiming) for (const phase of Object.keys(players[i].aiTiming)) {
       const timing = players[i].aiTiming[phase];
       for (const key of ['meanMs', 'p50UpperMs', 'p95UpperMs', 'p99UpperMs']) {
         if (key in timing) row['p' + (i + 1) + '_aiTiming_' + phase + '_' + key] = timing[key];
@@ -329,7 +330,8 @@ function parseConfig(engine, args) {
     seconds, maxTicks,
     workers: integer(args.workers, Math.max(1, Math.min(8, availableParallelism() - 1)), 1, 256, 'workers'),
     diagnostics: !args['no-diagnostics'],
-    profileAI: !!args['profile-ai'],
+    profileAI: !!(args['profile-ai'] || args['profile-ai-internal']),
+    profileAIInternal: !!args['profile-ai-internal'],
   };
 }
 
@@ -344,13 +346,13 @@ async function selfTest(source, engine) {
   }
   const serial = await runPool(source, jobs, 1);
   const parallel = await runPool(source, jobs, 2);
-  const stable = rows => rows.map(({ elapsedMs, profileAI, players, ...row }) => ({
+  const stable = rows => rows.map(({ elapsedMs, profileAI, profileAIInternal, players, ...row }) => ({
     ...row, players: players.map(({ aiTiming, ...player }) => player),
   }));
   assert.deepEqual(stable(serial.results), stable(parallel.results), 'Worker count changed simulation results');
   assert(serial.results.every(row => row.players.every(p => p.decisions > 0)));
   assert(serial.results.some(row => row.players.some(p => p.attempts > 0)), 'No combat actions recorded');
-  const profiledJobs = jobs.map(job => ({ ...job, profileAI: true }));
+  const profiledJobs = jobs.map(job => ({ ...job, profileAI: true, profileAIInternal: true }));
   const profiled = await runPool(source, profiledJobs, 2);
   assert.deepEqual(stable(serial.results), stable(profiled.results), 'Profiling changed simulation results');
   for (const match of profiled.results) for (const player of match.players) {
@@ -360,6 +362,19 @@ async function selfTest(source, engine) {
     assert.equal(player.aiTiming.perception.count, player.observations);
     assert(player.aiTiming.step.count >= player.decisions);
     assert(player.aiTiming.decision.totalMs >= 0);
+    const timing = player.aiTiming;
+    assert(timing.goal.count <= player.decisions);
+    assert(timing.movementSelection.count <= timing.goal.count);
+    assert.equal(timing.combatSelection.count, timing.movementSelection.count);
+    assert.equal(timing.combatCoupling.count, timing.movementSelection.count);
+    assert.equal(timing.finalization.count, timing.movementSelection.count);
+    assert(timing.candidateEvaluation.count >= timing.movementSelection.count * 3);
+    for (const phase of AI_INTERNAL_TIMING_PHASES) {
+      assert.equal(timing[phase].histogram.reduce((sum, n) => sum + n, 0), timing[phase].count);
+    }
+    for (const phase of ['candidateMotion', 'candidateThreat', 'candidateProjectile', 'candidateBenefit']) {
+      assert.equal(timing[phase].count, timing.candidateEvaluation.count);
+    }
   }
   const timingSummary = summarize(profiled.results);
   assert(timingSummary.filter(row => row.group === 'all').every(row =>
@@ -376,10 +391,10 @@ async function main() {
     difficulties: { type: 'string' }, characters: { type: 'string' }, maps: { type: 'string' },
     seeds: { type: 'string' }, seed: { type: 'string' }, seconds: { type: 'string' }, 'max-ticks': { type: 'string' },
     workers: { type: 'string' }, out: { type: 'string' }, 'no-diagnostics': { type: 'boolean' },
-    'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' }, 'profile-ai': { type: 'boolean' },
+    'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' }, 'profile-ai': { type: 'boolean' }, 'profile-ai-internal': { type: 'boolean' },
   } });
   if (args.help) {
-    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--out DIR] [--no-diagnostics] [--profile-ai] [--dry-run] [--self-test]');
+    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--out DIR] [--no-diagnostics] [--profile-ai] [--profile-ai-internal] [--dry-run] [--self-test]');
     return;
   }
   const source = await bundleEngine();
@@ -412,7 +427,8 @@ async function main() {
     schemaVersion, commit, dirty: status === null ? null : status.length > 0,
     completedAt: new Date().toISOString(), node: process.version, cpu: cpus()[0]?.model,
     availableParallelism: availableParallelism(), config,
-    aiTiming: { enabled: config.profileAI, phases: AI_TIMING_PHASES,
+    aiTiming: { enabled: config.profileAI, internalEnabled: config.profileAIInternal,
+      phases: config.profileAIInternal ? [...AI_TIMING_PHASES, ...AI_INTERNAL_TIMING_PHASES] : AI_TIMING_PHASES,
       percentileMethod: 'mergeable log histogram; approximate upper bound in milliseconds; null on overflow',
       histogramBucketUpperMs: AI_TIMING_BUCKET_UPPER_MS },
     settings: Object.fromEntries(config.difficulties.map(id => [id, engine.createAISettings(id)])),

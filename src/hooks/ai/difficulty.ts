@@ -1,6 +1,6 @@
 import { AI_TRAIT_LABELS, AI_INPUT_LABELS, NEUTRAL_AI_TRAITS, type AISettings, type AITraits, type AITrait, type AIInputKey } from '@/types/ai';
 import type { KeyboardState } from '../useKeyboard';
-import { decideAI, emptyAIKeys, type PositionDecision } from './controller';
+import { decideAI, emptyAIKeys, type PositionDecision, type AIInternalTimingObserver } from './controller';
 import { createOpponentModel, observeOpponent, resetObservation, type OpponentModel } from './learning';
 import { createPerceptionMemory, perceiveWorld, type PerceptionMemory } from './perception';
 import { gaussian, seededRandom } from './random';
@@ -64,7 +64,7 @@ function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number) {
 
 /** Pure transition. Every random draw and queue update is local to the returned state. */
 export function stepDifficulty(world: AIWorld, settings: AISettings, previous: DifficultyRuntime, observerId: 1 | 2 = 2,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver): DifficultyRuntime {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver, internalProfile?: AIInternalTimingObserver): DifficultyRuntime {
   const parameters = settings.parameters;
   const activeTime = previous.activeTime + Math.max(0, world.deltaTime);
   const rng = seededRandom(previous.session.randomState);
@@ -108,7 +108,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     const traits = resolveTraits(settings, previous.session);
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
-    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next }, diagnosePosition);
+    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next }, diagnosePosition, internalProfile);
     if (profile) profile('decision', performance.now() - decisionStarted);
     memory = decision.memory;
     decisionsMade++;

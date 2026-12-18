@@ -82,6 +82,7 @@ output folder is never overwritten. Files:
   settings, experiment configuration, runtime environment, total ticks and
   throughput. Written last; absence means the run is incomplete.
 
+Schema version 4 adds optional internal decision timing (see below); existing timing fields are preserved.
 Schema version 3 adds optional `aiTiming` in match results, grouped AI timing
 metrics in summaries, and bucket definitions in metadata. All schema version 2
 fields are preserved. Schema version 2 adds `unfinished`, `completedGames`, `koGames`,
@@ -148,6 +149,54 @@ with `--difficulties hard,perfect --profile-ai --workers 1` and compare the
 *different rates* per difficulty, so also compare calls per simulated second
 and total milliseconds per simulated second. Profiling does not change RNG
 calls or player inputs; the self-test checks outcomes with and without it.
+
+### Internal decision timing (`--profile-ai-internal`)
+
+This flag implies `--profile-ai` and adds timing inside `decideAI`. Ordinary
+`--profile-ai` retains the original coarse phases. For example:
+
+```sh
+npm run bench:ai -- --difficulties expert,perfect --characters scientist --maps volcano --seeds 2 --seed 731 --seconds 30 --workers 1 --profile-ai-internal
+npm run bench:ai -- --difficulties hard,perfect --characters ninja --maps wasteland --seeds 2 --seed 731 --seconds 30 --workers 1 --profile-ai-internal
+```
+
+Top-level internal phases (one sample per executed section):
+- `goal`: navigation goal/strategy selection.
+- `opponentForecast`: initial opponent trajectory and target samples.
+- `movementSelection`: initial candidates, movement selection and Archer shot alternatives.
+- `combatSelection`: attack/skill/ultimate proposal generation via `chooseCombat`.
+- `combatCoupling`: proposal re-evaluation, survival alternatives and final risk.
+- `finalization`: key mapping, memory updates and optional position diagnostics.
+
+Nested candidate phases (one sample per invocation of `evaluate`, including
+initial movement, combat proposals and final risk re-evaluation):
+- `candidateEvaluation`: inclusive full candidate evaluation.
+- `candidateMotion`: summed forecast-step movement/platform simulation, including lava check.
+- `candidateThreat`: summed non-projectile risk evaluation (opponent, zones,
+  lightning, pools, melee hitboxes and counter opportunities).
+- `candidateProjectile`: summed projectile loop (guided motion, collision and risk).
+- `candidateBenefit`: summed risk adjustment and offensive/recovery benefit scoring.
+
+The four candidate subphases sum durations across forecast steps **within one
+candidate**, not across an entire decision. A phase with no work can be zero.
+Candidate initialization, final scoring and measurement overhead are not
+included in these four subphases. Early returns may skip top-level phases.
+Parent timings include child work and instrumentation; **do not add parent
+and child totals**. Target lookups performed during combat are included in their
+calling phase, not in the initial opponent forecast phase. Internal phases are
+not an exhaustive partition of decision time.
+
+All internal phases export counts, total/mean/max time and merged approximate
+p50/p95/p99 upper bounds using the existing histogram scheme. Summary adds
+`ai<Phase>MsPerSimSecond` and `ai<Phase>CallsPerSimSecond`, e.g.
+`aiCandidateProjectileMsPerSimSecond`. Match CSV includes scalar fields;
+JSONL retains the histograms. Metadata records `internalEnabled` and phase names.
+
+Detailed timing uses multiple clock reads inside each forecast step and may
+substantially inflate parent timings; use it to locate expensive sections,
+not as a direct replacement for coarse or unprofiled latency measurements.
+Compare runs with the same flag, seeds, machine and worker count. Profiling
+does not intentionally change the strategy, RNG draws or input scheduling.
 
 ### Damage metrics (per player)
 

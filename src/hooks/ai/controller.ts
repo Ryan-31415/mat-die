@@ -46,9 +46,14 @@ export interface PositionDecision {
   rangedWork?: { movementEvaluations: number; scatterCalls: number; rocketCalls: number };
 }
 
+export type AIInternalTimingPhase = 'goal' | 'opponentForecast' | 'movementSelection' | 'combatSelection' |
+  'combatCoupling' | 'finalization' | 'candidateEvaluation' | 'candidateMotion' | 'candidateThreat' |
+  'candidateProjectile' | 'candidateBenefit';
+export type AIInternalTimingObserver = (phase: AIInternalTimingPhase, durationMs: number) => void;
+
 /** Deterministic: neither the frame, the learning model nor the prior memory is mutated. */
 export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = createOpponentModel(), previous?: AIMemory, options?: AIDecisionOptions,
-  diagnosePosition?: (decision: PositionDecision) => void): AIDecision {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver): AIDecision {
   const parameters = options?.parameters ?? AI_PRESETS.perfect;
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const prediction = parameters.prediction / 100;
@@ -64,7 +69,9 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const opponent = world.players[player.id === 1 ? 1 : 0];
   const keys = emptyAIKeys();
   if (!player.character || !opponent.character || player.health <= 0 || opponent.health <= 0) return { keys, memory: previous ?? createAIMemory(player, now), risk: 0 };
+  const goalStarted = profile ? performance.now() : 0;
   const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits);
+  if (profile) profile('goal', performance.now() - goalStarted);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
@@ -79,6 +86,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const canJump = !player.isJumping && !player.rootDuration && (player.isGrounded || now - player.lastGroundedTime < COYOTE_TIME);
   const currentPlatform = support(player, platforms);
 
+  const forecastStarted = profile ? performance.now() : 0;
   const forecast = options?.parameters.forecasts.opponent ?? frame.forecasts?.opponent;
   const enemyFuture = [{ x: opponent.x, y: opponent.y, confidence: 0 }];
   const forecastHorizon = forecast ? prediction > 0 ? forecast.horizonMs / 1000 : 0 : AI_STEPS * AI_DT;
@@ -107,6 +115,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     return result;
   };
   const targets = Array.from({ length: frame.steps + 1 }, (_, step) => targetAt(frame.times[step]));
+  if (profile) profile('opponentForecast', performance.now() - forecastStarted);
   const environment = options?.parameters.forecasts.environment ?? frame.forecasts?.environment;
   const projectileForecast = options?.parameters.forecasts.projectiles ?? frame.forecasts?.projectiles;
   const environmentPoint = <T extends { x: number; y: number; id: string }>(entity: T, elapsed: number, step?: number): T => {
@@ -121,6 +130,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   };
   function evaluate(action: Readonly<Action>, skill = player.isShielding || player.isChargingSkill, sampleNoise = true,
     clear?: CoilClearOutcome, track = false) {
+    const candidateStarted = profile ? performance.now() : 0;
+    let motionMs = 0, threatMs = 0, projectileMs = 0, benefitMs = 0;
     const input = { left: action.direction < 0, right: action.direction > 0, jump: action.jump, down: action.drop };
     const raw = player.isHacked ? { left: input.right, right: input.left, jump: input.down, down: input.jump } : input;
     const start = predictActionStart(world, player, raw, skill);
@@ -143,6 +154,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     const destroyedGuidedVines = new Set<string>();
     const candidatePools: { x: number; y: number; width: number; height: number; impactTime: number; damage: number }[] = [];
     for (let step = 1; step <= frame.steps; step++) {
+      let sectionStarted = profile ? performance.now() : 0;
       const priorRisk = risk;
       const dt = frame.times[step] - frame.times[step - 1];
       const opponentInRange = !forecast || step === 1 || elapsed + dt <= forecastHorizon + 1e-9;
@@ -196,6 +208,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       travelCost += (Math.abs(point.x - goal.x) + Math.abs(point.y - goal.y) * 1.3) / frame.steps;
       const lavaRisk = mapId === 'volcano' && point.y >= FLOOR_Y - 1 && !invulnerable ? 1600 / frame.steps : 0;
       risk += lavaRisk;
+      if (profile) {
+        const end = performance.now();
+        motionMs += end - sectionStarted;
+        sectionStarted = end;
+      }
       if (!invulnerable) {
         if (opponentInRange) risk += opponentLineRisk(opponent, point, targets[step], elapsed, now) / frame.steps;
         if (environmentInRange) for (const zone of zones) if (!(zone.id === clear?.coilId && step >= clear.step) &&
@@ -228,6 +245,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
             nextCounterAt = counter;
             risk += opponent.character!.attackDamage * (isOvertime ? 4 : 2);
           }
+        }
+        if (profile) {
+          const end = performance.now();
+          threatMs += end - sectionStarted;
+          sectionStarted = end;
         }
         for (let index = 0; index < paths.length; index++) {
           const path = paths[index], p = path.projectile;
@@ -297,6 +319,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
             risk += (100 + (p.damage + sustained) * (isOvertime ? 4 : 2)) * (1 - elapsed * 0.4); hits[index] |= phase;
           }
         }
+        if (profile) {
+          const end = performance.now();
+          projectileMs += end - sectionStarted;
+          sectionStarted = end;
+        }
       }
       // Immediate threats remain perceptible even when future prediction is disabled.
       if (step > 1 && prediction < 1) risk = priorRisk + lavaRisk + (risk - priorRisk - lavaRisk) * prediction;
@@ -321,11 +348,21 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         }
       } else if (opponentInRange && !opponent.isInvulnerable && !opponent.isEvading && !shieldFront && player.attackCooldownRemaining <= elapsed * 1000 && Math.abs(point.y - targets[step].y) < 30 && Math.abs(point.x - targets[step].x) < (id === 'hunter' ? 275 : player.character!.attackRange)) benefit += player.character!.attackDamage * (player.napalmDuration > elapsed * 1000 ? 2.5 : 1.3) * traits.aggression / frame.steps;
       if (mapId === 'graveyard') risk += Math.max(0, FLOOR_Y - point.y) / 4000 / frame.steps;
+      if (profile) benefitMs += performance.now() - sectionStarted;
     }
     if (mapId === 'volcano' && !player.isFlying && vy > 0 && !platforms.some(p => p.id !== 'ground' && p.y >= point.y + PLAYER_SIZE && point.x + PLAYER_SIZE > p.x && point.x < p.x + p.width)) risk += 130;
     const noise = sampleNoise && parameters.noise > 0 && options ? gaussian(options.random) * parameters.noise : 0;
-    return { action, risk, benefit, noise, trajectory, firePoint, score: risk * (lowHealth ? 1.4 : 1) * traits.defense + travelCost * (strategy === 'escape' || strategy === 'flank' ? 0.28 : 0.16) - benefit + (action.jump ? 7 : 0) + (action.drop ? 3 : 0) + (action.direction ? 0.5 : 0) + noise };
+    const result = { action, risk, benefit, noise, trajectory, firePoint, score: risk * (lowHealth ? 1.4 : 1) * traits.defense + travelCost * (strategy === 'escape' || strategy === 'flank' ? 0.28 : 0.16) - benefit + (action.jump ? 7 : 0) + (action.drop ? 3 : 0) + (action.direction ? 0.5 : 0) + noise };
+    if (profile) {
+      profile('candidateEvaluation', performance.now() - candidateStarted);
+      profile('candidateMotion', motionMs);
+      profile('candidateThreat', threatMs);
+      profile('candidateProjectile', projectileMs);
+      profile('candidateBenefit', benefitMs);
+    }
+    return result;
   }
+  const movementStarted = profile ? performance.now() : 0;
   const candidates: Action[] = [];
   for (const direction of [0, -1, 1] as Direction[]) {
     candidates.push({ direction, jump: false, drop: false });
@@ -384,8 +421,12 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       if (archerTactics) selectedArcherShot = archerShots.get(`${turn.action.direction}:${turn.action.jump}:${turn.action.drop}`);
     }
   }
+  if (profile) profile('movementSelection', performance.now() - movementStarted);
+  const combatStarted = profile ? performance.now() : 0;
   let combat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, options,
     selectedArcherShot);
+  if (profile) profile('combatSelection', performance.now() - combatStarted);
+  const couplingStarted = profile ? performance.now() : 0;
   let coupledRisk: number | undefined;
   let coilDecision: AIDecision['coilDecision'];
   const coilId = id === 'hunter' ? singleCoilSurvivalContext(frame, player) : undefined;
@@ -453,6 +494,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const finalRisk = coupledRisk ?? (changedSkillMotion ? evaluate(finalAction, combat.skill, false).risk
     : changedMovement ? evaluated.find(c => c.action.direction === finalAction.direction && c.action.jump === finalAction.jump && c.action.drop === finalAction.drop)?.risk
       ?? evaluate(finalAction, combat.skill, false).risk : best.risk);
+  if (profile) profile('combatCoupling', performance.now() - couplingStarted);
+  const finalizationStarted = profile ? performance.now() : 0;
   // This status comes from the matured observation. Failed adaptation uses familiar
   // controls again on this decision, allowing lower tiers to make repeated mistakes.
   const compensate = player.isHacked && (parameters.controlAdaptation === 100 || (options?.random() ?? 0) < parameters.controlAdaptation / 100);
@@ -495,5 +538,6 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         benefit: candidate.benefit, score: candidate.score })),
     });
   }
+  if (profile) profile('finalization', performance.now() - finalizationStarted);
   return coilDecision ? { keys, memory, risk: finalRisk, coilDecision } : { keys, memory, risk: finalRisk };
 }
