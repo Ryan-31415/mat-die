@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -8,37 +9,38 @@ import { createRequire } from 'node:module';
 import { availableParallelism, cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { build } from 'esbuild';
-import { AI_TIMING_BUCKET_UPPER_MS, AI_TIMING_PHASES, AI_INTERNAL_TIMING_PHASES, createAITimingCollector, mergeAITimingProfile, summarizeAITimingProfile } from './ai-benchmark-profile.mjs';
+import { AI_TIMING_BUCKET_UPPER_MS, AI_TIMING_PHASES, AI_INTERNAL_TIMING_PHASES, createAITimingCollector, mergeAITimingProfile, rawDecisionPercentiles, summarizeAITimingProfile } from './ai-benchmark-profile.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(import.meta.url);
 const START_TIME = 10_000;
 const schemaVersion = 4;
 
-async function bundleEngine() {
+export async function bundleEngine(sourceRoot = root) {
   const output = await build({
     stdin: {
       contents: [
         "export { createRound, LOGIC_TICK_MS } from './src/engine/round';",
         "export { EMPTY_INPUT } from './src/engine/input';",
+        "export { createSeededEngineRandom } from './src/engine/random';",
         "export { CHARACTERS } from './src/types/game';",
         "export { MAPS } from './src/types/map';",
         "export { AI_PRESET_IDS, createAISettings } from './src/types/ai';",
         "export { createDifficultySession, createDifficultyRuntime, stepDifficulty } from './src/hooks/ai/difficulty';",
       ].join('\n'),
-      resolveDir: root, loader: 'ts',
+      resolveDir: sourceRoot, loader: 'ts',
     },
     bundle: true, write: false, platform: 'node', format: 'cjs',
-    alias: { '@': resolve(root, 'src') }, external: ['react'],
+    alias: { '@': resolve(sourceRoot, 'src') }, external: ['react'],
   });
   return output.outputFiles[0].text;
 }
 
-function loadEngine(source) {
+export function loadEngine(source) {
   const module = { exports: {} };
   new Function('require', 'module', 'exports', source)(require, module, module.exports);
   return module.exports;
@@ -53,30 +55,59 @@ function seedFor(base, index, stream) {
   return (value ^ (value >>> 16)) >>> 0;
 }
 
-function controller(engine, side, agent, timing) {
+function controller(engine, side, agent, timing, trace) {
   const settings = engine.createAISettings(agent.difficulty);
   return {
     initial: () => engine.createDifficultyRuntime(engine.createDifficultySession(agent.seed)),
     reset: previous => engine.createDifficultyRuntime(previous.session),
     step(world, previous) {
       const started = timing ? performance.now() : 0;
-      const state = engine.stepDifficulty(world, settings, previous, side, undefined, timing?.record, timing?.internalRecord);
+      const diagnose = trace ? decision => trace.decisions.push({ side, decision }) : undefined;
+      const state = engine.stepDifficulty(world, settings, previous, side, diagnose, timing?.record, timing?.internalRecord);
       if (timing) timing.record('step', performance.now() - started);
       return { keys: state.keys, state };
     },
   };
 }
 
-function runMatch(engine, job) {
-  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks, profileAI, profileAIInternal } = job;
-  const timing = profileAI ? [createAITimingCollector(profileAIInternal), createAITimingCollector(profileAIInternal)] : null;
+export function createMatch(engine, job, timing, trace) {
+  const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks } = job;
+  const random = trace && engine.createSeededEngineRandom(environmentSeed);
   const game = engine.createRound({
     players: [engine.CHARACTERS[p1.character], engine.CHARACTERS[p2.character]],
     gameMode: 'multi', mapId: map, roundTimeLimit: seconds,
     seed: environmentSeed, startTime: START_TIME, collectDiagnostics: diagnostics,
-    runtime: { controllers: { 1: controller(engine, 1, p1, timing?.[0]), 2: controller(engine, 2, p2, timing?.[1]) } },
+    runtime: {
+      controllers: { 1: controller(engine, 1, p1, timing?.[0], trace), 2: controller(engine, 2, p2, timing?.[1], trace) },
+      ...(trace && { random(...args) {
+        const value = random(...args);
+        trace.random.push([...args, value]);
+        return value;
+      } }),
+    },
   });
   const limit = seconds === 0 ? (maxTicks ?? Infinity) : Math.ceil(seconds * 1000 / engine.LOGIC_TICK_MS) + 2;
+  return { game, limit };
+}
+
+function runMatch(engine, job) {
+  const { seconds, maxTicks, profileAI, profileAIInternal, rawDecision } = job;
+  const timing = profileAI ? [createAITimingCollector(profileAIInternal), createAITimingCollector(profileAIInternal)] : null;
+  const samples = rawDecision ? timing.map(collector => {
+    const values = new Float64Array(seconds
+      ? Math.ceil(seconds * 1000 / engine.LOGIC_TICK_MS) + 2 : maxTicks);
+    let count = 0;
+    const record = collector.record;
+    collector.record = (phase, durationMs) => {
+      if (phase === 'decision') {
+        if (count === values.length) throw new Error('Decision sample buffer exhausted');
+        values[count++] = durationMs;
+      }
+      record(phase, durationMs);
+    };
+    return () => Array.from(values.subarray(0, count));
+  }) : null;
+  const { game, limit } = createMatch(engine, job, timing);
   const started = performance.now();
   while (game.state.isRoundActive && game.tick < limit) game.step(engine.EMPTY_INPUT);
   const elapsedMs = performance.now() - started;
@@ -91,6 +122,7 @@ function runMatch(engine, job) {
       health: p.health, maxHealth: p.maxHealth, healthRatio: p.health / p.maxHealth, mana: p.mana,
       decisions: ai.decisionsMade, observations: ai.observationsTaken,
       ...(timing ? { aiTiming: timing[i].snapshot() } : {}),
+      ...(samples ? { decisionSamplesMs: samples[i]() } : {}),
       ...(stats ? {
         attempts: stats.attempts[i], hits: stats.hits[i],
         directDamage: stats.directDamage[i], effectiveDamage: stats.effectiveDamage[i],
@@ -115,7 +147,7 @@ function runMatch(engine, job) {
   };
 }
 
-function makeJobs(config) {
+export function makeJobs(config) {
   const agents = config.difficulties.flatMap(difficulty => config.characters.map(character => ({ difficulty, character })));
   const jobs = [];
   // Unordered agent pairs (including mirrors), both seats for each map/seed.
@@ -132,7 +164,7 @@ function makeJobs(config) {
               id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
               p1: swap ? B : A, p2: swap ? A : B,
               seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics, profileAI: config.profileAI,
-              profileAIInternal: config.profileAIInternal,
+              profileAIInternal: config.profileAIInternal, rawDecision: config.rawDecision,
             });
           }
         }
@@ -142,13 +174,17 @@ function makeJobs(config) {
   return jobs;
 }
 
-async function runPool(source, jobs, workerCount, progress = () => {}) {
+async function runPool(source, jobs, workerCount, progress = () => {}, warmupCount = 0) {
   const count = Math.min(workerCount, jobs.length);
   const results = new Array(jobs.length);
   const workers = [];
   let next = 0;
   let completed = 0;
   const started = performance.now();
+  const warmup = Array.from({ length: warmupCount }, (_, i) => ({
+    ...jobs[Math.floor(i * jobs.length / warmupCount)],
+    diagnostics: false, profileAI: false, profileAIInternal: false, rawDecision: false,
+  }));
   try {
     await new Promise((done, fail) => {
       const assign = worker => {
@@ -159,7 +195,7 @@ async function runPool(source, jobs, workerCount, progress = () => {}) {
         worker.postMessage(batch);
       };
       for (let i = 0; i < count; i++) {
-        const worker = new Worker(new URL(import.meta.url), { workerData: { source }, execArgv: [] });
+        const worker = new Worker(new URL(import.meta.url), { workerData: { source, warmup }, execArgv: [] });
         workers.push(worker);
         worker.on('error', fail);
         worker.on('exit', code => {
@@ -226,9 +262,13 @@ function summarize(results) {
       row.profiledGames++;
       row._aiTiming = mergeAITimingProfile(row._aiTiming, player.aiTiming);
     }
+    if (player.decisionSamplesMs && group === 'all') {
+      const samples = row._decisionSamples ??= [];
+      for (const duration of player.decisionSamplesMs) samples.push(duration);
+    }
     if (player.attempts !== undefined) {
       row.diagnosticGames++;
-      const { health, maxHealth, healthRatio, mana, decisions, observations, aiTiming, ...metrics } = player;
+      const { health, maxHealth, healthRatio, mana, decisions, observations, aiTiming, decisionSamplesMs, ...metrics } = player;
       for (const [name, value] of Object.entries(flattenNumbers(metrics))) row[name] = (row[name] ?? 0) + value;
     }
     groups.set(id, row);
@@ -248,8 +288,9 @@ function summarize(results) {
       add('pair', own.difficulty + '/' + opponent.difficulty, win, player, match);
     }
   }
-  return [...groups.values()].map(({ _aiTiming, ...row }) => ({
+  return [...groups.values()].map(({ _aiTiming, _decisionSamples, ...row }) => ({
     ...row, ...summarizeAITimingProfile(_aiTiming, row.simulatedMs),
+    ...(_decisionSamples?.length ? rawDecisionPercentiles(_decisionSamples, _aiTiming.decision) : {}),
     ...(_aiTiming ? {
       aiDecisionsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.count * 1000 / row.simulatedMs : null,
       aiDecisionMsPerSimSecond: row.simulatedMs > 0 ? _aiTiming.decision.totalMs * 1000 / row.simulatedMs : null,
@@ -295,7 +336,7 @@ function git(args) {
   catch { return null; }
 }
 
-function parseConfig(engine, args) {
+export function parseConfig(engine, args) {
   const all = { difficulties: [...engine.AI_PRESET_IDS], characters: Object.keys(engine.CHARACTERS), maps: Object.keys(engine.MAPS) };
   const presets = {
     smoke: { difficulties: ['easy', 'perfect'], characters: ['gladiator', 'archer'], maps: ['default'], seeds: 1, seconds: 3 },
@@ -320,6 +361,9 @@ function parseConfig(engine, args) {
   const seconds = args.seconds === 'unlimited' ? 0 : integer(args.seconds, defaults.seconds, 0, 600, 'seconds');
   const maxTicks = args['max-ticks'] === undefined ? null : integer(args['max-ticks'], null, 1, Number.MAX_SAFE_INTEGER, 'max-ticks');
   assert(maxTicks === null || seconds === 0, '--max-ticks requires an unlimited match');
+  const rawDecision = !!args['raw-decision'];
+  assert(!rawDecision || (!args['profile-ai-internal'] && (seconds > 0 || maxTicks !== null)),
+    '--raw-decision requires a bounded match and cannot be combined with internal profiling');
   return {
     preset,
     difficulties: selected(args.difficulties, defaults.difficulties, all.difficulties, 'difficulties'),
@@ -330,8 +374,10 @@ function parseConfig(engine, args) {
     seconds, maxTicks,
     workers: integer(args.workers, Math.max(1, Math.min(8, availableParallelism() - 1)), 1, 256, 'workers'),
     diagnostics: !args['no-diagnostics'],
-    profileAI: !!(args['profile-ai'] || args['profile-ai-internal']),
+    profileAI: !!(args['profile-ai'] || args['profile-ai-internal'] || rawDecision),
     profileAIInternal: !!args['profile-ai-internal'],
+    rawDecision,
+    warmup: integer(args.warmup, 0, 0, 100, 'warmup'),
   };
 }
 
@@ -391,13 +437,15 @@ async function main() {
     difficulties: { type: 'string' }, characters: { type: 'string' }, maps: { type: 'string' },
     seeds: { type: 'string' }, seed: { type: 'string' }, seconds: { type: 'string' }, 'max-ticks': { type: 'string' },
     workers: { type: 'string' }, out: { type: 'string' }, 'no-diagnostics': { type: 'boolean' },
+    warmup: { type: 'string' }, 'source-root': { type: 'string' }, 'raw-decision': { type: 'boolean' },
     'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' }, 'profile-ai': { type: 'boolean' }, 'profile-ai-internal': { type: 'boolean' },
   } });
   if (args.help) {
-    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--out DIR] [--no-diagnostics] [--profile-ai] [--profile-ai-internal] [--dry-run] [--self-test]');
+    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--warmup N] [--source-root DIR] [--out DIR] [--no-diagnostics] [--profile-ai] [--profile-ai-internal] [--raw-decision] [--dry-run] [--self-test]');
     return;
   }
-  const source = await bundleEngine();
+  const sourceRoot = args['source-root'] ? resolve(args['source-root']) : undefined;
+  const source = await bundleEngine(sourceRoot);
   const engine = loadEngine(source);
   if (args['self-test']) return selfTest(source, engine);
   const config = parseConfig(engine, args);
@@ -420,14 +468,16 @@ async function main() {
       console.error(n + '/' + total + ' matches (' + (100 * n / total).toFixed(1) + '%)');
       lastUpdate = now;
     }
-  });
+  }, config.warmup);
   const summary = summarize(run.results);
   const ticks = run.results.reduce((n, row) => n + row.ticks, 0);
   const metadata = {
-    schemaVersion, commit, dirty: status === null ? null : status.length > 0,
+    schemaVersion, commit: sourceRoot ? null : commit, dirty: sourceRoot || status === null ? null : status.length > 0,
+    ...(sourceRoot && { sourceRoot, harnessCommit: commit }),
+    engineBundleSha256: createHash('sha256').update(source).digest('hex'),
     completedAt: new Date().toISOString(), node: process.version, cpu: cpus()[0]?.model,
     availableParallelism: availableParallelism(), config,
-    aiTiming: { enabled: config.profileAI, internalEnabled: config.profileAIInternal,
+    aiTiming: { enabled: config.profileAI, internalEnabled: config.profileAIInternal, rawDecisionEnabled: config.rawDecision,
       phases: config.profileAIInternal ? [...AI_TIMING_PHASES, ...AI_INTERNAL_TIMING_PHASES] : AI_TIMING_PHASES,
       percentileMethod: 'mergeable log histogram; approximate upper bound in milliseconds; null on overflow',
       histogramBucketUpperMs: AI_TIMING_BUCKET_UPPER_MS },
@@ -435,6 +485,7 @@ async function main() {
     matches: run.results.length, completedMatches: run.results.filter(row => row.winner !== null).length,
     unfinishedMatches: run.results.filter(row => row.winner === null).length,
     workers: run.workers, ticks, wallMs: run.wallMs,
+    matchLoopMs: run.results.reduce((n, row) => n + row.elapsedMs, 0),
     simulatedMs: run.results.reduce((n, row) => n + row.simulatedMs, 0),
     matchesPerSecond: run.results.length * 1000 / run.wallMs,
     ticksPerSecond: ticks * 1000 / run.wallMs,
@@ -470,12 +521,19 @@ async function main() {
   console.log(JSON.stringify({ output: out, ...metadata }, null, 2));
 }
 
-if (isMainThread) {
+if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => { console.error(error); process.exitCode = 1; });
-} else {
+} else if (!isMainThread && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const engine = loadEngine(workerData.source);
+  let warmed = false;
   parentPort.on('message', jobs => {
-    try { parentPort.postMessage({ rows: jobs.map(job => runMatch(engine, job)) }); }
+    try {
+      if (!warmed) {
+        for (const job of workerData.warmup) runMatch(engine, job);
+        warmed = true;
+      }
+      parentPort.postMessage({ rows: jobs.map(job => runMatch(engine, job)) });
+    }
     catch (error) { parentPort.postMessage({ error: error.stack ?? String(error) }); }
   });
 }
