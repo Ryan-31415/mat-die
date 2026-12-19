@@ -32,6 +32,16 @@ function percentileUpperMs(histogram, count, fraction) {
   throw new Error('Timing histogram count mismatch');
 }
 
+export function rawDecisionPercentiles(samples, summary) {
+  samples.sort((a, b) => a - b);
+  if (samples.length !== summary.count || samples.length === 0) throw new Error('Decision sample count mismatch');
+  const percentile = q => samples[Math.ceil(q * samples.length) - 1];
+  const histogram = Array(AI_TIMING_BUCKET_UPPER_MS.length + 1).fill(0);
+  for (const sample of samples) histogram[bucketIndex(sample)]++;
+  if (histogram.some((count, i) => count !== summary.histogram[i])) throw new Error('Decision sample histogram mismatch');
+  return { aiDecisionP95Ms: percentile(0.95), aiDecisionP99Ms: percentile(0.99) };
+}
+
 const hasHistogram = phase => AI_TIMING_HISTOGRAM_PHASES.includes(phase);
 
 function emptyPhase(phase) {

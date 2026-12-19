@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { assess } from './ai-benchmark-paired.mjs';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
 const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], {
@@ -13,6 +14,17 @@ const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args]
 });
 
 describe('headless AI benchmark', () => {
+  it('classifies paired runs by the confidence bounds at both sample sizes', () => {
+    const assessCosts = (costs: number[]) => assess(costs.map(cost => ({
+      baseline: { cost: 100 }, candidate: { cost },
+    })), 'cost');
+    expect(assessCosts([105, 99, 99, 99, 99, 99, 99, 99]).status).toBe('uncertain');
+    expect(assessCosts([105, 105, 105, ...Array(13).fill(99)]).status).toBe('pass');
+    expect(assessCosts([105, 105, 105, 105, ...Array(12).fill(99)]).status).toBe('uncertain');
+    expect(assessCosts(Array(8).fill(101)).status).toBe('regression');
+    expect(assessCosts(Array(8).fill(100)).status).toBe('pass');
+  });
+
   it('produces identical outcomes with one and two workers', () => {
     expect(run('--self-test')).toContain('AI benchmark self-test passed');
   }, 125_000);
@@ -58,22 +70,37 @@ describe('headless AI benchmark', () => {
     const normal = join(dir, 'normal');
     const profiled = join(dir, 'profiled');
     const internal = join(dir, 'internal');
+    const raw = join(dir, 'raw');
     try {
       const args = ['--preset', 'smoke', '--characters', 'archer', '--seconds', '2',
         '--workers', '1', '--no-diagnostics'];
       run(...args, '--out', normal);
       run(...args, '--profile-ai', '--out', profiled);
       run(...args, '--profile-ai-internal', '--out', internal);
+      run(...args, '--raw-decision', '--warmup', '1', '--out', raw);
       const load = (path: string) => readFileSync(join(path, 'matches.jsonl'), 'utf8')
         .trim().split('\n').map(line => JSON.parse(line));
       const plainRows = load(normal);
       const profiledRows = load(profiled);
-      const stripTiming = (rows: typeof profiledRows) => rows.map(({ elapsedMs, profileAI, profileAIInternal, players, ...round }: {
-        elapsedMs: number; profileAI: boolean; profileAIInternal: boolean; players: Array<Record<string, unknown>>;
-      }) => ({ ...round, players: players.map(({ aiTiming, ...player }) => player) }));
+      const stripTiming = (rows: typeof profiledRows) => rows.map(({ elapsedMs, profileAI, profileAIInternal, rawDecision, players, ...round }: {
+        elapsedMs: number; profileAI: boolean; profileAIInternal: boolean; rawDecision?: boolean;
+        players: Array<Record<string, unknown>>;
+      }) => ({ ...round, players: players.map(({ aiTiming, decisionSamplesMs, ...player }) => player) }));
       expect(stripTiming(profiledRows)).toEqual(stripTiming(plainRows));
       const internalRows = load(internal);
       expect(stripTiming(internalRows)).toEqual(stripTiming(plainRows));
+      const rawRows = load(raw);
+      expect(stripTiming(rawRows)).toEqual(stripTiming(plainRows));
+      for (const match of rawRows) for (const player of match.players) {
+        expect(player.decisionSamplesMs).toHaveLength(player.decisions);
+      }
+      const rawSummary = JSON.parse(readFileSync(join(raw, 'summary.json'), 'utf8'));
+      const perfect = rawSummary.find(row => row.group === 'all' && row.key === 'perfect');
+      const samples = rawRows.flatMap(match => match.players
+        .filter((_, side) => (side === 0 ? match.p1 : match.p2).difficulty === 'perfect')
+        .flatMap(player => player.decisionSamplesMs)).sort((a, b) => a - b);
+      expect(perfect.aiDecisionP95Ms).toBe(samples[Math.ceil(samples.length * 0.95) - 1]);
+      expect(perfect.aiDecisionP99Ms).toBe(samples[Math.ceil(samples.length * 0.99) - 1]);
       const internalPhases = ['goal', 'opponentForecast', 'movementSelection', 'combatSelection',
         'combatCoupling', 'finalization', 'candidateEvaluation', 'candidateMotion', 'candidateThreat',
         'candidateProjectile', 'candidateBenefit'];

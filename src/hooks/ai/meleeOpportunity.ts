@@ -5,7 +5,8 @@ import { basicMeleeGeometry, playerOverlapsRect, shieldFacesX } from '@/types/co
  * The caller advances readyAt only after a valid opportunity, so staying in
  * range cannot earn another reward until the public basic cooldown elapses.
  */
-export function meleeOpportunityAt(player: Player, target: Player, elapsedMs: number, readyAt: number): number | null {
+export function meleeOpportunityAt(player: Readonly<Pick<Player, 'character' | 'x' | 'y' | 'facingRight' | 'isStunned' | 'isFrozen'>>,
+  target: Readonly<Pick<Player, 'x' | 'y' | 'facingRight' | 'isShielding' | 'isInvulnerable' | 'isEvading' | 'dodgesRemaining'>>, elapsedMs: number, readyAt: number): number | null {
   if (!player.character || elapsedMs < readyAt || player.isStunned || player.isFrozen ||
       target.isInvulnerable || target.isEvading || target.dodgesRemaining > 0 ||
       shieldFacesX(target, player.x + PLAYER_SIZE / 2)) return null;
