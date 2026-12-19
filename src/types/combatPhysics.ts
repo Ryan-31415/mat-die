@@ -145,7 +145,8 @@ export function stepCoilMotion(next: HazardZone, platforms: readonly Platform[],
 }
 
 /** World units per second; matches the engine's original speed * dt / 16 * 1.2. */
-export function playerMoveSpeed(player: Player, now: number): number {
+export function playerMoveSpeed(player: Pick<Player, 'character' | 'rootDuration' | 'isShielding' |
+  'isChargingSkill' | 'skillChargeStartTime' | 'isSlowed' | 'slowAmount' | 'freezeGauge' | 'speedBoost'>, now: number): number {
   if (!player.character || player.rootDuration > 0) return 0;
   let speed = player.character.speed * 75;
   if (player.isShielding) speed *= 0.5;
