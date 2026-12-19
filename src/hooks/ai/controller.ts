@@ -278,11 +278,16 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         else if (opponentInRange && isMelee(opponent.character!.id) && opponent.attackCooldownRemaining < elapsed * 1000 && Math.abs(point.y - targets[step].y) < PLAYER_SIZE && Math.abs(point.x - targets[step].x) < opponent.character!.attackRange + 15 &&
           !shieldFacesX(shieldAt, targets[step].x + PLAYER_SIZE / 2)) risk += (isMelee(id) && !lowHealth ? 8 : 30) / frame.steps;
         if (opponentInRange && isMelee(id) && player.attackCooldownRemaining > elapsed * 1000) {
-          const counter = meleeOpportunityAt({ ...opponent, ...targets[step],
+          const target = targets[step];
+          const counter = meleeOpportunityAt({
+            character: opponent.character, x: target.x, y: target.y, facingRight: opponent.facingRight,
             isStunned: opponent.isStunned && opponent.stunDuration > elapsed * 1000,
-            isFrozen: opponent.isFrozen && opponent.frozenDuration > elapsed * 1000 },
-          { ...player, ...shieldAt, ...point,
-            isEvading: player.isEvading && player.evadeDuration > elapsed * 1000 }, elapsed * 1000, nextCounterAt);
+            isFrozen: opponent.isFrozen && opponent.frozenDuration > elapsed * 1000,
+          }, {
+            x: point.x, y: point.y, facingRight: shieldAt.facingRight, isShielding: shieldAt.isShielding,
+            isInvulnerable: player.isInvulnerable, dodgesRemaining: player.dodgesRemaining,
+            isEvading: player.isEvading && player.evadeDuration > elapsed * 1000,
+          }, elapsed * 1000, nextCounterAt);
           if (counter !== null) {
             // Only observed recovery is certain. Do not invent recovery after
             // a merely forecast own attack and penalize that opportunity twice.
@@ -385,8 +390,15 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         // Basic melee is generated before Ninja's skill teleport. Movement risk
         // uses the landing point, but this callback cannot attack from there.
         const attackPoint = step === 1 ? start : point;
-        const next = meleeOpportunityAt({ ...player, ...attackPoint, facingRight: start.facingRight },
-          { ...opponent, ...targets[step] }, elapsed * 1000, nextMeleeAt);
+        const target = targets[step];
+        const next = meleeOpportunityAt({
+          character: player.character, x: attackPoint.x, y: attackPoint.y, facingRight: start.facingRight,
+          isStunned: step === 1 ? start.isStunned : player.isStunned,
+          isFrozen: step === 1 ? start.isFrozen : player.isFrozen,
+        }, {
+          x: target.x, y: target.y, facingRight: opponent.facingRight, isShielding: opponent.isShielding,
+          isInvulnerable: opponent.isInvulnerable, isEvading: opponent.isEvading, dodgesRemaining: opponent.dodgesRemaining,
+        }, elapsed * 1000, nextMeleeAt);
         if (next !== null) {
           nextMeleeAt = next;
           // A ready melee opponent can turn and strike in this window.
