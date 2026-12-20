@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AI_PRESET_COLORS, NEUTRAL_AI_TRAITS, AI_ESTIMATION_LABELS, AI_FORECAST_LABELS, AI_INPUT_LABELS, createAISettings } from '@/types/ai';
+import { AI_PRESETS, AI_PRESET_COLORS, NEUTRAL_AI_TRAITS, AI_ESTIMATION_LABELS, AI_FORECAST_LABELS, AI_INPUT_LABELS, createAISettings } from '@/types/ai';
 import AIDifficultySelect from './AIDifficultySelect';
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', class {
@@ -63,11 +63,13 @@ describe('AI difficulty controls', () => {
   it('exposes control adaptation under judgment and replaces it with presets', () => {
     render(<Harness />); fireEvent.click(screen.getByText('세부 AI 옵션')); fireEvent.click(screen.getByText('판단력'));
     const adaptation = screen.getByLabelText('조작 반전 대응력');
-    expect(adaptation).toHaveValue(50);
+    expect(adaptation).toHaveValue(AI_PRESETS.medium.controlAdaptation);
     fireEvent.change(adaptation, { target: { value: '30' } });
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '사용자 지정');
-    fireEvent.click(screen.getByRole('button', { name: '초급' })); expect(adaptation).toHaveValue(15);
-    fireEvent.click(screen.getByRole('button', { name: '상급' })); expect(adaptation).toHaveValue(100);
+    fireEvent.click(screen.getByRole('button', { name: '초급' }));
+    expect(adaptation).toHaveValue(AI_PRESETS.easy.controlAdaptation);
+    fireEvent.click(screen.getByRole('button', { name: '상급' }));
+    expect(adaptation).toHaveValue(AI_PRESETS.hard.controlAdaptation);
   });
   it('offers temporary memory and marks it as custom until a preset is selected', () => {
     render(<Harness />); fireEvent.click(screen.getByText('세부 AI 옵션')); fireEvent.click(screen.getByText('관측 정보'));
@@ -105,6 +107,9 @@ describe('grouped and shared AI settings', () => {
   it('applies forecast and input values together, preserving unrelated settings and personality', () => {
     render(<Harness />); fireEvent.click(screen.getByText('세부 AI 옵션'));
     fireEvent.click(screen.getByText('미래 예측', { selector: 'span' }));
+    const prediction = screen.getByLabelText('미래 예측 반영');
+    fireEvent.change(prediction, { target: { value: '42' } });
+    expect(prediction).toHaveValue(42);
     fireEvent.change(screen.getByLabelText('모든 미래 예측 길이'), { target: { value: '1400' } });
     fireEvent.change(screen.getByLabelText('모든 미래 예측 최대 위치 오차'), { target: { value: '12' } });
     fireEvent.change(screen.getByLabelText('모든 미래 예측 최대 시점 오차'), { target: { value: '30' } });
@@ -113,7 +118,7 @@ describe('grouped and shared AI settings', () => {
       expect(screen.getByLabelText(label + ' 최대 위치 오차')).toHaveValue(12);
       expect(screen.getByLabelText(label + ' 최대 시점 오차')).toHaveValue(30);
     }
-    expect(screen.getByLabelText('미래 예측 반영')).toHaveValue(67);
+    expect(prediction).toHaveValue(42);
     fireEvent.click(screen.getByText('미래 예측', { selector: 'span' }));
     fireEvent.click(screen.getByText('입력'));
     fireEvent.change(screen.getByLabelText('최저 입력 정밀도'), { target: { value: '70' } });
