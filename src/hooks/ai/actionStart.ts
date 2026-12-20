@@ -20,7 +20,7 @@ export function predictActionStart(world: AIWorld, player: Player, input: Readon
   stepPlayerMobilityBuffs(next, dt);
   const silenced = next.silenceDuration - dt > 0;
   const inPacketBlock = () => world.hazardZones.some(z => z.type === 'packet-block-zone' && z.ownerId !== next.id && playerOverlapsRect(next, z));
-  if (next.character?.id === 'scientist' && (silenced || inPacketBlock())) next.isChargingSkill = false;
+  if (next.character?.id === 'scientist' && (next.isStunned || next.isFrozen || silenced || inPacketBlock())) next.isChargingSkill = false;
   // Mana regeneration can lift a shield above its shield movement gate. The
   // private shield tick affects later upkeep only, so it is neither read nor guessed.
   if (next.character?.id === 'gladiator' && !next.isStunned && !next.isFrozen) {

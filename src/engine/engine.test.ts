@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { CHARACTERS } from '@/types/game';
+import { CHARACTERS, PLAYER_SIZE } from '@/types/game';
+import { LIGHTNING_WARNING_MS } from '@/types/combatPhysics';
 import { createInputBuffer, EMPTY_INPUT } from './input';
 import { createRound, LOGIC_TICK_MS, type RoundConfig } from './round';
 import { createMatch, scoreRound, initialMatchProgress } from './match';
@@ -10,6 +11,43 @@ import { runHeadlessMatch } from './headless';
 const base: RoundConfig = { players: [CHARACTERS.gladiator, CHARACTERS.gladiator], roundTimeLimit: 1, seed: 731 };
 
 describe('independent engine', () => {
+  it('cancels a scientist charge on the tick that lightning stuns them', () => {
+    const round = createRound({ ...base, players: [CHARACTERS.scientist, CHARACTERS.gladiator],
+      mapId: 'graveyard', roundTimeLimit: 60 });
+    const holdSkill = { ...EMPTY_INPUT, g: true };
+    const state = round.step(holdSkill);
+    const scientist = state.players[0];
+    expect(scientist.isChargingSkill).toBe(true);
+    state.lightningStrikes.push({ id: 'strike', x: scientist.x + PLAYER_SIZE / 2, targetPlayerId: 1,
+      warningStart: state.now - LIGHTNING_WARNING_MS, struck: false });
+
+    const interrupted = round.step(holdSkill);
+    expect(interrupted.players[0]).toMatchObject({ isStunned: true, isChargingSkill: false,
+      mana: scientist.mana, skillCooldownRemaining: 0 });
+    expect(interrupted.players[0].skillChargeStartTime).toBeUndefined();
+
+    let recovered = interrupted;
+    for (let tick = 0; tick < 31; tick++) {
+      recovered = round.step(EMPTY_INPUT);
+      expect(recovered.projectiles.some(p => p.type === 'electric-orb')).toBe(false);
+    }
+    expect(recovered.players[0].isStunned).toBe(false);
+    const restarted = round.step(holdSkill);
+    expect(restarted.players[0]).toMatchObject({ isChargingSkill: true, skillChargeStartTime: restarted.now });
+  });
+
+  it('cancels a scientist charge when the ice mage passive freezes them', () => {
+    const round = createRound({ ...base, players: [CHARACTERS.scientist, CHARACTERS['ice-mage']] });
+    const holdSkill = { ...EMPTY_INPUT, g: true };
+    const scientist = round.step(holdSkill).players[0];
+    expect(scientist.isChargingSkill).toBe(true);
+    scientist.freezeGauge = 5;
+
+    const frozen = round.step(holdSkill).players[0];
+    expect(frozen).toMatchObject({ isFrozen: true, isChargingSkill: false, skillCooldownRemaining: 0 });
+    expect(frozen.skillChargeStartTime).toBeUndefined();
+  });
+
   it.each([30, 60, 90, 0])('uses 30 seconds in overtime with a %s second regular round', roundTimeLimit => {
     const match = createMatch({ ...base, maxRounds: 1, roundTimeLimit });
     match.round.state.players.forEach(player => { player.health = 0; });

@@ -79,6 +79,13 @@ export interface GameEngineState {
 
 export const LOGIC_TICK_MS = 1000 / 60;
 
+function cancelBlockedScientistCharge(player: Player) {
+  if (player.character?.id === 'scientist' && (player.isSilenced || player.isStunned || player.isFrozen)) {
+    player.isChargingSkill = false;
+    player.skillChargeStartTime = undefined;
+  }
+}
+
 export interface RoundConfig {
   players: [Character, Character];
   roundTimeLimit: number;
@@ -389,10 +396,7 @@ export function createRound(config: RoundConfig) {
       }
 
       // Clear the entire charge before regeneration, movement or skill release.
-      if (character.id === 'scientist' && updatedPlayer.isSilenced) {
-        updatedPlayer.isChargingSkill = false;
-        updatedPlayer.skillChargeStartTime = undefined;
-      }
+      cancelBlockedScientistCharge(updatedPlayer);
     };
     updatePacketBlockStatus();
 
@@ -2251,6 +2255,9 @@ export function createRound(config: RoundConfig) {
       }
       lastLavaDamage = newLastLavaDamage;
     }
+
+    // Impacts and map hazards can disable skills after player actions have run.
+    for (const player of players) cancelBlockedScientistCharge(player);
 
     // Check win conditions
     let roundWinner: 1 | 2 | 'draw' | null = null;
