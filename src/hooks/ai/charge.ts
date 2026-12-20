@@ -8,7 +8,7 @@ import type { AIWorld } from './world';
  * never cancels it for free. Enemy future actions and resource drains are unknown.
  */
 export function scientistChargeMotion(world: AIWorld, player: Player, start: ActionStart, hold: boolean) {
-  const blocked = player.silenceDuration > world.deltaTime || world.hazardZones.some(zone =>
+  const blocked = start.isStunned || start.isFrozen || player.silenceDuration > world.deltaTime || world.hazardZones.some(zone =>
     zone.type === 'packet-block-zone' && zone.ownerId !== player.id &&
     (playerOverlapsRect(player, zone) || playerOverlapsRect(start, zone)));
   const wasCharging = player.isChargingSkill && !blocked;

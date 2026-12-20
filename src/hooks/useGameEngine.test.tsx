@@ -401,7 +401,7 @@ describe('scientist charging in hacker zones', () => {
     const orb = result.current.gameState.projectiles.find(p => p.type === 'electric-orb');
     expect(orb).toBeDefined();
     expect(orb!.chargeLevel).toBeCloseTo((result.current.gameState.now - freshStart!) / 1500);
-    expect(scientist().mana).toBeCloseTo(55);
+    expect(scientist().mana).toBeCloseTo(100 - CHARACTERS.scientist.skill.manaCost);
     expect(scientist().skillCooldownRemaining).toBe(CHARACTERS.scientist.skill.cooldown);
     expect(scientist().isChargingSkill).toBe(false);
     expect(scientist().skillChargeStartTime).toBeUndefined();
@@ -478,7 +478,7 @@ describe('archer rapid-fire ultimate', () => {
       expect(shot.damage).toBe(CHARACTERS.archer.attackDamage);
       expect(shot.velocityX * direction).toBeGreaterThan(0);
       const angle = Math.atan2(shot.velocityY - shot.gravity * 0.016, Math.abs(shot.velocityX));
-      expect(Math.abs(angle - Math.atan2(-80, 1000))).toBeLessThanOrEqual(5 * Math.PI / 180 + 0.0001);
+      expect(Math.abs(angle - Math.atan2(-80, 1050))).toBeLessThanOrEqual(5 * Math.PI / 180 + 0.0001);
     }
     for (let i = 1; i < shots.length; i++) {
       expect(shots[i].createdAt - shots[i - 1].createdAt).toBe(80);

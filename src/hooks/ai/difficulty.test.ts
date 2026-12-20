@@ -105,7 +105,7 @@ describe('perception information boundaries', () => {
     const w = world(); w.projectiles = [projectile()];
     const snapshot = perceiveWorld(w, AI_PRESETS.perfect, createPerceptionMemory()).world;
     w.players[0].health = 0; w.projectiles[0].lastHitTime[2] = 123;
-    expect(snapshot.players[0].health).toBe(150); expect(snapshot.projectiles[0].lastHitTime).toEqual({});
+    expect(snapshot.players[0].health).toBe(CHARACTERS.gladiator.maxHealth); expect(snapshot.projectiles[0].lastHitTime).toEqual({});
   });
 });
 
@@ -269,7 +269,7 @@ describe('granular AI controls', () => {
     w.players[0].mana = 9; w.players[0].isHacked = true; w.players[0].hackedDuration = 1000;
     const observed = perceiveWorld(w, p, createPerceptionMemory()).world.players[0];
     expect(observed.velocityX).toBe(333); expect(observed.damageBoost).toBe(0);
-    expect(observed.health).toBe(150); expect(observed.mana).toBe(9);
+    expect(observed.health).toBe(CHARACTERS.gladiator.maxHealth); expect(observed.mana).toBe(9);
     expect(observed.isHacked).toBe(true); expect(observed.hackedDuration).toBe(0);
   });
   it('bounds estimation noise, quantizes separately and bypasses randomness for exact values', () => {

@@ -25,13 +25,20 @@ function combat(world: AIWorld, targetAt = (_time: number) => world.players[0]) 
 }
 
 describe('AI decisions use character-specific opportunities', () => {
-  it('raises the shield against a blockable orb with three mana', () => {
+  it('raises the shield at the activation cost and holds it with any positive mana against a blockable orb', () => {
     const world = scene('gladiator', 310);
-    world.players[1].mana = 3;
+    const defender = world.players[1];
+    defender.mana = CHARACTERS.gladiator.skill.manaCost;
     world.projectiles = [createProjectile('electric-orb', 1, 298, 460, -850, 0, 25,
       { now, random: () => 0.5 })];
     expect(combat(world).skill).toBe(true);
-    world.players[1].isSilenced = true;
+    defender.mana = 0.25;
+    expect(combat(world).skill).toBe(false);
+    defender.isShielding = true;
+    expect(combat(world).skill).toBe(true);
+    defender.mana = 0;
+    expect(combat(world).skill).toBe(false);
+    Object.assign(defender, { mana: 0.25, isSilenced: true });
     expect(combat(world).skill).toBe(false);
   });
 

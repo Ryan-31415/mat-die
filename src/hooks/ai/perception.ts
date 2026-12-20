@@ -1,10 +1,10 @@
 import { CHARACTERS, PLAYER_SIZE, createInitialPlayer, type Player } from '@/types/game';
 import type { AIParameters } from '@/types/ai';
 import type { Projectile, HazardZone, AttackHitbox } from '@/types/projectile';
-import { hazardProperties } from '@/types/projectile';
+import { hazardProperties, REAPER_BAT_SPEED, SCIENTIST_ORB_SPEED } from '@/types/projectile';
 import type { AIWorld } from './world';
 import { estimateNumber } from './estimation';
-import { basicMeleeGeometry, playerMoveSpeed, ROCKET_EXPLOSION_RADIUS, ROCKET_SPEED, HOMING_ROCKET_SPEED, ROCKET_ACCELERATION_MS, ROCKET_MAX_SPEED_FACTOR } from '@/types/combatPhysics';
+import { basicMeleeGeometry, playerMoveSpeed, GLADIATOR_ENRAGE, NINJA_STEALTH, ROCKET_EXPLOSION_RADIUS, ROCKET_SPEED, HOMING_ROCKET_SPEED, ROCKET_ACCELERATION_MS, ROCKET_MAX_SPEED_FACTOR } from '@/types/combatPhysics';
 import { GRAVITY, MAX_FALL_SPEED } from '@/types/platform';
 
 export interface PerceptionMemory {
@@ -40,7 +40,11 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
     p.health = Math.floor(raw.health); p.maxHealth = raw.maxHealth;
 
   }
-  if (own || parameters.information.mana) { p.mana = Math.floor(raw.mana); p.maxMana = raw.maxMana; }
+  if (own || parameters.information.mana) {
+    // The mana bar still shows a fractional balance when the displayed number is zero.
+    p.mana = own && raw.isShielding ? raw.mana : Math.floor(raw.mana);
+    p.maxMana = raw.maxMana;
+  }
   p.isAttacking = raw.isAttacking; p.isUsingSkill = raw.isUsingSkill; p.isUsingUltimate = raw.isUsingUltimate;
   if (own || parameters.information.skillCooldowns) {
     const cooldown = character?.skill.cooldown ?? 0;
@@ -67,11 +71,9 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
     }
     if (parameters.estimation.effects.mode === 'estimated') {
       p.slowAmount = p.isSlowed ? 0.33 : 0;
-      p.speedBoost = p.isInvisible ? 0.5 : character?.id === 'gladiator' && p.buffDuration > 0 ? 0.25 : 0;
       p.damageBoost = p.buffDuration > 0 || p.isInvisible || p.mageUltimateDuration > 0 ? 0.3 : 0;
-      if (character?.id === 'gladiator' && p.buffDuration > 0) {
-        p.damageBoost = 0.33; p.damageReduction = 0.2; p.healthRegen = p.maxHealth * 0.03;
-      }
+      if (character?.id === 'gladiator' && p.buffDuration > 0) Object.assign(p, GLADIATOR_ENRAGE);
+      if (character?.id === 'ninja' && p.isInvisible) Object.assign(p, NINJA_STEALTH);
       if (p.isFlying && character?.id === 'reaper') p.speedBoost = 0.7;
       p.markOwnerId = p.isMarked ? (raw.id === 1 ? 2 : 1) : undefined;
     }
@@ -139,8 +141,8 @@ function visibleProjectile(p: Projectile, world: AIWorld, previous: AIWorld | un
   const old = previous?.projectiles.find(s => s.id === p.id);
   const dt = previous ? (world.now - previous.now) / 1000 : 0;
   const speeds: Record<Projectile['type'], number> = {
-    arrow: 950, 'poison-arrow': 950, fireball: 800, 'large-fireball': 800, flask: 675, 'electric-orb': 850,
-    meteor: 800, bullet: 1250, 'super-bullet': 1562.5, bat: 550, snowball: 700, 'large-snowball': 920,
+    arrow: 950, 'poison-arrow': 950, fireball: 800, 'large-fireball': 800, flask: 675, 'electric-orb': SCIENTIST_ORB_SPEED,
+    meteor: 800, bullet: 1250, 'super-bullet': 1562.5, bat: REAPER_BAT_SPEED, snowball: 700, 'large-snowball': 920,
     'blizzard-stone': 600, net: 760, 'hacker-missile': 840, hacking: 0, rocket: ROCKET_SPEED, 'homing-rocket': HOMING_ROCKET_SPEED,
   };
   const estimate = parameters.estimation.properties.mode === 'estimated';

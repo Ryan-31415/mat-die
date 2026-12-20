@@ -19,6 +19,7 @@ import { createTickRandom, createEngineEntities, createEngineEvaluationState, ty
 import { createSeededEngineRandom } from './random';
 import { createAIRoundState, resetAILearningObservations, type AILearningSession, type AIRoundState } from '@/hooks/ai/state';
 import { advanceProjectile, basicMeleeGeometry, BAT_RETURN_FRACTION, circleIntersectsRect, LIGHTNING_RADIUS, LIGHTNING_WARNING_MS, NINJA_DASH_DISTANCE, stepPlayerForces, stepPlayerMovement, stepPlayerSlowAndRoot, stepPlayerCrowdControl, stepPlayerMobilityBuffs, stepCoilMotion, coilExplosionGeometry, fireRingOverlapsPlayer, playerOverlapsRect, reaperContactGeometry, findProjectileCoilContact, findMeleeCoilContact, sandstormImpulse, shieldFacesX, VINE_FADE_MS, HOMING_ROCKET_SPEED, NAPALM_DURATION_MS, NAPALM_POOL_DURATION_MS } from '@/types/combatPhysics';
+import { canHoldShield, shieldUpkeepMana, GLADIATOR_ENRAGE, NINJA_STEALTH } from '@/types/combatPhysics';
 
 export interface GameEngineState {
   now: number;
@@ -79,6 +80,13 @@ export interface GameEngineState {
 
 export const LOGIC_TICK_MS = 1000 / 60;
 
+function cancelBlockedScientistCharge(player: Player) {
+  if (player.character?.id === 'scientist' && (player.isSilenced || player.isStunned || player.isFrozen)) {
+    player.isChargingSkill = false;
+    player.skillChargeStartTime = undefined;
+  }
+}
+
 export interface RoundConfig {
   players: [Character, Character];
   roundTimeLimit: number;
@@ -106,7 +114,6 @@ export function createRound(config: RoundConfig) {
   } = config;
   const map = MAPS[mapId];
   const runtime = { ...config.runtime, random: config.runtime?.random ?? createSeededEngineRandom(seed) };
-  let shieldManaTick: [number, number] = [0, 0];
   let pending: ScheduledAction[] = [];
   const clearFlagAt = (due: number, player: Player, flag: PlayerFlag) => {
     if (player.isClone) return;
@@ -235,13 +242,12 @@ export function createRound(config: RoundConfig) {
     keys: KeyboardState,
     deltaTime: number,
     otherPlayer: Player,
-    shieldManaTick: number,
     hazardZones: HazardZone[],
     platforms: Platform[],
     diagnostics?: CombatDiagnostics,
     randomScope?: string,
     visual?: CombatVisualState
-  ): { player: Player; newProjectiles: Projectile[]; newHitboxes: AttackHitbox[]; newHazards: HazardZone[]; newClones: Player[]; newShieldTick: number } => {
+  ): { player: Player; newProjectiles: Projectile[]; newHitboxes: AttackHitbox[]; newHazards: HazardZone[]; newClones: Player[] } => {
     const random = createTickRandom(runtime?.random, randomScope ?? player.aiControllerId ?? 'player:' + player.id, now);
     let activeAction: CombatAction = 'attack';
     const playerKey = diagnosticPlayerKey(player);
@@ -272,7 +278,6 @@ export function createRound(config: RoundConfig) {
     const newHitboxes: AttackHitbox[] = [];
     const newHazards: HazardZone[] = [];
     const newClones: Player[] = [];
-    let newShieldTick = shieldManaTick;
 
     // Movement keys - W/ArrowUp is now JUMP
     const jumpKey = isP1 ? keys.w : keys.arrowUp;
@@ -388,10 +393,7 @@ export function createRound(config: RoundConfig) {
       }
 
       // Clear the entire charge before regeneration, movement or skill release.
-      if (character.id === 'scientist' && updatedPlayer.isSilenced) {
-        updatedPlayer.isChargingSkill = false;
-        updatedPlayer.skillChargeStartTime = undefined;
-      }
+      cancelBlockedScientistCharge(updatedPlayer);
     };
     updatePacketBlockStatus();
 
@@ -425,7 +427,7 @@ export function createRound(config: RoundConfig) {
 
     // Poison damage
     if (updatedPlayer.isPoisoned) {
-      const poisonDamage = (updatedPlayer.maxHealth * 0.0125) * (deltaTime / 1000);
+      const poisonDamage = (updatedPlayer.maxHealth * 0.013) * (deltaTime / 1000);
       setHealth(updatedPlayer, Math.max(0, updatedPlayer.health - poisonDamage), diagnostics?.dotSources['poison:' + playerKey]
         ?? { kind: 'poison', ownerId: diagnostics?.poisonOwners[playerKey] ?? null, action: 'skill' });
     }
@@ -453,20 +455,17 @@ export function createRound(config: RoundConfig) {
       updatedPlayer.archerBurstCooldown = 0;
       stepPlayerMovement(updatedPlayer, { left: effectiveMoveLeft, right: effectiveMoveRight, jump: effectiveJump, down: effectiveMoveDown }, platforms, false, now, deltaTime);
       updatePacketBlockStatus();
-      return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones, newShieldTick };
+      return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones };
     }
 
     // Shield handling for gladiator
     if (character.id === 'gladiator' && skillKey && !updatedPlayer.isSilenced) {
-      if (updatedPlayer.mana >= 3) {
+      if (canHoldShield(updatedPlayer.mana, character.skill.manaCost, updatedPlayer.isShielding)) {
         if (!updatedPlayer.isShielding) recordPlayerAction('defense');
         updatedPlayer.isShielding = true;
-        newShieldTick += deltaTime;
-        if (newShieldTick >= 100) {
-          if (diagnostics) diagnostics.actions[player.id - 1].defense.mana += Math.min(3, updatedPlayer.mana);
-          updatedPlayer.mana = Math.max(0, updatedPlayer.mana - 3);
-          newShieldTick = 0;
-        }
+        const manaCost = Math.min(updatedPlayer.mana, shieldUpkeepMana(character.skill.manaCost, deltaTime));
+        if (diagnostics) diagnostics.actions[player.id - 1].defense.mana += manaCost;
+        updatedPlayer.mana -= manaCost;
       } else {
         updatedPlayer.isShielding = false;
       }
@@ -586,7 +585,7 @@ export function createRound(config: RoundConfig) {
               character.attackDamage * (1 + updatedPlayer.damageBoost - (updatedPlayer.isHacked ? 0.2 : 0)) * damageMultiplier);
             break;
           case 'archer':
-            updatedPlayer.poisonArrowsRemaining = 3;
+            updatedPlayer.poisonArrowsRemaining += 4;
             break;
           case 'mage':
             {
@@ -801,13 +800,8 @@ export function createRound(config: RoundConfig) {
 
       switch (character.id) {
         case 'gladiator':
-          // enrage - boosts damage, speed, and damage reduction
-          updatedPlayer.damageBoost = 0.33;
-          updatedPlayer.speedBoost = 0.25;
-          updatedPlayer.damageReduction = 0.20;
+          Object.assign(updatedPlayer, GLADIATOR_ENRAGE);
           updatedPlayer.buffDuration = 5000;
-          updatedPlayer.regenDuration = 5000;
-          updatedPlayer.healthRegen = updatedPlayer.maxHealth * 0.03; // 3% max health per second
           break;
         case 'archer':
           updatedPlayer.archerBurstRemaining = ARCHER_BURST_COUNT;
@@ -830,10 +824,9 @@ export function createRound(config: RoundConfig) {
 
         case 'ninja':
           updatedPlayer.isInvisible = true;
-          updatedPlayer.invisibleDuration = 5000;
-          updatedPlayer.damageBoost = 0.30;
-          updatedPlayer.speedBoost = 0.50;
-          updatedPlayer.dodgesRemaining = 2;
+          updatedPlayer.invisibleDuration = 4000;
+          Object.assign(updatedPlayer, NINJA_STEALTH);
+          updatedPlayer.dodgesRemaining = 1;
           break;
         case 'scientist':
           newHazards.push(createHazardZone(
@@ -848,7 +841,6 @@ export function createRound(config: RoundConfig) {
         case 'hunter':
           // Focused Fire: 5s buff
           updatedPlayer.hunterFocusedDuration = 5000;
-          updatedPlayer.damageBoost = 0.0; // +0% damage
           break;
         case 'reaper':
           updatedPlayer.isInvulnerable = true;
@@ -909,7 +901,7 @@ export function createRound(config: RoundConfig) {
       if (!updatedPlayer.archerBurstRemaining) updatedPlayer.archerBurstCooldown = 0;
     }
 
-    return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones, newShieldTick };
+    return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones };
   };
 
   function simulate(prev: GameEngineState, keys: KeyboardState, now: number, deltaTime: number): GameEngineState {
@@ -1005,7 +997,6 @@ export function createRound(config: RoundConfig) {
       p1Keys,
       deltaTime,
       prev.players[1],
-      shieldManaTick[0],
       prev.hazardZones,
       prev.platforms,
       diagnostics,
@@ -1018,15 +1009,12 @@ export function createRound(config: RoundConfig) {
       p2Keys,
       deltaTime,
       prev.players[0],
-      shieldManaTick[1],
       prev.hazardZones,
       prev.platforms,
       diagnostics,
       undefined,
       combatVisual
     );
-
-    shieldManaTick = [p1Result.newShieldTick, p2Result.newShieldTick];
 
     const players: [Player, Player] = [p1Result.player, p2Result.player];
 
@@ -1060,7 +1048,6 @@ export function createRound(config: RoundConfig) {
         aiKeys,
         deltaTime,
         target,
-        0,
         prev.hazardZones,
         prev.platforms,
         diagnostics,
@@ -1166,14 +1153,14 @@ export function createRound(config: RoundConfig) {
           if (player.id !== proj.ownerId && circleIntersectsRect(zone,
             { x: player.x, y: player.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
             player.isFrozen = true;
-            player.frozenDuration = 750;
+            player.frozenDuration = 1000;
           }
         }
         nextClones.forEach((clone, index) => {
           if (clone.id !== proj.ownerId && circleIntersectsRect(zone,
             { x: clone.x, y: clone.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
             nextClones[index].isFrozen = true;
-            nextClones[index].frozenDuration = 750;
+            nextClones[index].frozenDuration = 1000;
           }
         });
       }
@@ -1444,7 +1431,7 @@ export function createRound(config: RoundConfig) {
             if (proj.type === 'blizzard-stone' && hazardZones.at(-1)?.type === 'blizzard' &&
               circleIntersectsRect(hazardZones.at(-1)!, { x: currentTarget.x, y: currentTarget.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
               currentTarget.isFrozen = true;
-              currentTarget.frozenDuration = 750;
+              currentTarget.frozenDuration = 1000;
             }
 
             // Archer Passive: Long range shots deal 15% bonus damage
@@ -1605,18 +1592,7 @@ export function createRound(config: RoundConfig) {
 
             if (proj.slowAmount > 0) {
               currentTarget.isSlowed = true;
-              let slowAmt = proj.slowAmount;
-
-              // Ice Mage Blizzard: Increased slow amount
-              const inBlizzard = hazardZones.some(z =>
-                z.type === 'blizzard' &&
-                circleIntersectsRect(z, { x: currentTarget.x, y: currentTarget.y, width: PLAYER_SIZE, height: PLAYER_SIZE })
-              );
-              if (inBlizzard) {
-                slowAmt *= 1.5;
-              }
-
-              currentTarget.slowAmount = slowAmt;
+              currentTarget.slowAmount = proj.slowAmount;
               currentTarget.slowDuration = proj.slowDuration;
             }
             if (proj.stunDuration > 0 && proj.type === 'electric-orb') {
@@ -1696,10 +1672,10 @@ export function createRound(config: RoundConfig) {
             proj.x, proj.y, proj.width, proj.height,
             owner.x, owner.y, PLAYER_SIZE, PLAYER_SIZE
           )) {
-            // For bat: heal base 60% of damage + bonus from hits
+            // For bat: heal base 67% of damage + bonus from hits
             if (proj.type === 'bat') {
               const baseHeal = 0;
-              const bonusHeal = (proj.damageAccumulated || 0) * 0.60;
+              const bonusHeal = (proj.damageAccumulated || 0) * 0.67;
               const totalHeal = baseHeal + bonusHeal;
               if (totalHeal > 0) {
                 setHealth(players[proj.ownerId - 1], Math.min(
@@ -1709,7 +1685,7 @@ export function createRound(config: RoundConfig) {
               }
             } else {
               // Other returning projectiles: heal only from accumulated damage
-              const healAmount = (proj.damageAccumulated || 0) * 0.60;
+              const healAmount = (proj.damageAccumulated || 0) * 0.67;
               if (healAmount > 0) {
                 setHealth(players[proj.ownerId - 1], Math.min(
                   players[proj.ownerId - 1].maxHealth,
@@ -1954,7 +1930,7 @@ export function createRound(config: RoundConfig) {
 
             // Apply freeze stack
             if (!players[targetIndex].isFrozen) {
-              if (random('combat') <= 0.1) {
+              if (random('combat') <= 0.15) {
                 players[targetIndex].freezeGauge = (players[targetIndex].freezeGauge || 0) + 1;
               }
               players[targetIndex].lastHitByIceMage = now;
@@ -2260,6 +2236,9 @@ export function createRound(config: RoundConfig) {
       lastLavaDamage = newLastLavaDamage;
     }
 
+    // Impacts and map hazards can disable skills after player actions have run.
+    for (const player of players) cancelBlockedScientistCharge(player);
+
     // Check win conditions
     let roundWinner: 1 | 2 | 'draw' | null = null;
     if (players[0].health <= 0 && players[1].health <= 0) roundWinner = 'draw';
@@ -2354,7 +2333,6 @@ export function createRound(config: RoundConfig) {
     reset(overtime = state.isOvertime) {
       roundStart = state.now;
       tick = 0;
-      shieldManaTick = [0, 0];
       pending = [];
       state = createInitialEngineState(roundStart, overtime, state.evaluationState,
         state.combatVisual.roundId + 1, state.aiState.learning);

@@ -173,8 +173,23 @@ const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTim
 
         {/* Shield occupies its own front layer; labels stay outside direction transforms. */}
         {player.isShielding && (
-          <div aria-hidden="true" className="absolute pointer-events-none w-4 h-16 bg-amber-500/80 rounded-lg border-2 border-amber-300 shadow-md"
-            style={{ left: player.facingRight ? PLAYER_SIZE - 10 : -6, top: PLAYER_SIZE / 2, transform: 'translateY(-50%)', zIndex: 5 }} />
+          <svg aria-hidden="true" focusable="false" className="absolute pointer-events-none"
+            width={22} height={64} viewBox="0 0 22 64"
+            style={{
+              [player.facingRight ? 'left' : 'right']: PLAYER_SIZE - 10,
+              top: PLAYER_SIZE / 2,
+              transform: 'translateY(-50%)',
+              zIndex: 5,
+            }}>
+            <g transform={player.facingRight ? undefined : 'translate(22 0) scale(-1 1)'}
+              stroke="#172033" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M9 24 H12 V40 H9 Q4 40 4 35 V29 Q4 24 9 24Z" fill="#6b3d2a" />
+              <path d="M8 5 L12 2 L15 6 V56 L12 62 L8 58Z" fill="#d8aa51" />
+              <path d="M12 4 L17 8 V54 L12 60Z" fill="#b8c8d9" />
+              <path d="M14 10 V29" stroke="#f1f5f9" strokeWidth="1" />
+              <path d="M14 36 V53" stroke="#71869b" strokeWidth="1" />
+            </g>
+          </svg>
         )}
 
         {/* Scientist Charge Bar */}

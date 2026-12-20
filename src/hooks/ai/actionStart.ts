@@ -1,5 +1,5 @@
 import type { Player } from '@/types/game';
-import { playerOverlapsRect, stepPlayerCrowdControl, stepPlayerForces, stepPlayerMobilityBuffs, stepPlayerMovement, stepPlayerSlowAndRoot,
+import { canHoldShield, playerOverlapsRect, stepPlayerCrowdControl, stepPlayerForces, stepPlayerMobilityBuffs, stepPlayerMovement, stepPlayerSlowAndRoot,
   type PlayerMovementInput } from '@/types/combatPhysics';
 import { hazardOverlapsPlayer, type AIWorld } from './world';
 
@@ -8,7 +8,7 @@ export type ActionStart = Pick<Player, 'x' | 'y' | 'facingRight' | 'velocityX' |
 
 /** Known self movement up to action generation. Inputs are raw keys, not imagined free aim.
  * Only the permitted snapshot is used; delayed input application remains the difficulty runner's job.
- * Does not claim future enemy motion, damage, shield upkeep mana or action outcomes.
+ * Does not claim future enemy motion, damage or action outcomes.
  */
 export function predictActionStart(world: AIWorld, player: Player, input: Readonly<PlayerMovementInput>, skill: boolean): ActionStart {
   const next = { ...player }, dt = world.deltaTime, now = world.now;
@@ -20,14 +20,14 @@ export function predictActionStart(world: AIWorld, player: Player, input: Readon
   stepPlayerMobilityBuffs(next, dt);
   const silenced = next.silenceDuration - dt > 0;
   const inPacketBlock = () => world.hazardZones.some(z => z.type === 'packet-block-zone' && z.ownerId !== next.id && playerOverlapsRect(next, z));
-  if (next.character?.id === 'scientist' && (silenced || inPacketBlock())) next.isChargingSkill = false;
-  // Mana regeneration can lift a shield above its shield movement gate. The
-  // private shield tick affects later upkeep only, so it is neither read nor guessed.
+  if (next.character?.id === 'scientist' && (next.isStunned || next.isFrozen || silenced || inPacketBlock())) next.isChargingSkill = false;
+  // Activation uses mana after regeneration. A raised shield only needs a
+  // positive balance before upkeep, even on the tick that drains it to zero.
   if (next.character?.id === 'gladiator' && !next.isStunned && !next.isFrozen) {
     const mageDuration = Math.max(0, next.mageUltimateDuration - dt);
     const regen = next.isShielding ? 0 : next.character.manaRegen / 100 * dt / 1000 * next.maxMana * (world.isOvertime ? 2 : 1) * (mageDuration > 0 ? 1.5 : 1);
     next.isShielding = skill && !silenced && !inPacketBlock() &&
-      Math.min(next.maxMana, next.mana + regen) >= next.character.skill.manaCost;
+      canHoldShield(Math.min(next.maxMana, next.mana + regen), next.character.skill.manaCost, next.isShielding);
   }
   stepPlayerForces(next, dt);
   const inBlizzard = world.hazardZones.some(z => z.type === 'blizzard' && z.ownerId !== next.id && hazardOverlapsPlayer(next, z));

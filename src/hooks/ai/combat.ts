@@ -166,7 +166,9 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   }
   if (ultimate && options && options.random() > Math.min(1, traits.ultimate * (0.5 + understanding * 0.5))) ultimate = false;
   const reservedMana = character.skill.manaCost * Math.max(1, traits.recovery / Math.max(0.25, traits.skill));
-  if (canCast && !ultimate && (traits.skill > 0 || player.isChargingSkill) && player.mana >= reservedMana && player.skillCooldownRemaining <= 0) {
+  const maintainingShield = id === 'gladiator' && player.isShielding && player.mana > 0;
+  if (canCast && !ultimate && player.skillCooldownRemaining <= 0 &&
+    (maintainingShield || (traits.skill > 0 || player.isChargingSkill) && player.mana >= reservedMana)) {
     switch (id) {
       case 'rocketeer': skill = guidedRocket; break;
       case 'gladiator': {
@@ -175,13 +177,13 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
             { x: path.x[i], y: path.y[i], width: path.projectile.width, height: path.projectile.height },
             { x: path.x[i - 1], y: path.y[i - 1] }, { ...player, width: PLAYER_SIZE, height: PLAYER_SIZE }
           ) !== null));
-        if (incoming && traits.defense > 0 && player.mana >= character.skill.manaCost) {
+        if (incoming && traits.defense > 0) {
           skillTurn = incoming.projectile.x + incoming.projectile.width / 2 >= player.x + PLAYER_SIZE / 2 ? 1 : -1;
           skill = true;
           break;
         }
         const learnedAttackSoon = model.attackCount >= 2 && model.lastAttackAt !== undefined && now - model.lastAttackAt > model.attackInterval - 180;
-        skill = traits.defense > 0 && player.mana >= character.skill.manaCost && facingTarget && (threatened || (isMelee(opponent.character!.id) && distance < 140 * traits.defense && (opponent.attackCooldownRemaining < 180 || learnedAttackSoon)));
+        skill = traits.defense > 0 && facingTarget && (threatened || (isMelee(opponent.character!.id) && distance < 140 * traits.defense && (opponent.attackCooldownRemaining < 180 || learnedAttackSoon)));
         break;
       }
       case 'archer': {

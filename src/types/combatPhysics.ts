@@ -5,6 +5,8 @@ import type { AttackHitbox, HazardZone, Projectile } from './projectile';
 export const FLOOR_Y = ARENA.height - ARENA.padding - PLAYER_SIZE;
 export const NINJA_DASH_DISTANCE = 280;
 export const NINJA_PARRY_MS = 120;
+export const GLADIATOR_ENRAGE = { damageBoost: 0.25, speedBoost: 0.25, damageReduction: 0.15 } as const;
+export const NINJA_STEALTH = { damageBoost: 0.25, speedBoost: 0.40 } as const;
 const BASIC_MELEE_RULES: Record<CharacterType, Readonly<{
   xOffset: number; yOffset: number; extraWidth: number; height: number; duration: number; canDeflectProjectiles: boolean;
 }> | null> = {
@@ -36,10 +38,10 @@ export const ROCKET_SPEED = 640;
 export const ROCKET_WIDTH = 48;
 export const ROCKET_HEIGHT = 32;
 export const ROCKET_EXPLOSION_RADIUS = 75;
-export const HOMING_ROCKET_SPEED = 600;
-export const ROCKET_ACCELERATION_MS = 1200;
+export const HOMING_ROCKET_SPEED = 640;
+export const ROCKET_ACCELERATION_MS = 800;
 export const ROCKET_MAX_SPEED_FACTOR = 1.6;
-export const ROCKET_TURN_RATE = Math.PI * 1.0;
+export const ROCKET_TURN_RATE = Math.PI * 1.1;
 export const NAPALM_DURATION_MS = 6000;
 export const NAPALM_POOL_DURATION_MS = 4000;
 export const isRocket = (projectile: Pick<Projectile, 'type'>) => projectile.type === 'rocket' || projectile.type === 'homing-rocket';
@@ -47,6 +49,11 @@ export type ProjectileTarget = Pick<Player, 'x' | 'y' | 'isInvisible'>;
 export const clampPlayerX = (x: number) => Math.max(ARENA.padding, Math.min(ARENA.width - ARENA.padding - PLAYER_SIZE, x));
 export const shieldFacesX = (defender: Pick<Player, 'x' | 'facingRight' | 'isShielding'>, sourceCenterX: number) =>
   defender.isShielding && (sourceCenterX - defender.x - PLAYER_SIZE / 2) * (defender.facingRight ? 1 : -1) > 0;
+
+export const canHoldShield = (mana: number, activationCost: number, isShielding: boolean) =>
+  isShielding ? mana > 0 : mana >= activationCost;
+
+export const shieldUpkeepMana = (activationCost: number, elapsedMs: number) => activationCost * elapsedMs / 100;
 
 export const playerOverlapsRect = (point: { x: number; y: number }, rect: { x: number; y: number; width: number; height: number }, margin = 0) =>
   point.x + PLAYER_SIZE + margin > rect.x && point.x - margin < rect.x + rect.width &&
@@ -146,10 +153,11 @@ export function stepCoilMotion(next: HazardZone, platforms: readonly Platform[],
 
 /** World units per second; matches the engine's original speed * dt / 16 * 1.2. */
 export function playerMoveSpeed(player: Pick<Player, 'character' | 'rootDuration' | 'isShielding' |
-  'isChargingSkill' | 'skillChargeStartTime' | 'isSlowed' | 'slowAmount' | 'freezeGauge' | 'speedBoost'>, now: number): number {
+  'isChargingSkill' | 'skillChargeStartTime' | 'isSlowed' | 'slowAmount' | 'freezeGauge' | 'speedBoost'>, now: number,
+  isShielding = player.isShielding): number {
   if (!player.character || player.rootDuration > 0) return 0;
   let speed = player.character.speed * 75;
-  if (player.isShielding) speed *= 0.5;
+  if (isShielding) speed *= 0.33;
   if (player.isChargingSkill) speed *= now - (player.skillChargeStartTime ?? now) >= 875 ? 0.6 : 0.67;
   if (player.isSlowed) speed *= 1 - player.slowAmount;
   speed *= Math.max(0, 1 - player.freezeGauge * 0.1);
@@ -366,7 +374,7 @@ export function stepPlayerCrowdControl(next: Player, opponent: Player, zones: re
   if (opponent.character?.id === 'ice-mage') {
     if (next.freezeGauge >= 5) {
       next.isFrozen = true;
-      let freezeDur = 1000;
+      let freezeDur = 1500;
 
       // Ice Mage Blizzard: Increased freeze duration
       const inBlizzard = zones.some(z =>
@@ -374,7 +382,7 @@ export function stepPlayerCrowdControl(next: Player, opponent: Player, zones: re
         circleIntersectsRect(z, { x: next.x, y: next.y, width: PLAYER_SIZE, height: PLAYER_SIZE })
       );
       if (inBlizzard) {
-        freezeDur *= 1.5;
+        freezeDur *= 1.33;
       }
 
       next.frozenDuration = freezeDur;

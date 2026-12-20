@@ -1,7 +1,7 @@
 import { ARENA, PLAYER_SIZE, type Player } from '@/types/game';
 import { GRAVITY, JUMP_FORCE, MAX_FALL_SPEED, COYOTE_TIME } from '@/types/platform';
 import { checkProjectileCollision, getProjectileCollisionTime } from '@/types/projectile';
-import { playerOverlapsRect, reaperContactGeometry, clampPlayerX, FLOOR_Y, LIGHTNING_RADIUS, LIGHTNING_WARNING_MS, NINJA_DASH_DISTANCE, playerMoveSpeed, platformCollision, sandstormImpulse, shieldFacesX, stepProjectileMotion, POOL_SIZE, findProjectileCoilContact } from '@/types/combatPhysics';
+import { playerOverlapsRect, reaperContactGeometry, clampPlayerX, FLOOR_Y, LIGHTNING_RADIUS, LIGHTNING_WARNING_MS, NINJA_DASH_DISTANCE, playerMoveSpeed, platformCollision, sandstormImpulse, shieldFacesX, shieldUpkeepMana, stepProjectileMotion, POOL_SIZE, findProjectileCoilContact } from '@/types/combatPhysics';
 import { opponentLineRisk } from './matchup';
 import type { KeyboardState } from '../useKeyboard';
 import { createOpponentModel, predictOpponent, type Direction, type OpponentModel } from './learning';
@@ -77,6 +77,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const archerTactics = id === 'archer' && parameters.character >= 50;
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
   const speed = playerMoveSpeed(player, now);
+  const changedShieldSpeed = id === 'gladiator' ? playerMoveSpeed(player, now, !player.isShielding) : speed;
   const lowHealth = player.health < player.maxHealth * 0.35;
   const zones = frame.zones.filter(z => z.ownerId !== player.id);
   const paths = frame.paths.filter(p => p.projectile.ownerId !== player.id && !p.projectile.isHackUltimate);
@@ -193,10 +194,9 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       elapsed += dt;
       if (chargeMotion && (elapsed - dt) * 1000 <= chargeMotion.overchargeAt && elapsed * 1000 > chargeMotion.overchargeAt)
         risk += player.character!.attackDamage * (1 + player.damageBoost) * (isOvertime ? 2 : 1) * 3.5;
-      // The current callback's shield state follows the shared movement phase.
-      // Later holding is credited only with enough mana for worst-case upkeep;
-      // no private shield timer or future regeneration is assumed.
-      const shielding = start.isShielding && (step === 1 || player.mana >= player.character!.skill.manaCost * (1 + Math.ceil(elapsed * 10)));
+      // A held shield still protects on the callback that spends the last of its mana.
+      const shielding = start.isShielding && (step === 1 || skill &&
+        player.mana > shieldUpkeepMana(player.character!.skill.manaCost, frame.times[step - 1] * 1000));
       const flying = player.isFlying && elapsed * 1000 < player.invulnerableDuration;
       const invulnerable = player.isInvulnerable && elapsed * 1000 < player.invulnerableDuration;
       if (step === 1) {
@@ -214,7 +214,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         // future policy assumption, separate from the exact first input above.
         const decay = Math.pow(0.9, dt * 1000 / 16);
         kx = Math.abs(kx) > 10 ? kx * decay : 0; ky = Math.abs(ky) > 10 ? ky * decay : 0;
-        const motionSpeed = chargeMotion?.speedAt(elapsed * 1000, dt * 1000) ?? speed;
+        const motionSpeed = chargeMotion?.speedAt(elapsed * 1000, dt * 1000) ??
+          (shielding === player.isShielding ? speed : changedShieldSpeed);
         let movement = direction * motionSpeed * dt / (flying && (action.jump || action.drop) ? Math.SQRT2 : 1);
         const ice = zones.some(z => z.type === 'blizzard' && now + elapsed * 1000 - z.createdAt <= z.duration && hazardOverlapsPlayer(point, z));
         if (ice) { vx = (vx + direction * motionSpeed / 75 * 100 * dt) * Math.pow(0.99, dt * 1000 / 16); movement = vx * dt; }

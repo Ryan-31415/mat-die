@@ -36,7 +36,7 @@ it.each([-1, 1])('releases toward the opponent (side %i) through the single-play
     const orb = next.projectiles.find(shot => shot.type === 'electric-orb' && shot.ownerId === 2);
     if (orb) {
       expect(Math.sign(orb.velocityX)).toBe(side);
-      expect(next.players[1].mana).toBe(15);
+      expect(next.players[1].mana).toBe(60 - CHARACTERS.scientist.skill.manaCost);
       released = true;
     }
   }
