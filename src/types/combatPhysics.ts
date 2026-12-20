@@ -36,10 +36,10 @@ export const ROCKET_SPEED = 640;
 export const ROCKET_WIDTH = 48;
 export const ROCKET_HEIGHT = 32;
 export const ROCKET_EXPLOSION_RADIUS = 75;
-export const HOMING_ROCKET_SPEED = 600;
-export const ROCKET_ACCELERATION_MS = 1200;
+export const HOMING_ROCKET_SPEED = 640;
+export const ROCKET_ACCELERATION_MS = 800;
 export const ROCKET_MAX_SPEED_FACTOR = 1.6;
-export const ROCKET_TURN_RATE = Math.PI * 1.0;
+export const ROCKET_TURN_RATE = Math.PI * 1.1;
 export const NAPALM_DURATION_MS = 6000;
 export const NAPALM_POOL_DURATION_MS = 4000;
 export const isRocket = (projectile: Pick<Projectile, 'type'>) => projectile.type === 'rocket' || projectile.type === 'homing-rocket';
@@ -366,7 +366,7 @@ export function stepPlayerCrowdControl(next: Player, opponent: Player, zones: re
   if (opponent.character?.id === 'ice-mage') {
     if (next.freezeGauge >= 5) {
       next.isFrozen = true;
-      let freezeDur = 1000;
+      let freezeDur = 1500;
 
       // Ice Mage Blizzard: Increased freeze duration
       const inBlizzard = zones.some(z =>
@@ -374,7 +374,7 @@ export function stepPlayerCrowdControl(next: Player, opponent: Player, zones: re
         circleIntersectsRect(z, { x: next.x, y: next.y, width: PLAYER_SIZE, height: PLAYER_SIZE })
       );
       if (inBlizzard) {
-        freezeDur *= 1.5;
+        freezeDur *= 1.33;
       }
 
       next.frozenDuration = freezeDur;

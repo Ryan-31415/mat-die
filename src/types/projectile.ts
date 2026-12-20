@@ -16,8 +16,8 @@ export const ARCHER_DISTANCE_BONUS_MS = 360;
 
 /** Burst arrows have their own speed; a zero spread sample is a pure AI preview. */
 export function archerBurstLaunch(facingRight: boolean, damage: number, spreadSample = 0.5): ProjectileLaunch {
-  const angle = Math.atan2(-80, 1000) + (spreadSample - 0.5) * ARCHER_BURST_SPREAD;
-  const speed = Math.hypot(1000, 80);
+  const angle = Math.atan2(-80, 1050) + (spreadSample - 0.5) * ARCHER_BURST_SPREAD;
+  const speed = Math.hypot(1050, 80);
   return { type: 'arrow', velocityX: (facingRight ? 1 : -1) * Math.cos(angle) * speed,
     velocityY: Math.sin(angle) * speed, damage };
 }
@@ -27,7 +27,7 @@ export function mageFireballLaunch(target: Pick<Player, 'x'>, damage: number): P
 export function reaperBatLaunch(player: Pick<Player, 'x' | 'y' | 'facingRight'>, damage: number): ProjectileSpawn {
   const direction = player.facingRight ? 1 : -1;
   return { type: 'bat', x: player.x + PLAYER_SIZE / 2 + direction * (PLAYER_SIZE / 2 + 20),
-    y: player.y + PLAYER_SIZE / 2, velocityX: direction * 700, velocityY: 0, damage: damage * 0.75 };
+    y: player.y + PLAYER_SIZE / 2, velocityX: direction * 680, velocityY: 0, damage: damage * 0.5 };
 }
 export function iceMageAvalancheLaunch(player: Pick<Player, 'x' | 'y' | 'facingRight'>, damage: number, index: number): ProjectileSpawn {
   const gap = projectileProperties('large-snowball').height;
@@ -42,7 +42,7 @@ export function blizzardStoneLaunch(player: Pick<Player, 'x' | 'y' | 'facingRigh
 export function scientistOrbLaunch(player: Pick<Player, 'x' | 'y' | 'facingRight'>, chargeDuration: number, baseDamage: number) {
   const chargeLevel = Math.min(1, chargeDuration / SCIENTIST_FULL_CHARGE_MS);
   return { type: 'electric-orb' as const, x: player.x + PLAYER_SIZE / 2, y: player.y + PLAYER_SIZE / 2,
-    velocityX: (player.facingRight ? 1 : -1) * 850, velocityY: 0,
+    velocityX: (player.facingRight ? 1 : -1) * 940, velocityY: 0,
     damage: baseDamage * (1.25 + 1.25 * chargeLevel), width: projectileProperties('electric-orb').width + 17 * chargeLevel, height: projectileProperties('electric-orb').height + 17 * chargeLevel,
     knockback: 80 + 140 * chargeLevel, slowAmount: chargeLevel >= 0.5 ? 0.3 : 0.2,
     slowDuration: chargeLevel >= 0.5 ? 5000 : 4000, stunDuration: chargeLevel >= 1 ? 1500 : 0, chargeLevel };
@@ -76,7 +76,7 @@ export function basicProjectileLaunches(player: Pick<Player, 'character' | 'faci
       const radians = spreadAngle * (Math.PI / 180);
       return { type: focused ? 'super-bullet' : 'bullet',
         velocityX: direction * 1250 * speedMultiplier * Math.cos(radians), velocityY: 875 * Math.sin(radians),
-        damage: baseDamage * 0.3 * damageMultiplier };
+        damage: baseDamage * 0.35 * damageMultiplier };
     });
   }
   const rule = BASIC_PROJECTILE_RULES[player.character.id];
@@ -153,7 +153,7 @@ export function projectileImpactZone(projectile: Pick<Projectile,
   const toxic = projectile.type === 'flask';
   return {
     type: toxic ? 'toxic-pool' as const : 'fire-pool' as const,
-    damage: projectile.damage * (toxic ? 0.2 : 0.03),
+    damage: projectile.damage * (toxic ? 0.25 : 0.03),
     duration: projectile.firePoolDuration,
     isNapalm: false,
   };

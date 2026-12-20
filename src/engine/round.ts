@@ -336,6 +336,7 @@ export function createRound(config: RoundConfig) {
       updatedPlayer.hunterFocusedDuration -= deltaTime;
       if (updatedPlayer.hunterFocusedDuration <= 0) {
         updatedPlayer.hunterFocusedDuration = 0;
+        updatedPlayer.damageBoost = 0;
       }
     }
     if (updatedPlayer.evadeDuration > 0) {
@@ -425,7 +426,7 @@ export function createRound(config: RoundConfig) {
 
     // Poison damage
     if (updatedPlayer.isPoisoned) {
-      const poisonDamage = (updatedPlayer.maxHealth * 0.0125) * (deltaTime / 1000);
+      const poisonDamage = (updatedPlayer.maxHealth * 0.013) * (deltaTime / 1000);
       setHealth(updatedPlayer, Math.max(0, updatedPlayer.health - poisonDamage), diagnostics?.dotSources['poison:' + playerKey]
         ?? { kind: 'poison', ownerId: diagnostics?.poisonOwners[playerKey] ?? null, action: 'skill' });
     }
@@ -802,12 +803,12 @@ export function createRound(config: RoundConfig) {
       switch (character.id) {
         case 'gladiator':
           // enrage - boosts damage, speed, and damage reduction
-          updatedPlayer.damageBoost = 0.33;
+          updatedPlayer.damageBoost = 0.30;
           updatedPlayer.speedBoost = 0.25;
-          updatedPlayer.damageReduction = 0.20;
+          updatedPlayer.damageReduction = 0.25;
           updatedPlayer.buffDuration = 5000;
-          updatedPlayer.regenDuration = 5000;
-          updatedPlayer.healthRegen = updatedPlayer.maxHealth * 0.03; // 3% max health per second
+          // updatedPlayer.regenDuration = 5000;
+          // updatedPlayer.healthRegen = updatedPlayer.maxHealth * 0.03; // 3% max health per second
           break;
         case 'archer':
           updatedPlayer.archerBurstRemaining = ARCHER_BURST_COUNT;
@@ -830,10 +831,10 @@ export function createRound(config: RoundConfig) {
 
         case 'ninja':
           updatedPlayer.isInvisible = true;
-          updatedPlayer.invisibleDuration = 5000;
-          updatedPlayer.damageBoost = 0.30;
-          updatedPlayer.speedBoost = 0.50;
-          updatedPlayer.dodgesRemaining = 2;
+          updatedPlayer.invisibleDuration = 4000;
+          updatedPlayer.damageBoost = 0.25;
+          updatedPlayer.speedBoost = 0.40;
+          updatedPlayer.dodgesRemaining = 1;
           break;
         case 'scientist':
           newHazards.push(createHazardZone(
@@ -848,7 +849,7 @@ export function createRound(config: RoundConfig) {
         case 'hunter':
           // Focused Fire: 5s buff
           updatedPlayer.hunterFocusedDuration = 5000;
-          updatedPlayer.damageBoost = 0.0; // +0% damage
+          updatedPlayer.damageBoost = 0.30; // +30% damage
           break;
         case 'reaper':
           updatedPlayer.isInvulnerable = true;
@@ -1166,14 +1167,14 @@ export function createRound(config: RoundConfig) {
           if (player.id !== proj.ownerId && circleIntersectsRect(zone,
             { x: player.x, y: player.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
             player.isFrozen = true;
-            player.frozenDuration = 750;
+            player.frozenDuration = 1000;
           }
         }
         nextClones.forEach((clone, index) => {
           if (clone.id !== proj.ownerId && circleIntersectsRect(zone,
             { x: clone.x, y: clone.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
             nextClones[index].isFrozen = true;
-            nextClones[index].frozenDuration = 750;
+            nextClones[index].frozenDuration = 1000;
           }
         });
       }
@@ -1444,7 +1445,7 @@ export function createRound(config: RoundConfig) {
             if (proj.type === 'blizzard-stone' && hazardZones.at(-1)?.type === 'blizzard' &&
               circleIntersectsRect(hazardZones.at(-1)!, { x: currentTarget.x, y: currentTarget.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
               currentTarget.isFrozen = true;
-              currentTarget.frozenDuration = 750;
+              currentTarget.frozenDuration = 1000;
             }
 
             // Archer Passive: Long range shots deal 15% bonus damage
@@ -1607,15 +1608,6 @@ export function createRound(config: RoundConfig) {
               currentTarget.isSlowed = true;
               let slowAmt = proj.slowAmount;
 
-              // Ice Mage Blizzard: Increased slow amount
-              const inBlizzard = hazardZones.some(z =>
-                z.type === 'blizzard' &&
-                circleIntersectsRect(z, { x: currentTarget.x, y: currentTarget.y, width: PLAYER_SIZE, height: PLAYER_SIZE })
-              );
-              if (inBlizzard) {
-                slowAmt *= 1.5;
-              }
-
               currentTarget.slowAmount = slowAmt;
               currentTarget.slowDuration = proj.slowDuration;
             }
@@ -1696,10 +1688,10 @@ export function createRound(config: RoundConfig) {
             proj.x, proj.y, proj.width, proj.height,
             owner.x, owner.y, PLAYER_SIZE, PLAYER_SIZE
           )) {
-            // For bat: heal base 60% of damage + bonus from hits
+            // For bat: heal base 75% of damage + bonus from hits
             if (proj.type === 'bat') {
               const baseHeal = 0;
-              const bonusHeal = (proj.damageAccumulated || 0) * 0.60;
+              const bonusHeal = (proj.damageAccumulated || 0) * 0.75;
               const totalHeal = baseHeal + bonusHeal;
               if (totalHeal > 0) {
                 setHealth(players[proj.ownerId - 1], Math.min(
@@ -1709,7 +1701,7 @@ export function createRound(config: RoundConfig) {
               }
             } else {
               // Other returning projectiles: heal only from accumulated damage
-              const healAmount = (proj.damageAccumulated || 0) * 0.60;
+              const healAmount = (proj.damageAccumulated || 0) * 0.75;
               if (healAmount > 0) {
                 setHealth(players[proj.ownerId - 1], Math.min(
                   players[proj.ownerId - 1].maxHealth,
@@ -1954,7 +1946,7 @@ export function createRound(config: RoundConfig) {
 
             // Apply freeze stack
             if (!players[targetIndex].isFrozen) {
-              if (random('combat') <= 0.1) {
+              if (random('combat') <= 0.15) {
                 players[targetIndex].freezeGauge = (players[targetIndex].freezeGauge || 0) + 1;
               }
               players[targetIndex].lastHitByIceMage = now;
