@@ -73,9 +73,9 @@ function preset(index: number, base: Pick<AIParameters, 'reactionMin' | 'reactio
   };
 }
 export const AI_PRESETS: Record<AIPreset, AIParameters> = {
-  easy: preset(0, { reactionMin: 200, reactionMax: 300, precisionMin: 75, precisionMax: 85, noise: 28, character: 20, prediction: 25, learning: 15, controlAdaptation: 15, observationInterval: 150 }),
-  medium: preset(1, { reactionMin: 125, reactionMax: 200, precisionMin: 85, precisionMax: 95, noise: 10, character: 60, prediction: 67, learning: 50, controlAdaptation: 50, observationInterval: 60 }),
-  hard: preset(2, { reactionMin: 65, reactionMax: 120, precisionMin: 98, precisionMax: 100, noise: 1, character: 100, prediction: 100, learning: 100, controlAdaptation: 100, observationInterval: 0 }),
+  easy: preset(0, { reactionMin: 200, reactionMax: 300, precisionMin: 75, precisionMax: 85, noise: 28, character: 20, prediction: 25, learning: 20, controlAdaptation: 15, observationInterval: 150 }),
+  medium: preset(1, { reactionMin: 125, reactionMax: 200, precisionMin: 85, precisionMax: 95, noise: 10, character: 60, prediction: 70, learning: 60, controlAdaptation: 50, observationInterval: 60 }),
+  hard: preset(2, { reactionMin: 65, reactionMax: 120, precisionMin: 98, precisionMax: 100, noise: 1, character: 100, prediction: 100, learning: 100, controlAdaptation: 98, observationInterval: 0 }),
   expert: preset(3, { reactionMin: 20, reactionMax: 60, precisionMin: 100, precisionMax: 100, noise: 0, character: 100, prediction: 100, learning: 100, controlAdaptation: 100, observationInterval: 0 }),
   perfect: preset(4, { reactionMin: 0, reactionMax: 0, precisionMin: 100, precisionMax: 100, noise: 0, character: 100, prediction: 100, learning: 100, controlAdaptation: 100, observationInterval: 0 }),
 };
