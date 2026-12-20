@@ -113,7 +113,6 @@ export function createRound(config: RoundConfig) {
   } = config;
   const map = MAPS[mapId];
   const runtime = { ...config.runtime, random: config.runtime?.random ?? createSeededEngineRandom(seed) };
-  let shieldManaTick: [number, number] = [0, 0];
   let pending: ScheduledAction[] = [];
   const clearFlagAt = (due: number, player: Player, flag: PlayerFlag) => {
     if (player.isClone) return;
@@ -242,13 +241,12 @@ export function createRound(config: RoundConfig) {
     keys: KeyboardState,
     deltaTime: number,
     otherPlayer: Player,
-    shieldManaTick: number,
     hazardZones: HazardZone[],
     platforms: Platform[],
     diagnostics?: CombatDiagnostics,
     randomScope?: string,
     visual?: CombatVisualState
-  ): { player: Player; newProjectiles: Projectile[]; newHitboxes: AttackHitbox[]; newHazards: HazardZone[]; newClones: Player[]; newShieldTick: number } => {
+  ): { player: Player; newProjectiles: Projectile[]; newHitboxes: AttackHitbox[]; newHazards: HazardZone[]; newClones: Player[] } => {
     const random = createTickRandom(runtime?.random, randomScope ?? player.aiControllerId ?? 'player:' + player.id, now);
     let activeAction: CombatAction = 'attack';
     const playerKey = diagnosticPlayerKey(player);
@@ -279,7 +277,6 @@ export function createRound(config: RoundConfig) {
     const newHitboxes: AttackHitbox[] = [];
     const newHazards: HazardZone[] = [];
     const newClones: Player[] = [];
-    let newShieldTick = shieldManaTick;
 
     // Movement keys - W/ArrowUp is now JUMP
     const jumpKey = isP1 ? keys.w : keys.arrowUp;
@@ -458,20 +455,17 @@ export function createRound(config: RoundConfig) {
       updatedPlayer.archerBurstCooldown = 0;
       stepPlayerMovement(updatedPlayer, { left: effectiveMoveLeft, right: effectiveMoveRight, jump: effectiveJump, down: effectiveMoveDown }, platforms, false, now, deltaTime);
       updatePacketBlockStatus();
-      return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones, newShieldTick };
+      return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones };
     }
 
     // Shield handling for gladiator
     if (character.id === 'gladiator' && skillKey && !updatedPlayer.isSilenced) {
-      if (updatedPlayer.mana >= 3) {
+      if (updatedPlayer.isShielding ? updatedPlayer.mana > 0 : updatedPlayer.mana >= character.skill.manaCost) {
         if (!updatedPlayer.isShielding) recordPlayerAction('defense');
         updatedPlayer.isShielding = true;
-        newShieldTick += deltaTime;
-        if (newShieldTick >= 100) {
-          if (diagnostics) diagnostics.actions[player.id - 1].defense.mana += Math.min(3, updatedPlayer.mana);
-          updatedPlayer.mana = Math.max(0, updatedPlayer.mana - 3);
-          newShieldTick = 0;
-        }
+        const manaCost = Math.min(updatedPlayer.mana, character.skill.manaCost * deltaTime / 100);
+        if (diagnostics) diagnostics.actions[player.id - 1].defense.mana += manaCost;
+        updatedPlayer.mana -= manaCost;
       } else {
         updatedPlayer.isShielding = false;
       }
@@ -914,7 +908,7 @@ export function createRound(config: RoundConfig) {
       if (!updatedPlayer.archerBurstRemaining) updatedPlayer.archerBurstCooldown = 0;
     }
 
-    return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones, newShieldTick };
+    return { player: updatedPlayer, newProjectiles, newHitboxes, newHazards, newClones };
   };
 
   function simulate(prev: GameEngineState, keys: KeyboardState, now: number, deltaTime: number): GameEngineState {
@@ -1010,7 +1004,6 @@ export function createRound(config: RoundConfig) {
       p1Keys,
       deltaTime,
       prev.players[1],
-      shieldManaTick[0],
       prev.hazardZones,
       prev.platforms,
       diagnostics,
@@ -1023,15 +1016,12 @@ export function createRound(config: RoundConfig) {
       p2Keys,
       deltaTime,
       prev.players[0],
-      shieldManaTick[1],
       prev.hazardZones,
       prev.platforms,
       diagnostics,
       undefined,
       combatVisual
     );
-
-    shieldManaTick = [p1Result.newShieldTick, p2Result.newShieldTick];
 
     const players: [Player, Player] = [p1Result.player, p2Result.player];
 
@@ -1065,7 +1055,6 @@ export function createRound(config: RoundConfig) {
         aiKeys,
         deltaTime,
         target,
-        0,
         prev.hazardZones,
         prev.platforms,
         diagnostics,
@@ -2353,7 +2342,6 @@ export function createRound(config: RoundConfig) {
     reset(overtime = state.isOvertime) {
       roundStart = state.now;
       tick = 0;
-      shieldManaTick = [0, 0];
       pending = [];
       state = createInitialEngineState(roundStart, overtime, state.evaluationState,
         state.combatVisual.roundId + 1, state.aiState.learning);

@@ -11,6 +11,34 @@ import { runHeadlessMatch } from './headless';
 const base: RoundConfig = { players: [CHARACTERS.gladiator, CHARACTERS.gladiator], roundTimeLimit: 1, seed: 731 };
 
 describe('independent engine', () => {
+  it('drains gladiator shields smoothly at the same rate and charges only while held', () => {
+    const round = createRound({ ...base, roundTimeLimit: 60, collectDiagnostics: true });
+    const hold = { ...EMPTY_INPUT, g: true, enter: true };
+    for (let tick = 1; tick <= 60; tick++) {
+      const state = round.step(hold);
+      for (const player of state.players) {
+        expect(player.isShielding).toBe(true);
+        expect(player.mana).toBeCloseTo(100 - tick * 0.5);
+      }
+    }
+    expect(round.state.diagnostics!.actions[0].defense.mana).toBeCloseTo(30);
+    round.step(EMPTY_INPUT);
+    expect(round.state.players[0].isShielding).toBe(false);
+    const before = round.state.players[0].mana;
+    round.step(hold);
+    expect(round.state.players[0].mana).toBeCloseTo(before + 6.4 / 60 - 0.5);
+  });
+
+  it('requires the activation cost and stops the shield when mana runs out', () => {
+    const round = createRound({ ...base, roundTimeLimit: 60 });
+    round.state.players[0].mana = 2;
+    expect(round.step({ ...EMPTY_INPUT, g: true }).players[0].isShielding).toBe(false);
+    round.state.players[0].mana = 3;
+    for (let tick = 0; tick < 7; tick++) round.step({ ...EMPTY_INPUT, g: true });
+    expect(round.state.players[0].mana).toBeCloseTo(0);
+    expect(round.step({ ...EMPTY_INPUT, g: true }).players[0].isShielding).toBe(false);
+  });
+
   it('cancels a scientist charge on the tick that lightning stuns them', () => {
     const round = createRound({ ...base, players: [CHARACTERS.scientist, CHARACTERS.gladiator],
       mapId: 'graveyard', roundTimeLimit: 60 });
