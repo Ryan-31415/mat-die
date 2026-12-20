@@ -19,6 +19,7 @@ import { createTickRandom, createEngineEntities, createEngineEvaluationState, ty
 import { createSeededEngineRandom } from './random';
 import { createAIRoundState, resetAILearningObservations, type AILearningSession, type AIRoundState } from '@/hooks/ai/state';
 import { advanceProjectile, basicMeleeGeometry, BAT_RETURN_FRACTION, circleIntersectsRect, LIGHTNING_RADIUS, LIGHTNING_WARNING_MS, NINJA_DASH_DISTANCE, stepPlayerForces, stepPlayerMovement, stepPlayerSlowAndRoot, stepPlayerCrowdControl, stepPlayerMobilityBuffs, stepCoilMotion, coilExplosionGeometry, fireRingOverlapsPlayer, playerOverlapsRect, reaperContactGeometry, findProjectileCoilContact, findMeleeCoilContact, sandstormImpulse, shieldFacesX, VINE_FADE_MS, HOMING_ROCKET_SPEED, NAPALM_DURATION_MS, NAPALM_POOL_DURATION_MS } from '@/types/combatPhysics';
+import { canHoldShield, shieldUpkeepMana, GLADIATOR_ENRAGE, NINJA_STEALTH } from '@/types/combatPhysics';
 
 export interface GameEngineState {
   now: number;
@@ -459,10 +460,10 @@ export function createRound(config: RoundConfig) {
 
     // Shield handling for gladiator
     if (character.id === 'gladiator' && skillKey && !updatedPlayer.isSilenced) {
-      if (updatedPlayer.isShielding ? updatedPlayer.mana > 0 : updatedPlayer.mana >= character.skill.manaCost) {
+      if (canHoldShield(updatedPlayer.mana, character.skill.manaCost, updatedPlayer.isShielding)) {
         if (!updatedPlayer.isShielding) recordPlayerAction('defense');
         updatedPlayer.isShielding = true;
-        const manaCost = Math.min(updatedPlayer.mana, character.skill.manaCost * deltaTime / 100);
+        const manaCost = Math.min(updatedPlayer.mana, shieldUpkeepMana(character.skill.manaCost, deltaTime));
         if (diagnostics) diagnostics.actions[player.id - 1].defense.mana += manaCost;
         updatedPlayer.mana -= manaCost;
       } else {
@@ -799,13 +800,8 @@ export function createRound(config: RoundConfig) {
 
       switch (character.id) {
         case 'gladiator':
-          // enrage - boosts damage, speed, and damage reduction
-          updatedPlayer.damageBoost = 0.25;
-          updatedPlayer.speedBoost = 0.25;
-          updatedPlayer.damageReduction = 0.15;
+          Object.assign(updatedPlayer, GLADIATOR_ENRAGE);
           updatedPlayer.buffDuration = 5000;
-          // updatedPlayer.regenDuration = 5000;
-          // updatedPlayer.healthRegen = updatedPlayer.maxHealth * 0.03; // 3% max health per second
           break;
         case 'archer':
           updatedPlayer.archerBurstRemaining = ARCHER_BURST_COUNT;
@@ -829,8 +825,7 @@ export function createRound(config: RoundConfig) {
         case 'ninja':
           updatedPlayer.isInvisible = true;
           updatedPlayer.invisibleDuration = 4000;
-          updatedPlayer.damageBoost = 0.25;
-          updatedPlayer.speedBoost = 0.40;
+          Object.assign(updatedPlayer, NINJA_STEALTH);
           updatedPlayer.dodgesRemaining = 1;
           break;
         case 'scientist':

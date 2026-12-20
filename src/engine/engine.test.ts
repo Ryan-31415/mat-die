@@ -26,27 +26,30 @@ describe('independent engine', () => {
   it('drains gladiator shields smoothly at the same rate and charges only while held', () => {
     const round = createRound({ ...base, roundTimeLimit: 60, collectDiagnostics: true });
     const hold = { ...EMPTY_INPUT, g: true, enter: true };
+    const manaPerTick = 40 * LOGIC_TICK_MS / 1000;
     for (let tick = 1; tick <= 60; tick++) {
       const state = round.step(hold);
       for (const player of state.players) {
         expect(player.isShielding).toBe(true);
-        expect(player.mana).toBeCloseTo(100 - tick * 0.5);
+        expect(player.mana).toBeCloseTo(100 - tick * manaPerTick);
       }
     }
-    expect(round.state.diagnostics!.actions[0].defense.mana).toBeCloseTo(30);
+    expect(round.state.diagnostics!.actions[0].defense.mana).toBeCloseTo(40);
     round.step(EMPTY_INPUT);
     expect(round.state.players[0].isShielding).toBe(false);
     const before = round.state.players[0].mana;
     round.step(hold);
-    expect(round.state.players[0].mana).toBeCloseTo(before + 6.4 / 60 - 0.5);
+    expect(round.state.players[0].mana).toBeCloseTo(before + 6.4 / 60 - manaPerTick);
   });
 
   it('requires the activation cost and stops the shield when mana runs out', () => {
     const round = createRound({ ...base, roundTimeLimit: 60 });
-    round.state.players[0].mana = 2;
-    expect(round.step({ ...EMPTY_INPUT, g: true }).players[0].isShielding).toBe(false);
     round.state.players[0].mana = 3;
-    for (let tick = 0; tick < 7; tick++) round.step({ ...EMPTY_INPUT, g: true });
+    expect(round.step({ ...EMPTY_INPUT, g: true }).players[0].isShielding).toBe(false);
+    round.state.players[0].mana = 4.1;
+    for (let tick = 0; tick < 7; tick++) {
+      expect(round.step({ ...EMPTY_INPUT, g: true }).players[0].isShielding).toBe(true);
+    }
     expect(round.state.players[0].mana).toBeCloseTo(0);
     expect(round.step({ ...EMPTY_INPUT, g: true }).players[0].isShielding).toBe(false);
   });

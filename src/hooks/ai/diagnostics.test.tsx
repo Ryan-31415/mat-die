@@ -139,7 +139,7 @@ describe('complete health accounting without gameplay changes', () => {
     for (let tick = 0; tick < 10; tick++) act(() => { vi.advanceTimersByTime(17); });
     const metrics = game.result.current.gameState.diagnostics;
     expect(metrics.actions[1].defense).toMatchObject({ uses: 1, blocked: 15 });
-    expect(metrics.actions[1].defense.mana).toBeCloseTo(4.8);
+    expect(metrics.actions[1].defense.mana).toBeCloseTo(6.4);
     expect(metrics.receivedDamage[1]).toBe(0);
     game.unmount();
   });

@@ -7,6 +7,8 @@ export type ProjectileType = 'arrow' | 'poison-arrow' | 'fireball' | 'large-fire
 export interface ProjectileLaunch { type: ProjectileType; velocityX: number; velocityY: number; damage: number }
 export interface ProjectileSpawn extends ProjectileLaunch { x: number; y: number }
 export const SCIENTIST_FULL_CHARGE_MS = 1500;
+export const SCIENTIST_ORB_SPEED = 940;
+export const REAPER_BAT_SPEED = 680;
 export const SCIENTIST_OVERCHARGE_MS = SCIENTIST_FULL_CHARGE_MS + 2000;
 export const SCIENTIST_OVERCHARGE_STUN_MS = 1750;
 export const SCIENTIST_OVERCHARGE_SLOW = 0.4;
@@ -27,7 +29,7 @@ export function mageFireballLaunch(target: Pick<Player, 'x'>, damage: number): P
 export function reaperBatLaunch(player: Pick<Player, 'x' | 'y' | 'facingRight'>, damage: number): ProjectileSpawn {
   const direction = player.facingRight ? 1 : -1;
   return { type: 'bat', x: player.x + PLAYER_SIZE / 2 + direction * (PLAYER_SIZE / 2 + 20),
-    y: player.y + PLAYER_SIZE / 2, velocityX: direction * 680, velocityY: 0, damage: damage * 0.5 };
+    y: player.y + PLAYER_SIZE / 2, velocityX: direction * REAPER_BAT_SPEED, velocityY: 0, damage: damage * 0.5 };
 }
 export function iceMageAvalancheLaunch(player: Pick<Player, 'x' | 'y' | 'facingRight'>, damage: number, index: number): ProjectileSpawn {
   const gap = projectileProperties('large-snowball').height;
@@ -42,7 +44,7 @@ export function blizzardStoneLaunch(player: Pick<Player, 'x' | 'y' | 'facingRigh
 export function scientistOrbLaunch(player: Pick<Player, 'x' | 'y' | 'facingRight'>, chargeDuration: number, baseDamage: number) {
   const chargeLevel = Math.min(1, chargeDuration / SCIENTIST_FULL_CHARGE_MS);
   return { type: 'electric-orb' as const, x: player.x + PLAYER_SIZE / 2, y: player.y + PLAYER_SIZE / 2,
-    velocityX: (player.facingRight ? 1 : -1) * 940, velocityY: 0,
+    velocityX: (player.facingRight ? 1 : -1) * SCIENTIST_ORB_SPEED, velocityY: 0,
     damage: baseDamage * (1.25 + 1.25 * chargeLevel), width: projectileProperties('electric-orb').width + 17 * chargeLevel, height: projectileProperties('electric-orb').height + 17 * chargeLevel,
     knockback: 80 + 140 * chargeLevel, slowAmount: chargeLevel >= 0.5 ? 0.3 : 0.2,
     slowDuration: chargeLevel >= 0.5 ? 5000 : 4000, stunDuration: chargeLevel >= 1 ? 1500 : 0, chargeLevel };

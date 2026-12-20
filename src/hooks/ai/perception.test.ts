@@ -3,6 +3,8 @@ import { createAISettings } from '@/types/ai';
 import { CHARACTERS, createInitialPlayer } from '@/types/game';
 import { MAPS } from '@/types/map';
 import { createHazardZone, createProjectile } from '@/types/projectile';
+import { createRound } from '@/engine/round';
+import { EMPTY_INPUT } from '@/engine/input';
 import { loadFrozenAI } from '@/test/aiBaseline';
 import { seededRandom } from './random';
 import { createPerceptionMemory, perceiveWorld } from './perception';
@@ -27,6 +29,27 @@ function estimated() {
 }
 
 describe('current public rules at the restricted perception boundary', () => {
+  it.each(['gladiator', 'ninja'] as const)('estimates the current %s ultimate effects', id => {
+    const round = createRound({ players: [CHARACTERS[id], CHARACTERS.archer], roundTimeLimit: 60, seed: 731 });
+    const state = round.step({ ...EMPTY_INPUT, h: true });
+    const w: AIWorld = { ...world(), players: state.players, now: state.now };
+    const p = estimated();
+    p.estimation.effects = { mode: 'estimated', errorPercent: 0, rounding: 0 };
+    const expected = id === 'gladiator' ? { damageBoost: 0.25, speedBoost: 0.25, damageReduction: 0.15, healthRegen: 0 }
+      : { damageBoost: 0.25, speedBoost: 0.40, damageReduction: 0, healthRegen: 0 };
+    expect(state.players[0]).toMatchObject(expected);
+    expect(perceiveWorld(w, p, createPerceptionMemory()).world.players[0]).toMatchObject(expected);
+  });
+
+  it('keeps a fractional mana balance for the observer while holding a shield', () => {
+    const w = world();
+    w.players = [createInitialPlayer(1, CHARACTERS.gladiator), createInitialPlayer(2, CHARACTERS.gladiator)];
+    for (const player of w.players) Object.assign(player, { mana: 0.25, isShielding: true });
+    const perceived = perceiveWorld(w, estimated(), createPerceptionMemory()).world;
+    expect(perceived.players[0].mana).toBe(0);
+    expect(perceived.players[1].mana).toBe(0.25);
+  });
+
   it('includes current Ice Mage passive clocks only within exact duration and status/timer permissions', () => {
     const w = world(), changed = structuredClone(w);
     for (const player of w.players) Object.assign(player, { freezeGauge: 3, lastHitByIceMage: 9950, lastFreezeGaugeDecay: 9900 });
@@ -96,6 +119,7 @@ describe('current public rules at the restricted perception boundary', () => {
       const p = estimated();
       const first = perceiveWorld(w, p, createPerceptionMemory());
       expect(Math.sign(first.world.projectiles[0].velocityX)).toBe(facingRight ? 1 : -1);
+      if (type === 'electric-orb') expect(Math.abs(first.world.projectiles[0].velocityX)).toBe(940);
       const hidden = structuredClone(w);
       Object.assign(hidden.projectiles[0], { velocityX: facingRight ? -999 : 999, velocityY: 999 });
       expect(perceiveWorld(hidden, p, createPerceptionMemory())).toEqual(first);
@@ -105,13 +129,14 @@ describe('current public rules at the restricted perception boundary', () => {
     }
   });
 
-  it.each(['bullet', 'super-bullet'] as const)('uses the rendered %s rotation without reading speed magnitude', type => {
+  it.each([['bullet', 1250], ['super-bullet', 1562.5], ['bat', 680]] as const)('uses the rendered %s rotation without reading speed magnitude', (type, speed) => {
     const w = world();
     w.projectiles = [createProjectile(type, 1, 300, 300, -600, -600, 16, clock)];
     w.players[0].facingRight = true;
     const first = perceiveWorld(w, estimated(), createPerceptionMemory());
     expect(first.world.projectiles[0].velocityX).toBeLessThan(0);
     expect(first.world.projectiles[0].velocityY).toBeLessThan(0);
+    expect(Math.hypot(first.world.projectiles[0].velocityX, first.world.projectiles[0].velocityY)).toBeCloseTo(speed);
     const changed = structuredClone(w);
     changed.projectiles[0].velocityX *= 3; changed.projectiles[0].velocityY *= 3;
     expect(perceiveWorld(changed, estimated(), createPerceptionMemory())).toEqual(first);
