@@ -11,6 +11,18 @@ import { runHeadlessMatch } from './headless';
 const base: RoundConfig = { players: [CHARACTERS.gladiator, CHARACTERS.gladiator], roundTimeLimit: 1, seed: 731 };
 
 describe('independent engine', () => {
+  it('applies the hunter focus damage bonus once to basic pellets', () => {
+    const round = createRound({ ...base, players: [CHARACTERS.hunter, CHARACTERS.gladiator], roundTimeLimit: 60 });
+    round.step({ ...EMPTY_INPUT, h: true });
+    expect(round.state.players[0].hunterFocusedDuration).toBeGreaterThan(0);
+    const shots = round.step({ ...EMPTY_INPUT, f: true }).projectiles;
+    expect(shots).toHaveLength(5);
+    for (const shot of shots) {
+      expect(shot.type).toBe('super-bullet');
+      expect(shot.damage).toBeCloseTo(CHARACTERS.hunter.attackDamage * .35 * 1.30);
+    }
+  });
+
   it('drains gladiator shields smoothly at the same rate and charges only while held', () => {
     const round = createRound({ ...base, roundTimeLimit: 60, collectDiagnostics: true });
     const hold = { ...EMPTY_INPUT, g: true, enter: true };

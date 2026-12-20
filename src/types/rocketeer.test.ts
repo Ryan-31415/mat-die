@@ -9,13 +9,13 @@ const target = { ...createInitialPlayer(2, CHARACTERS.gladiator), x: 400, y: 250
 describe('rocket motion', () => {
   it.each([['rocket', 550], ['homing-rocket', 660]] as const)('%s accelerates to 160%% without losing speed in turns', (type, speed) => {
     let shot = createProjectile(type, 1, 100, 100, speed, 0, 16);
-    shot = advanceProjectile(shot, owner, shot.createdAt + 500, 0.5, target);
-    expect(Math.hypot(shot.velocityX, shot.velocityY)).toBeCloseTo(speed * 1.25);
-    shot = advanceProjectile(shot, owner, shot.createdAt + 1000, 0.5, target);
-    expect(Math.hypot(shot.velocityX, shot.velocityY)).toBeCloseTo(speed * 1.5);
-    shot = advanceProjectile(shot, owner, shot.createdAt + 1200, 0.2, target);
+    shot = advanceProjectile(shot, owner, shot.createdAt + 400, 0.4, target);
+    expect(Math.hypot(shot.velocityX, shot.velocityY)).toBeCloseTo(speed * 1.3);
+    shot = advanceProjectile(shot, owner, shot.createdAt + 799, 0.399, target);
+    expect(Math.hypot(shot.velocityX, shot.velocityY)).toBeCloseTo(speed * (1 + .6 * 799 / 800));
+    shot = advanceProjectile(shot, owner, shot.createdAt + 800, 0.001, target);
     expect(Math.hypot(shot.velocityX, shot.velocityY)).toBeCloseTo(speed * 1.6);
-    shot = advanceProjectile(shot, owner, shot.createdAt + 2000, 0.8, target);
+    shot = advanceProjectile(shot, owner, shot.createdAt + 1600, 0.8, target);
     expect(Math.hypot(shot.velocityX, shot.velocityY)).toBeCloseTo(speed * 1.6);
   });
   it('limits homing turns and preserves straight flight while the target is invisible', () => {

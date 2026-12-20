@@ -340,7 +340,6 @@ export function createRound(config: RoundConfig) {
       updatedPlayer.hunterFocusedDuration -= deltaTime;
       if (updatedPlayer.hunterFocusedDuration <= 0) {
         updatedPlayer.hunterFocusedDuration = 0;
-        updatedPlayer.damageBoost = 0;
       }
     }
     if (updatedPlayer.evadeDuration > 0) {
@@ -847,7 +846,6 @@ export function createRound(config: RoundConfig) {
         case 'hunter':
           // Focused Fire: 5s buff
           updatedPlayer.hunterFocusedDuration = 5000;
-          updatedPlayer.damageBoost = 0.30; // +30% damage
           break;
         case 'reaper':
           updatedPlayer.isInvulnerable = true;
@@ -1599,9 +1597,7 @@ export function createRound(config: RoundConfig) {
 
             if (proj.slowAmount > 0) {
               currentTarget.isSlowed = true;
-              let slowAmt = proj.slowAmount;
-
-              currentTarget.slowAmount = slowAmt;
+              currentTarget.slowAmount = proj.slowAmount;
               currentTarget.slowDuration = proj.slowDuration;
             }
             if (proj.stunDuration > 0 && proj.type === 'electric-orb') {

@@ -106,11 +106,11 @@ describe('unchanged projectile public rules', () => {
   });
 });
 
-describe('unchanged basic melee rules', () => {
+describe('current basic melee rules', () => {
   it.each([
     { character: 'gladiator', right: 100, left: 10, y: 300, width: 130, height: 40, duration: 200, canDeflectProjectiles: false },
     { character: 'ninja', right: 100, left: 5, y: 290, width: 135, height: 44, duration: 120, canDeflectProjectiles: true },
-    { character: 'reaper', right: 90, left: -20, y: 290, width: 170, height: 60, duration: 250, canDeflectProjectiles: false },
+    { character: 'reaper', right: 90, left: -15, y: 290, width: 165, height: 60, duration: 250, canDeflectProjectiles: false },
   ] as const)('preserves literal engine dimensions/durations for $character', rule => {
     const player = { ...createInitialPlayer(1, CHARACTERS[rule.character]), x: 100, y: 300 };
     const before = structuredClone(player);

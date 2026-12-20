@@ -121,7 +121,7 @@ describe('current public rules at the restricted perception boundary', () => {
   it.each([
     { character: 'gladiator', right: 300, left: 210, y: 300, width: 130, height: 40, duration: 200 },
     { character: 'ninja', right: 300, left: 205, y: 290, width: 135, height: 44, duration: 120 },
-    { character: 'reaper', right: 290, left: 180, y: 290, width: 170, height: 60, duration: 250 },
+    { character: 'reaper', right: 290, left: 185, y: 290, width: 165, height: 60, duration: 250 },
   ] as const)('infers the public $character attack shape for either owner and facing without reading hidden boxes', rule => {
     for (const side of [1, 2] as const) for (const facingRight of [false, true]) {
       const w = world();
@@ -244,7 +244,7 @@ describe('current public rules at the restricted perception boundary', () => {
   });
 
   it.each(['rocket', 'homing-rocket'] as const)('starts an observed %s at its current public launch speed without reading hidden magnitude/age', type => {
-    const speed = type === 'rocket' ? 640 : 600;
+    const speed = 640;
     for (const sign of [-1, 1]) {
       const w = world();
       w.projectiles = [createProjectile(type, 1, 300, 300, sign * speed, 0, 16, clock)];
@@ -260,9 +260,9 @@ describe('current public rules at the restricted perception boundary', () => {
       const b = perceiveWorld(next, p, a.memory).world.projectiles[0];
       expect(b.velocityX).toBe(sign * 780);
       expect(b.initialSpeed).toBe(speed);
-      expect(b.flightTimeMs).toBeCloseTo((780 / speed - 1) / 0.6 * 1200);
+      expect(b.flightTimeMs).toBeCloseTo((780 / speed - 1) / 0.6 * 800);
       next.projectiles[0].x = w.projectiles[0].x + sign * 60;
-      expect(perceiveWorld(next, p, a.memory).world.projectiles[0].flightTimeMs).toBe(1200);
+      expect(perceiveWorld(next, p, a.memory).world.projectiles[0].flightTimeMs).toBe(800);
     }
   });
 });

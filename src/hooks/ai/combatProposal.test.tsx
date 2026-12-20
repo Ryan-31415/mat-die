@@ -181,6 +181,6 @@ describe('immutable movement and combat proposals', () => {
     // overlaps x721, although the obsolete pre-movement endpoint x680 did not.
     act(() => game.result.current.setKeysRef({ current: { ...emptyAIKeys(), d: true, g: true } }));
     act(() => { vi.advanceTimersByTime(17); });
-    expect(game.result.current.gameState.players[0].x).toBeCloseTo(686.6);
+    expect(game.result.current.gameState.players[0].x).toBeCloseTo(400 + 280 + 5.4 * 1.2);
   });
 });

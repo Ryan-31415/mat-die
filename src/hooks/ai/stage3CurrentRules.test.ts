@@ -31,12 +31,12 @@ describe('current-rule stage-three correctness without combat simulations', () =
       expect(s.shot().hits, `${focus}/${height}/${distance}`).toBe(hits);
     }
   });
-  it('uses current 0.4 spread, 1.25 speed, 1.33 damage and 240ms pellet lifetime', () => {
+  it('uses current 0.4 spread, 1.25 speed, 1.30 damage and 240ms pellet lifetime', () => {
     const s = scene(); s.owner.hunterFocusedDuration = 5000;
     const pellet = basicProjectileLaunches(s.owner, 100)[0];
     expect(pellet.velocityX).toBeCloseTo(1562.5 * Math.cos(6.4 * Math.PI / 180));
     expect(pellet.velocityY).toBeCloseTo(-875 * Math.sin(6.4 * Math.PI / 180));
-    expect(pellet.damage).toBeCloseTo(39.9);
+    expect(pellet.damage).toBeCloseTo(100 * .35 * 1.30);
     expect(projectileProperties(pellet.type).lifetime).toBe(240);
   });
   it('expires focus before the launch callback, without losing a still-active focus', () => {
@@ -67,7 +67,7 @@ describe('current-rule stage-three correctness without combat simulations', () =
   it('breaks observed freezing with only the first damaging pellet', () => {
     const s = scene(), normal = s.shot();
     s.enemy.isFrozen = true; s.enemy.frozenDuration = 5000;
-    expect(s.shot().damage).toBeCloseTo(normal.damage + s.owner.character!.attackDamage * .3 * .25);
+    expect(s.shot().damage).toBeCloseTo(normal.damage + s.owner.character!.attackDamage * .35 * .25);
     s.enemy.frozenDuration = s.world.deltaTime;
     expect(s.shot().damage).toBeCloseTo(normal.damage);
   });

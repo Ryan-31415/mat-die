@@ -122,9 +122,9 @@ describe('current circular blizzard geometry', () => {
     const player = { ...createInitialPlayer(1, CHARACTERS.mage), x: inside ? 280 : 100, y: inside ? 280 : 100, freezeGauge: 5 };
     stepPlayerCrowdControl(player, createInitialPlayer(2, CHARACTERS['ice-mage']), [zone], 10016, 16);
     expect(player.isFrozen).toBe(true);
-    expect(player.frozenDuration).toBe(inside ? 1500 : 1000);
+    expect(player.frozenDuration).toBe(inside ? 1995 : 1500);
     expect(player.freezeGauge).toBe(0);
-    stepPlayerCrowdControl(player, createInitialPlayer(2, CHARACTERS['ice-mage']), [], 12000, 1600);
+    stepPlayerCrowdControl(player, createInitialPlayer(2, CHARACTERS['ice-mage']), [], 12016, 2000);
     expect(player.isFrozen).toBe(false);
   });
   it('a direct current-rule hit breaks freeze and applies its 25% damage bonus', () => {

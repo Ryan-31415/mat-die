@@ -27,7 +27,7 @@ describe('Rocketeer combat', () => {
     keys.current[id === 1 ? 'g' : 'enter'] = true;
     step();
     const player = result.current.gameState.players[id - 1];
-    expect(player.health).toBe(110);
+    expect(player.health).toBe(105);
     expect(player.mana).toBeCloseTo(70);
     expect(player.attackCooldownRemaining).toBe(1200);
     expect(player.skillCooldownRemaining).toBe(3000);
@@ -46,7 +46,7 @@ describe('Rocketeer combat', () => {
     expect(result.current.gameState.players[id - 1].napalmDuration).toBe(6000);
     expect(result.current.gameState.players[id - 1].mana).toBe(0);
     expect(result.current.gameState.projectiles).toHaveLength(1);
-    expect(result.current.gameState.projectiles[0]).toMatchObject({ type: 'rocket', isNapalm: true, firePoolDamage: 1.2, burnDamage: 1.2 });
+    expect(result.current.gameState.projectiles[0]).toMatchObject({ type: 'rocket', isNapalm: true, firePoolDamage: 13 * .075, burnDamage: 13 * .075 });
   });
   it('does not retroactively enhance rockets and preserves armed rockets after buff expiry', () => {
     const { result, keys, targetIndex } = setup();
@@ -58,7 +58,7 @@ describe('Rocketeer combat', () => {
     result.current.gameState.players[0].napalmDuration = 0;
     result.current.gameState.projectiles.push(napalm(createProjectile('rocket', 1, target.x + 20, target.y + 20, 0, 0, 16)));
     step();
-    expect(result.current.gameState.players[targetIndex]).toMatchObject({ health: 134, isBurning: true, burnDuration: 3000, burnDamagePerTick: 1.2 });
+    expect(result.current.gameState.players[targetIndex]).toMatchObject({ health: 120 - 16, isBurning: true, burnDuration: 3000, burnDamagePerTick: 1.2 });
     expect(result.current.gameState.hazardZones.filter(z => z.isNapalm)).toHaveLength(1);
   });
   it('snapshots boosted, hacked and overtime damage consistently for both rocket types', () => {
@@ -68,9 +68,9 @@ describe('Rocketeer combat', () => {
     keys.current.f = true; keys.current.g = true; step();
     expect(result.current.gameState.projectiles).toHaveLength(2);
     for (const shot of result.current.gameState.projectiles) {
-      expect(shot.damage).toBeCloseTo(33.6);
-      expect(shot.firePoolDamage).toBeCloseTo(2.52);
-      expect(shot.burnDamage).toBeCloseTo(2.52);
+      expect(shot.damage).toBeCloseTo(13 * (1 + .25 - .2) * 2);
+      expect(shot.firePoolDamage).toBeCloseTo(13 * (1 + .25 - .2) * 2 * .075);
+      expect(shot.burnDamage).toBeCloseTo(13 * (1 + .25 - .2) * 2 * .075);
     }
   });
   it('silence blocks skill and ultimate while allowing basic attacks', () => {
@@ -92,7 +92,7 @@ describe('Rocketeer combat', () => {
     hit();
     // Advance through the first simulation tick at or after the second 250ms deadline.
     step(512);
-    expect(result.current.gameState.players[targetIndex].health).toBeCloseTo(134 - 2.4);
+    expect(result.current.gameState.players[targetIndex].health).toBeCloseTo(120 - 16 - 2.4);
     hit();
     expect(result.current.gameState.players[targetIndex].burnDuration).toBe(3000);
     const start = result.current.gameState.players[targetIndex].health;
@@ -110,8 +110,8 @@ describe('Rocketeer combat', () => {
       ...createHazardZone('fire-pool', 1, target.x - 30, target.y - 30, 1.6, 4000), isNapalm: true,
     });
     step(1010);
-    expect(result.current.gameState.players[targetIndex].health).toBeCloseTo(150 - 32);
-    expect(result.current.gameState.clones.find(c => c.id === 1)?.health).toBe(110);
+    expect(result.current.gameState.players[targetIndex].health).toBeCloseTo(120 - 32);
+    expect(result.current.gameState.clones.find(c => c.id === 1)?.health).toBe(105);
     expect(result.current.gameState.clones.find(c => c.id === 2)?.health).toBeCloseTo(100 - 32);
   });
   it.each(['player', 'clone', 'coil', 'vine', 'boundary'] as const)('creates exactly one pool and explosion on %s impact', kind => {

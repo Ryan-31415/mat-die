@@ -70,7 +70,7 @@ export function basicProjectileLaunches(player: Pick<Player, 'character' | 'faci
   if (player.character.id === 'hunter') {
     const focused = (player.hunterFocusedDuration || 0) > 0;
     const spreadFactor = focused ? 0.4 : 1.0, speedMultiplier = focused ? 1.25 : 1.0;
-    const damageMultiplier = focused ? 1.33 : 1.0;
+    const damageMultiplier = focused ? 1.30 : 1.0;
     return Array.from({ length: 5 }, (_, index) => {
       const spreadAngle = (index - 2) * 8 * spreadFactor;
       const radians = spreadAngle * (Math.PI / 180);
