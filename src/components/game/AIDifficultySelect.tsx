@@ -22,12 +22,12 @@ const traitDescriptions: Record<AITrait, string> = {
   spacing: '캐릭터의 선호 교전 거리를 늘립니다.', recovery: '회복 장소와 마나 보존을 더 중시합니다.',
 };
 const presetDescriptions = {
-  easy: '느린 반응과 잦은 판단·입력 실수로 상대하기 쉬운 AI입니다.',
-  medium: '약간의 실수가 있으며 미래 예측과 패턴 학습이 제한됩니다.',
-  hard: '빠른 반응과 정교한 추정을 사용하지만 보이지 않는 정보는 알지 못합니다.',
-  expert: '매우 빠르게 반응하고 정밀하게 추정하지만, 보이지 않는 정보는 알지 못하며 작은 반응 지연이 있습니다.',
-  perfect: '반응 지연과 입력 오차 없이 현재 AI의 모든 정보를 사용합니다.',
-  custom: '세부 옵션을 직접 조절한 AI입니다.',
+  easy: '반응이 느리고 입력과 판단에 오차가 자주 생기며, 상대 패턴을 학습하는 능력이 낮습니다.',
+  medium: '초급보다 빠르고 정확하게 대응하며 상대 패턴도 학습하지만, 예측과 판단에는 오차가 남습니다.',
+  hard: '빠르고 높은 정확도로 대응하며 상대 패턴을 잘 학습합니다. 관측과 예측에는 작은 오차가 있습니다.',
+  expert: '매우 빠르고 정밀하게 대응하며 관측과 예측 오차도 매우 작습니다. 반응에는 짧은 지연이 있습니다.',
+  perfect: '반응 지연과 입력·관측·예측 오차 없이 모든 정보를 사용하여 최적의 행동을 합니다.',
+  custom: '세부 옵션을 직접 조절한 상태입니다.',
 };
 
 const AIDifficultySelect = ({ settings, automaticTraits, onChange, onBack, onConfirm }: Props) => {
