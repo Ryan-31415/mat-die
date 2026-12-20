@@ -147,26 +147,41 @@ function runMatch(engine, job) {
   };
 }
 
-export function makeJobs(config) {
+function* agentPairs(config) {
   const agents = config.difficulties.flatMap(difficulty => config.characters.map(character => ({ difficulty, character })));
-  const jobs = [];
-  // Unordered agent pairs (including mirrors), both seats for each map/seed.
+  // Unordered agent pairs, retaining the standard matrix order.
   for (let a = 0; a < agents.length; a++) {
     for (let b = a; b < agents.length; b++) {
-      for (const map of config.maps) {
-        for (let index = 0; index < config.seeds; index++) {
-          const A = { ...agents[a], seed: seedFor(config.seed, index, 1) };
-          const B = { ...agents[b], seed: seedFor(config.seed, index, 2) };
-          const environmentSeed = seedFor(config.seed, index, 0);
-          const pair = jobs.length / 2;
-          for (const swap of [false, true]) {
-            jobs.push({
-              id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
-              p1: swap ? B : A, p2: swap ? A : B,
-              seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics, profileAI: config.profileAI,
-              profileAIInternal: config.profileAIInternal, rawDecision: config.rawDecision,
-            });
-          }
+      const A = agents[a];
+      const B = agents[b];
+      if (config.matchups === 'balance' && (A.difficulty !== B.difficulty || A.character === B.character)) continue;
+      yield [A, B];
+    }
+  }
+}
+
+export function countMatches(config) {
+  let pairs = 0;
+  for (const _pair of agentPairs(config)) pairs++;
+  return pairs * config.maps.length * config.seeds * 2;
+}
+
+export function makeJobs(config) {
+  const jobs = [];
+  for (const [agentA, agentB] of agentPairs(config)) {
+    for (const map of config.maps) {
+      for (let index = 0; index < config.seeds; index++) {
+        const A = { ...agentA, seed: seedFor(config.seed, index, 1) };
+        const B = { ...agentB, seed: seedFor(config.seed, index, 2) };
+        const environmentSeed = seedFor(config.seed, index, 0);
+        const pair = jobs.length / 2;
+        for (const swap of [false, true]) {
+          jobs.push({
+            id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
+            p1: swap ? B : A, p2: swap ? A : B,
+            seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics, profileAI: config.profileAI,
+            profileAIInternal: config.profileAIInternal, rawDecision: config.rawDecision,
+          });
         }
       }
     }
@@ -234,7 +249,7 @@ function flattenNumbers(object, prefix = '', out = {}) {
   return out;
 }
 
-function summarize(results) {
+function summarize(results, matchups) {
   const groups = new Map();
   const add = (group, key, win, player, match) => {
     const id = group + ':' + key;
@@ -283,6 +298,10 @@ function summarize(results) {
         add('crossDifficulty', own.difficulty, win, player, match);
         add('character', own.difficulty + '/' + own.character, win, player, match);
         add('map', own.difficulty + '/' + match.map, win, player, match);
+      }
+      if (matchups === 'balance') {
+        add('balanceCharacter', own.difficulty + '/' + own.character, win, player, match);
+        add('balanceMatchup', own.difficulty + '/' + own.character + '/' + opponent.character, win, player, match);
       }
       add('pair', own.difficulty + '/' + opponent.difficulty, win, player, match);
     }
@@ -342,6 +361,9 @@ export function parseConfig(engine, args) {
     quick: { difficulties: all.difficulties, characters: ['gladiator', 'archer'], maps: ['default', 'volcano'], seeds: 2, seconds: 60 },
     standard: { ...all, seeds: 1, seconds: 60 },
     full: { ...all, seeds: 10, seconds: 60 },
+    'balance-quick': { ...all, seeds: 1, seconds: 60, matchups: 'balance' },
+    balance: { ...all, seeds: 2, seconds: 60, matchups: 'balance' },
+    'balance-deep': { ...all, seeds: 5, seconds: 60, matchups: 'balance' },
   };
   const preset = args.preset ?? 'quick';
   assert(Object.hasOwn(presets, preset), 'Unknown preset: ' + preset);
@@ -363,10 +385,13 @@ export function parseConfig(engine, args) {
   const rawDecision = !!args['raw-decision'];
   assert(!rawDecision || (!args['profile-ai-internal'] && (seconds > 0 || maxTicks !== null)),
     '--raw-decision requires a bounded match and cannot be combined with internal profiling');
+  const characters = selected(args.characters, defaults.characters, all.characters, 'characters');
+  assert(defaults.matchups !== 'balance' || characters.length >= 2, 'Balance presets require at least two different characters');
   return {
     preset,
+    ...(defaults.matchups && { matchups: defaults.matchups }),
     difficulties: selected(args.difficulties, defaults.difficulties, all.difficulties, 'difficulties'),
-    characters: selected(args.characters, defaults.characters, all.characters, 'characters'),
+    characters,
     maps: selected(args.maps, defaults.maps, all.maps, 'maps'),
     seeds: integer(args.seeds, defaults.seeds, 1, 10000, 'seeds'),
     seed: integer(args.seed, 731, 0, 0xffffffff, 'seed'),
@@ -440,7 +465,7 @@ async function main() {
     'dry-run': { type: 'boolean' }, 'self-test': { type: 'boolean' }, 'profile-ai': { type: 'boolean' }, 'profile-ai-internal': { type: 'boolean' },
   } });
   if (args.help) {
-    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--warmup N] [--source-root DIR] [--out DIR] [--no-diagnostics] [--profile-ai] [--profile-ai-internal] [--raw-decision] [--dry-run] [--self-test]');
+    console.log('npm run bench:ai -- [--preset smoke|quick|standard|full|balance-quick|balance|balance-deep] [--difficulties easy,perfect] [--characters gladiator,archer] [--maps default,volcano] [--seeds N] [--seed N] [--seconds N|unlimited] [--max-ticks N] [--workers N] [--warmup N] [--source-root DIR] [--out DIR] [--no-diagnostics] [--profile-ai] [--profile-ai-internal] [--raw-decision] [--dry-run] [--self-test]');
     return;
   }
   const sourceRoot = args['source-root'] ? resolve(args['source-root']) : undefined;
@@ -448,8 +473,7 @@ async function main() {
   const engine = loadEngine(source);
   if (args['self-test']) return selfTest(source, engine);
   const config = parseConfig(engine, args);
-  const agents = config.characters.length * config.difficulties.length;
-  const planned = agents * (agents + 1) * config.maps.length * config.seeds;
+  const planned = countMatches(config);
   assert(planned <= 250_000, 'Limit each run to 250,000 matches; split larger experiments');
   console.log(JSON.stringify({ config, plannedMatches: planned }, null, 2));
   if (args['dry-run']) return;
@@ -468,7 +492,7 @@ async function main() {
       lastUpdate = now;
     }
   }, config.warmup);
-  const summary = summarize(run.results);
+  const summary = summarize(run.results, config.matchups);
   const ticks = run.results.reduce((n, row) => n + row.ticks, 0);
   const metadata = {
     schemaVersion, commit: sourceRoot ? null : commit, dirty: sourceRoot || status === null ? null : status.length > 0,
@@ -505,8 +529,10 @@ async function main() {
   await writeFile(join(out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   // Written last: its presence marks a complete run.
   await writeFile(join(out, 'metadata.json'), JSON.stringify(metadata, null, 2) + '\n');
-  console.table(summary.filter(row => row.group === 'crossDifficulty').map(row => ({
-    difficulty: row.key, games: row.games, wins: row.wins, draws: row.draws,
+  const scoreboardGroup = config.matchups === 'balance' ? 'balanceCharacter' : 'crossDifficulty';
+  const scoreboardKey = config.matchups === 'balance' ? 'difficulty/character' : 'difficulty';
+  console.table(summary.filter(row => row.group === scoreboardGroup).map(row => ({
+    [scoreboardKey]: row.key, games: row.games, wins: row.wins, draws: row.draws,
     unfinished: row.unfinished,
     winRate: row.winRate === null ? 'N/A' : (100 * row.winRate).toFixed(2) + '%',
     scoreRate: row.scoreRate === null ? 'N/A' : (100 * row.scoreRate).toFixed(2) + '%',
