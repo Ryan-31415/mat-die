@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assess } from './ai-benchmark-paired.mjs';
+import { makeJobs } from './ai-benchmark.mjs';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
 const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], {
@@ -27,6 +28,72 @@ describe('headless AI benchmark', () => {
 
   it('produces identical outcomes with one and two workers', () => {
     expect(run('--self-test')).toContain('AI benchmark self-test passed');
+  }, 125_000);
+
+  it.each([
+    ['standard', 1, 12_750],
+    ['balance-quick', 1, 2_250],
+    ['balance', 2, 4_500],
+    ['balance-deep', 5, 11_250],
+  ])('plans the %s default matrix', (preset, seeds, games) => {
+    const plan = JSON.parse(run('--preset', preset, '--dry-run'));
+    expect(plan.config.seeds).toBe(seeds);
+    expect(plan.config.seconds).toBe(60);
+    expect(plan.config.seed).toBe(731);
+    expect(plan.plannedMatches).toBe(games);
+  }, 125_000);
+
+  it('preserves the seeds and order of the filtered two-seed Standard schedule', () => {
+    const { config } = JSON.parse(run('--preset', 'balance', '--dry-run'));
+    const standard = makeJobs({ ...config, matchups: undefined });
+    const expected = standard.filter(({ p1, p2 }) =>
+      p1.difficulty === p2.difficulty && p1.character !== p2.character)
+      .map((job, id) => ({ ...job, id, pair: Math.floor(id / 2) }));
+    expect(makeJobs(config)).toEqual(expected);
+  }, 125_000);
+
+  it('runs only different characters at the same difficulty with both seats and summarizes balance', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mat-die-balance-'));
+    const out = join(dir, 'results');
+    try {
+      const args = ['--preset', 'balance-deep', '--characters', 'archer,gladiator',
+        '--difficulties', 'easy,perfect', '--maps', 'default', '--seeds', '2', '--seconds', '2',
+        '--workers', '2', '--out', out];
+      const { plannedMatches } = JSON.parse(run(...args, '--dry-run'));
+      expect(plannedMatches).toBe(8);
+      expect(run(...args)).toContain('difficulty/character');
+      const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+      expect(rows).toHaveLength(plannedMatches);
+      for (let i = 0; i < rows.length; i += 2) {
+        const [a, b] = rows.slice(i, i + 2);
+        expect(a.p1.character).not.toBe(a.p2.character);
+        expect(a.p1.difficulty).toBe(a.p2.difficulty);
+        expect(a.p1).toEqual(b.p2);
+        expect(a.p2).toEqual(b.p1);
+        expect(a.seedIndex).toBe(b.seedIndex);
+      }
+      expect(rows.map(row => [row.p1.difficulty, row.seedIndex])).toEqual([
+        ['easy', 0], ['easy', 0], ['easy', 1], ['easy', 1],
+        ['perfect', 0], ['perfect', 0], ['perfect', 1], ['perfect', 1],
+      ]);
+      const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
+      expect(metadata.config.matchups).toBe('balance');
+      expect(metadata.config.seeds).toBe(2);
+      const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
+      expect(summary.filter(row => row.group === 'balanceCharacter')).toHaveLength(4);
+      expect(summary.filter(row => row.group === 'balanceMatchup')).toHaveLength(4);
+      expect(summary).toContainEqual(expect.objectContaining({
+        group: 'balanceMatchup', key: 'perfect/archer/gladiator', games: 4,
+      }));
+      expect(summary.some(row => row.group === 'crossDifficulty')).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 125_000);
+
+  it('rejects a balance preset with only one character', () => {
+    expect(() => run('--preset', 'balance', '--characters', 'archer', '--dry-run'))
+      .toThrow('Balance presets require at least two different characters');
   }, 125_000);
 
   it('writes complete, ordered results and metadata', () => {

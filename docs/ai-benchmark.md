@@ -15,6 +15,8 @@ npm run bench:ai -- --preset smoke
 npm run bench:ai -- --preset quick --workers 8
 npm run bench:ai -- --difficulties hard,perfect --characters gladiator --maps default --seeds 3 --seconds 30 --workers 1 --profile-ai
 npm run bench:ai -- --preset full --dry-run
+npm run bench:ai -- --preset balance --dry-run
+npm run bench:ai -- --preset balance-deep --seeds 3 --out benchmark-results/balance-3-seeds
 npm run bench:ai -- --preset full --workers 8
 npm run bench:ai -- --preset quick --seconds unlimited
 npm run bench:ai -- --preset quick --seconds 0 --max-ticks 36000
@@ -28,6 +30,9 @@ npm run test:bench:ai
 | quick | all | gladiator, archer | default, volcano | 2 | 60 | 440 |
 | standard | all | all | all | 1 | 60 | 12,750 |
 | full | all | all | all | 10 | 60 | 127,500 |
+| balance-quick | all | all | all | 1 | 60 | 2,250 |
+| balance | all | all | all | 2 | 60 | 4,500 |
+| balance-deep | all | all | all | 5 | 60 | 11,250 |
 
 Preset lists of all IDs are loaded from the current source; counts may change.
 Use --difficulties, --characters and --maps (comma-separated IDs), --seeds
@@ -53,6 +58,16 @@ For N difficulty/character combinations, M maps and S seed replicates,
 the schedule has N(N+1)MS matches. Each unordered agent pair (including
 mirrors) plays twice with swapped seats. Independent AI seeds follow the
 agent roles; an environment seed is held constant across each seat pair.
+
+The three balance presets keep Standard's full roster, all difficulties, all
+maps and other defaults, but only pair different characters at the same
+difficulty. They differ only in the default seed count; `--seeds` overrides it.
+With C selected characters, D difficulties, M maps and S seed replicates, the
+schedule has C(C−1)DMS matches. Choose at least two characters with
+`--characters`. The default `balance` preset reproduces the 4,500-match
+schedule with the same roster and seed; matching outcomes also requires the
+same engine revision. To benchmark a different checkout without merging
+branches, install its dependencies and point `--source-root` at that checkout.
 Seeds are reused across conditions deliberately for paired experiments.
 A new round starts with fresh learning state; this does not measure
 cross-round adaptation. Clones follow the engine's ordinary clone AI.
@@ -78,6 +93,10 @@ output folder is never overwritten. Files:
 - summary.csv / summary.json: per-player-perspective aggregates by difficulty,
   cross-difficulty only, difficulty/character, difficulty/map, and ordered
   difficulty pair. Character and map groups exclude same-difficulty opponents.
+  Balance presets also emit `balanceCharacter` (`difficulty/character`) and
+  `balanceMatchup` (`difficulty/character/opponent`) rows. Each matchup is
+  reported from both characters' perspectives; use one row per pair to count
+  physical matches. The legacy cross-difficulty groups are unchanged.
 - metadata.json: schema version, source commit and dirty status, full AI
   settings, experiment configuration, runtime environment, total ticks and
   throughput. Written last; absence means the run is incomplete.
