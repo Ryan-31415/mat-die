@@ -1677,10 +1677,10 @@ export function createRound(config: RoundConfig) {
             proj.x, proj.y, proj.width, proj.height,
             owner.x, owner.y, PLAYER_SIZE, PLAYER_SIZE
           )) {
-            // For bat: heal base 75% of damage + bonus from hits
+            // For bat: heal base 67% of damage + bonus from hits
             if (proj.type === 'bat') {
               const baseHeal = 0;
-              const bonusHeal = (proj.damageAccumulated || 0) * 0.75;
+              const bonusHeal = (proj.damageAccumulated || 0) * 0.67;
               const totalHeal = baseHeal + bonusHeal;
               if (totalHeal > 0) {
                 setHealth(players[proj.ownerId - 1], Math.min(
@@ -1690,7 +1690,7 @@ export function createRound(config: RoundConfig) {
               }
             } else {
               // Other returning projectiles: heal only from accumulated damage
-              const healAmount = (proj.damageAccumulated || 0) * 0.75;
+              const healAmount = (proj.damageAccumulated || 0) * 0.67;
               if (healAmount > 0) {
                 setHealth(players[proj.ownerId - 1], Math.min(
                   players[proj.ownerId - 1].maxHealth,
