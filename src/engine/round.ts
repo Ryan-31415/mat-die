@@ -584,7 +584,7 @@ export function createRound(config: RoundConfig) {
               character.attackDamage * (1 + updatedPlayer.damageBoost - (updatedPlayer.isHacked ? 0.2 : 0)) * damageMultiplier);
             break;
           case 'archer':
-            updatedPlayer.poisonArrowsRemaining = 3;
+            updatedPlayer.poisonArrowsRemaining = 4;
             break;
           case 'mage':
             {
