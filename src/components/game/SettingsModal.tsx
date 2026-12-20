@@ -10,6 +10,8 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { GameSettings } from '@/types/game';
 import { Volume2, VolumeX, Clock, Trophy } from 'lucide-react';
+import { RecordingSettings } from '@/dev/RecordingSettings';
+import { ExperimentSettings } from '@/dev/ExperimentSettings';
 
 interface SettingsModalProps {
   open: boolean;
@@ -26,7 +28,7 @@ const SettingsModal = ({
 }: SettingsModalProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-2xl">게임 설정</DialogTitle>
         </DialogHeader>
@@ -114,6 +116,10 @@ const SettingsModal = ({
               }
             />
           </div>
+          {(import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') && <>
+            <ExperimentSettings />
+            <RecordingSettings />
+          </>}
         </div>
 
         <Button onClick={() => onOpenChange(false)} className="w-full">

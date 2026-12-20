@@ -17,6 +17,7 @@ import { meleeOpportunityAt } from './meleeOpportunity';
 import { scientistChargeMotion } from './charge';
 import { coilExposure, singleCoilSurvivalContext, type CoilClearOutcome } from './coilClear';
 import { archerShotOutcome, type ArcherShotOutcome } from './archerShot';
+import type { Advice } from './ml/advice';
 
 export type Action = { direction: Direction; jump: boolean; drop: boolean };
 export const emptyAIKeys = (): KeyboardState => ({
@@ -53,7 +54,7 @@ export type AIInternalTimingObserver = (phase: AIInternalTimingPhase, durationMs
 
 /** Deterministic: neither the frame, the learning model nor the prior memory is mutated. */
 export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = createOpponentModel(), previous?: AIMemory, options?: AIDecisionOptions,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver): AIDecision {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver, advice?: Advice): AIDecision {
   const parameters = options?.parameters ?? AI_PRESETS.perfect;
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const prediction = parameters.prediction / 100;
@@ -70,7 +71,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const keys = emptyAIKeys();
   if (!player.character || !opponent.character || player.health <= 0 || opponent.health <= 0) return { keys, memory: previous ?? createAIMemory(player, now), risk: 0 };
   const goalStarted = profile ? performance.now() : 0;
-  const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits);
+  const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, advice);
   if (profile) profile('goal', performance.now() - goalStarted);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
@@ -484,7 +485,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   }
   if (profile) profile('movementSelection', performance.now() - movementStarted);
   const combatStarted = profile ? performance.now() : 0;
-  let combat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, options,
+  const applyStarted = advice?.onApplied ? performance.now() : 0;
+  const anticipated = advice?.imminent && traits.defense > 0 && strategy !== 'escape' && strategy !== 'recover';
+  advice?.onApplied?.(performance.now() - applyStarted);
+  let combat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened || !!anticipated, strategy, targetAt, allowLongRange, options,
     selectedArcherShot);
   if (profile) profile('combatSelection', performance.now() - combatStarted);
   const couplingStarted = profile ? performance.now() : 0;

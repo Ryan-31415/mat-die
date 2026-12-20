@@ -4,9 +4,19 @@ import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, relative } from 'node:path';
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 
 const edge = process.env.ENGINE_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const revision = process.env.ENGINE_BASELINE ?? '40c99f10208d';
+const single = process.env.ENGINE_BROWSER_MODE === 'single';
+const condition = process.env.AI_MODEL_CONDITION ?? 'rules';
+const preset = process.env.ENGINE_AI_PRESET ?? 'perfect';
+const opponent = process.env.ENGINE_AI_CHARACTER ?? 'mage';
+assert(['rules', 'timing', 'strategy', 'both'].includes(condition));
+assert(['easy', 'medium', 'hard', 'expert', 'perfect'].includes(preset));
+assert(single || condition === 'rules', 'Model comparison requires single-player mode');
+const weights = condition === 'rules' ? null : await readFile(process.env.AI_MODEL_FILE, 'utf8');
+const modelHash = weights && createHash('sha256').update(weights).digest('hex');
 const samples = Number(process.argv[2] ?? 5);
 const sampleMs = Number(process.argv[3] ?? 3000);
 const inputProbes = Number(process.env.ENGINE_INPUT_PROBES ?? 0);
@@ -17,20 +27,29 @@ const builtAssets = resolve(process.env.ENGINE_BROWSER_ASSETS ?? 'dist/engine-fi
 const css = await readFile(join(builtAssets, (await readdir(builtAssets)).find(name => name.endsWith('.css'))), 'utf8');
 
 for (const variant of ['before', 'after']) {
+  const withModel = !!weights && variant === 'after';
   const entry = `
     import React from 'react';
     import { createRoot } from 'react-dom/client';
     import GameArena from './src/components/game/GameArena';
     import { CHARACTERS, PLAYER_SIZE } from './src/types/game';
+    ${single ? "import { createAISettings } from './src/types/ai';" : ''}
+    ${withModel ? "import { loadModels, selectModels } from './src/hooks/ai/ml/network';" : ''}
     const cancel = () => {};
+    const models = ${withModel ? 'selectModels(loadModels(JSON.parse(' + JSON.stringify(weights) + ')) ?? {}, ' + JSON.stringify(condition) + ')' : 'undefined'};
+    if (${withModel} && !models) throw new Error('Invalid model file');
+    const opponent = CHARACTERS[${JSON.stringify(opponent)}];
+    if (!opponent) throw new Error('Invalid opponent');
     let seed = 731;
+    if (${single}) Date.now = () => 10000;
     Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
     const root = createRoot(document.querySelector('main'));
     window.dispose = () => root.unmount();
     root.render(<GameArena player1Character={CHARACTERS.archer}
-      player2Character={CHARACTERS.mage} settings={{maxRounds:3,roundTimeLimit:30,soundEnabled:false}}
+      player2Character={opponent} settings={{maxRounds:3,roundTimeLimit:30,soundEnabled:false,
+        ai:${single ? 'createAISettings(' + JSON.stringify(preset) + ')' : 'undefined'}}} assistance={models}
       scores={[0,0]} onRoundEnd={cancel} onMatchEnd={cancel} onReturnToMenu={cancel}
-      gameMode="multi" isOvertime={false} roundsCompleted={0} mapId="jungle" />);
+      gameMode="${single ? 'single' : 'multi'}" isOvertime={false} roundsCompleted={0} mapId="jungle" />);
     const send = (key, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {key}));
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const playerElement = () => [...document.querySelectorAll('div.absolute')].find(
@@ -219,7 +238,11 @@ try {
     await evaluate('window.dispose()');
   }
   socket.close();
-  console.log(JSON.stringify({ baseline: revision, browser: browserInfo.Browser, sampleMs, values, input, pauseCheck }, null, 2));
+  const fraction = results => results.reduce((n, r) => n + r.above25ms, 0) / results.reduce((n, r) => n + r.frames, 0);
+  const above25 = { before: fraction(values.before), after: fraction(values.after) };
+  const deltaPp = (above25.after - above25.before) * 100;
+  console.log(JSON.stringify({ baseline: revision, browser: browserInfo.Browser, sampleMs, single, preset, opponent,
+    condition, modelHash, above25, deltaPp, values, input, pauseCheck }, null, 2));
 } finally {
   browser.kill();
 }

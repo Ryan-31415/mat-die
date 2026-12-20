@@ -246,6 +246,8 @@ export function createRound(config: RoundConfig) {
     let activeAction: CombatAction = 'attack';
     const playerKey = diagnosticPlayerKey(player);
     const recordPlayerAction = (action: CombatAction, mana = 0) => {
+      if (runtime.onAction && !player.isClone) runtime.onAction(player.id,
+        action === 'defense' ? 'shield' : action === 'skill' && player.character?.id === 'scientist' ? 'release' : action);
       recordAction(diagnostics, player.id, action, mana, player.isClone);
       if (diagnostics) diagnostics.activeActionIds[playerKey + ':' + action] = playerKey + ':' + now + ':' + action;
     };
@@ -389,6 +391,7 @@ export function createRound(config: RoundConfig) {
 
       // Clear the entire charge before regeneration, movement or skill release.
       if (character.id === 'scientist' && updatedPlayer.isSilenced) {
+        if (updatedPlayer.isChargingSkill && !player.isClone) runtime.onAction?.(player.id, 'cancel');
         updatedPlayer.isChargingSkill = false;
         updatedPlayer.skillChargeStartTime = undefined;
       }
@@ -657,6 +660,7 @@ export function createRound(config: RoundConfig) {
 
       // Start Charging
       if (skillKey && !updatedPlayer.isSilenced && !updatedPlayer.isChargingSkill && updatedPlayer.skillCooldownRemaining <= 0 && updatedPlayer.mana >= manaCost) {
+        if (!player.isClone) runtime.onAction?.(player.id, 'charge');
         updatedPlayer.isChargingSkill = true;
         updatedPlayer.skillChargeStartTime = now;
       }
@@ -665,6 +669,7 @@ export function createRound(config: RoundConfig) {
       if (updatedPlayer.isChargingSkill) {
         // If mana drops below cost (e.g. drained), cancel charge
         if (updatedPlayer.mana < manaCost) {
+          if (!player.isClone) runtime.onAction?.(player.id, 'cancel');
           updatedPlayer.isChargingSkill = false;
           updatedPlayer.skillChargeStartTime = undefined;
         } else {
@@ -673,6 +678,7 @@ export function createRound(config: RoundConfig) {
 
           // Overcharge Self-Destruct
           if (chargeDuration > overchargeTime) {
+            if (!player.isClone) runtime.onAction?.(player.id, 'overcharge');
             updatedPlayer.isChargingSkill = false;
             updatedPlayer.skillChargeStartTime = undefined;
             updatedPlayer.skillCooldownRemaining = character.skill.cooldown;
@@ -991,7 +997,8 @@ export function createRound(config: RoundConfig) {
     } } : { ...prev.aiState.learning };
     const controllers: AIRoundState['controllers'] = {};
     const difficulty = !overrideP2 && gameMode === 'single' && aiSettings && prev.aiState.difficulty
-      ? stepDifficulty({ ...prev, mapId, now, deltaTime }, aiSettings, prev.aiState.difficulty) : undefined;
+      ? stepDifficulty({ ...prev, mapId, now, deltaTime }, aiSettings, prev.aiState.difficulty, 2,
+        undefined, undefined, undefined, runtime.assistance) : undefined;
     if (difficulty) learning.difficulty = difficulty.session;
     const p2Decision = difficulty ? { keys: difficulty.keys, memory: difficulty.memory }
       : !overrideP2 && gameMode === 'single' && aiFrame ? decideAI(aiFrame, prev.players[1], learning.opponents[1], prev.aiState.controllers.player2) : null;

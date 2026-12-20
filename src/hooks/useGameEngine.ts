@@ -9,8 +9,10 @@ import type { MapId } from '@/types/map';
 import type { AISettings } from '@/types/ai';
 import type { EngineRuntimeOptions } from '@/types/engineRuntime';
 import type { AILearningSession } from './ai/state';
+import type { Recorder } from '@/dev/recorder';
 
 interface MatchOptions {
+  recorder?: Recorder;
   maxRounds: number;
   onMatchEnd: (progress: MatchProgress) => void;
   input: {
@@ -131,7 +133,13 @@ export function useGameEngine(
             lastInput = keys;
           }
           if (match) {
+            if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
+              callbacks.current.matchOptions?.recorder?.before(round.state, round.tick + 1);
+            }
             const events = match.step(keys);
+            if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
+              callbacks.current.matchOptions?.recorder?.after(round.state, match.progress.matchWinner !== null);
+            }
             if (events.length) {
               finalProgress = match.progress.matchWinner === null ? null : match.progress;
               winnerDelay = finalProgress ? 30 : 150;
@@ -175,6 +183,7 @@ export function useGameEngine(
 
     return () => {
       disposed = true;
+      if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') callbacks.current.matchOptions?.recorder?.close();
       unsubscribe?.();
       document.removeEventListener('visibilitychange', visibility);
       if (interval !== undefined) clearInterval(interval);

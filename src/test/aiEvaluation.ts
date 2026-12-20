@@ -11,6 +11,7 @@ import { createOpponentModel, observeOpponent, resetObservation } from '@/hooks/
 import { prepareAIFrame, type AIWorld } from '@/hooks/ai/world';
 import type { FrozenAIAPI } from './aiBaseline';
 import type { DifficultySession } from '@/hooks/ai/difficulty';
+import type { Assistance } from '@/hooks/ai/ml/advice';
 import type { OpponentModel } from '@/hooks/ai/learning';
 import { createEvaluationTrace, recordInference, recordPositionDecision } from './aiEvaluationDiagnostics';
 
@@ -73,7 +74,8 @@ export function deterministicEngineRandom(seed: number): EngineRuntimeOptions['r
   };
 }
 
-export function evaluationController(api: EvaluationAI, settings: AISettings, seed: number, side: 1 | 2, previous?: DifficultySession) {
+export function evaluationController(api: EvaluationAI, settings: AISettings, seed: number, side: 1 | 2,
+  previous?: DifficultySession, assistance?: Assistance) {
   const samples: number[] = [];
   const trace = createEvaluationTrace();
   return {
@@ -82,7 +84,8 @@ export function evaluationController(api: EvaluationAI, settings: AISettings, se
     step: (world, previous) => {
       const before = performance.now();
       const normalized = worldForSide(world, side);
-      const state = api.stepDifficulty(normalized, settings, previous, 2, decision => recordPositionDecision(trace, decision));
+      const state = api.stepDifficulty(normalized, settings, previous, 2, decision => recordPositionDecision(trace, decision),
+        undefined, undefined, assistance);
       samples.push(performance.now() - before);
       recordInference(trace, normalized, settings, previous, state);
       return { keys: keysForSide(state.keys, side), state };

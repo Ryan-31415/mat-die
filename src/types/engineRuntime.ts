@@ -5,6 +5,7 @@ import type { AIMemory } from '@/hooks/ai/state';
 import type { Player } from './game';
 import type { DifficultyRuntime } from '@/hooks/ai/difficulty';
 import type { OpponentModel } from '@/hooks/ai/learning';
+import type { ActionEvent, Assistance } from '@/hooks/ai/ml/advice';
 import { createAttackHitbox, createHazardZone, createProjectile, type EntityCreationContext, type ProjectileType } from './projectile';
 
 export type EngineRandomStream = 'environment' | 'combat' | 'id' | 'cosmetic';
@@ -25,6 +26,8 @@ export interface EngineEvaluationState {
 }
 /** Optional evaluation hooks. Ordinary gameplay continues to use Math.random. */
 export interface EngineRuntimeOptions {
+  assistance?: Assistance;
+  onAction?: (side: 1 | 2, event: ActionEvent) => void;
   random?: (stream: EngineRandomStream, scope: string, now: number, index: number) => number;
   controllers?: Partial<Record<1 | 2, ((world: AIWorld) => KeyboardState) | EngineController>>;
   cloneControllers?: Partial<Record<1 | 2, EngineCloneController>>;

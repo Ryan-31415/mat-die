@@ -5,6 +5,7 @@ import type { DifficultyRuntime, DifficultySession } from './difficulty';
 
 export type Strategy = 'approach' | 'pressure' | 'kite' | 'recover' | 'escape' | 'flank';
 export interface AIMemory {
+  appliedTactic?: Strategy;
   goal?: { x: number; y: number };
   goalUntil: number;
   goalSignature: string;

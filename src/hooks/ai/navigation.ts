@@ -6,6 +6,7 @@ import { overlapsPlayer, hazardOverlapsPlayer, type AIFrame } from './world';
 import { createAIMemory, type AIMemory, type Strategy } from './state';
 import { matchupTactics } from './matchup';
 import { NEUTRAL_AI_TRAITS, type AITraits } from '@/types/ai';
+import type { Advice } from './ml/advice';
 
 export interface Point { x: number; y: number }
 export const isMelee = (id: CharacterType) => id === 'gladiator' || id === 'ninja' || id === 'reaper';
@@ -95,7 +96,7 @@ function zoneGoal(player: Player, zone: { x: number; y: number; width: number; h
   return { x: clampPlayerX(Math.max(platform.x, Math.min(platform.x + platform.width - PLAYER_SIZE, zone.x + zone.width / 2 - PLAYER_SIZE / 2))), y: platform.y - PLAYER_SIZE };
 }
 
-export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS) {
+export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, advice?: Advice) {
   const { now, mapId, roundTimeRemaining } = frame.world;
   const memory = { ...(previous ?? createAIMemory(player, now)) };
   const character = player.character!;
@@ -192,6 +193,27 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
     const p = platforms.reduce((a, b) => Math.hypot(a.x + a.width / 2 - player.x, a.y - PLAYER_SIZE - player.y) < Math.hypot(b.x + b.width / 2 - player.x, b.y - PLAYER_SIZE - player.y) ? a : b);
     target = { x: p.x + p.width / 2 - PLAYER_SIZE / 2, y: p.y - PLAYER_SIZE }; preferred = 0; direct = true;
   }
+  // Preserve tactical overrides and immediate safety. A policy only adjusts
+  // the spacing target; it never issues movement or cast keys.
+  const applyStarted = advice?.onApplied ? performance.now() : 0;
+  if (memory.appliedTactic) delete memory.appliedTactic;
+  let spacingChange = 0;
+  if (advice && !player.isClone && target === opponent && !finishWindow && !recoverySpacing && !ninjaSpacing &&
+      !opponent.isInvulnerable && !opponent.isFrozen && !opponent.isStunned && opponent.rootDuration <= 0 &&
+      !player.isFrozen && !player.isStunned && !player.isFlying && player.rootDuration <= 0 &&
+      !player.isChargingSkill && strategy !== 'flank' && now >= memory.escapeUntil && zoneRisk(player) === 0) {
+    const before = preferred;
+    if (advice.tactic && traits.spacing > 0 && !(advice.tactic === 'kite' && needsDamageSoon)) {
+      const press = Math.min(character.attackRange * 0.78, isMelee(character.id) ? 55 : 215);
+      const spacing = advice.tactic === 'kite' ? Math.max(330, preferred + 60) :
+        advice.tactic === 'pressure' ? press : press * 0.45;
+      preferred += (spacing - preferred) * advice.weight;
+      strategy = memory.appliedTactic = advice.tactic;
+    }
+    if (!needsDamageSoon && traits.defense > 0) preferred += 40 * advice.caution;
+    spacingChange = Math.round((preferred - before) / 10);
+  }
+  advice?.onApplied?.(performance.now() - applyStarted);
   // A clipped ranged spacing goal can pin the AI against a wall forever.
   // Cross toward free space when retreat room is exhausted, even if it can still shoot.
   if (!isMelee(character.id) && !player.isFlying && strategy !== 'recover' &&
@@ -205,12 +227,13 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
     now - s.warningStart > 800 && Math.abs(memory.goal!.x + PLAYER_SIZE / 2 - s.x) < 60));
   if (escapeDanger) { memory.escapeUntil = now; memory.goalUntil = 0; }
   const signature = `${frame.signature}:${strategy}:${Math.round(target.x / 50)}:${Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
-  const reuse = memory.goal && now < memory.goalUntil && memory.goalSignature === signature && !danger;
+  const goalSignature = spacingChange ? signature + ':spacing:' + spacingChange : signature;
+  const reuse = memory.goal && now < memory.goalUntil && memory.goalSignature === goalSignature && !danger;
   let goal = reuse ? memory.goal! :
     direct ? target : navigationGoal(player, target, frame, preferred, memory.failedPlatform);
   const remaining = Math.hypot(player.x - goal.x, player.y - goal.y);
   const immobilized = player.isStunned || player.isFrozen || player.rootDuration > 0;
-  if (immobilized || remaining < 35 || memory.goalSignature !== signature || remaining < memory.bestDistance - 24) {
+  if (immobilized || remaining < 35 || memory.goalSignature !== goalSignature || remaining < memory.bestDistance - 24) {
     memory.progressAt = now; memory.progressX = player.x; memory.progressY = player.y; memory.bestDistance = remaining;
   }
   if (memory.wasGrounded && !player.isGrounded) memory.jumpOrigin = { x: player.x, y: player.y };
@@ -232,6 +255,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   memory.wasGrounded = player.isGrounded;
   memory.goal = goal;
   if (!reuse) memory.goalUntil = now + 200;
-  memory.goalSignature = signature; memory.strategy = strategy;
+  if (strategy === 'escape' && memory.appliedTactic) delete memory.appliedTactic;
+  memory.goalSignature = goalSignature; memory.strategy = strategy;
   return { goal, memory, preferred, strategy, ninjaSpacing };
 }

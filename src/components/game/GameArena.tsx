@@ -13,8 +13,14 @@ import GameUI from './GameUI';
 import MapEffectsRenderer from './MapEffectsRenderer';
 import type { AILearningSession } from '@/hooks/ai/state';
 import type { AISettings } from '@/types/ai';
+import { useState } from 'react';
+import { createRecorder } from '@/dev/recorder';
+import { experiment } from '@/dev/experiment';
+import { RecordingIndicator } from '@/dev/RecordingSettings';
+import type { Assistance } from '@/hooks/ai/ml/advice';
 
 interface GameArenaProps {
+  assistance?: Assistance;
   player1Character: Character;
   player2Character: Character;
   settings: {
@@ -31,6 +37,7 @@ interface GameArenaProps {
 }
 
 const GameArena = ({
+  assistance,
   player1Character,
   player2Character,
   settings,
@@ -42,6 +49,11 @@ const GameArena = ({
 }: GameArenaProps) => {
   const map = MAPS[mapId];
   const input = useKeyboard();
+  const [models] = useState(() => assistance ?? ((import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test')
+    && gameMode === 'single' ? experiment() : undefined));
+  const [recorder] = useState(() => import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test'
+    ? createRecorder({ mode: gameMode, characters: [player1Character.id, player2Character.id], map: mapId,
+      settings: settings.ai, runtime: { assistance: models } }) : undefined);
   const { gameState, togglePause, matchProgress } = useGameEngine(
     player1Character,
     player2Character,
@@ -54,8 +66,8 @@ const GameArena = ({
     aiSessionRef,
     false,
     settings.ai,
-    undefined,
-    { maxRounds: settings.maxRounds, onMatchEnd, input },
+    recorder?.runtime ?? (models ? { assistance: models } : undefined),
+    { maxRounds: settings.maxRounds, onMatchEnd, input, recorder },
   );
 
   const displayedRoundNumber = gameState.combatVisual.roundId;
@@ -64,6 +76,7 @@ const GameArena = ({
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4">
+      {(import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') && <RecordingIndicator />}
       <GameUI
         players={gameState.players}
         currentRound={displayedRoundNumber}

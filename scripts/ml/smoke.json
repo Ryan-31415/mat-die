@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mode": "smoke",
+  "seedNamespace": "smoke",
+  "characters": ["gladiator", "archer", "scientist", "ninja"],
+  "maps": ["default", "volcano"],
+  "presets": ["perfect"],
+  "seeds": [731],
+  "roundSeconds": 5,
+  "startTime": 10000,
+  "expectedGames": 16
+}

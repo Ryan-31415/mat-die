@@ -9,6 +9,7 @@ import { MAPS, type MapId } from '@/types/map';
 import { createAISettings, AI_PRESET_IDS } from '@/types/ai';
 import { createRound, LOGIC_TICK_MS } from '@/engine/round';
 import { emptyAIKeys } from '@/hooks/ai/controller';
+import { loadModels, selectModels, type Condition } from '@/hooks/ai/ml/network';
 import { CURRENT_AI, deterministicEngineRandom, evaluationCloneController, evaluationController, evaluationSeed, timingSummary } from './aiEvaluation';
 import { loadEvaluationBaseline } from './aiBaseline';
 import { EVALUATION_PATTERNS, SCRIPTED_CHARACTERS, scriptedEvaluationController, type EvaluationPattern } from './aiEvaluationScenarios';
@@ -74,7 +75,8 @@ export function evaluationConditions(manifest: EvaluationManifest): EvaluationCo
 }
 export function candidateFingerprint() {
   const paths = [...readdirSync('src/engine').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/engine/' + name),
-    ...readdirSync('src/hooks/ai').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/hooks/ai/' + name),
+    ...['src/hooks/ai', 'src/hooks/ai/ml'].flatMap(dir => readdirSync(dir)
+      .filter(name => /\.(ts|json)$/.test(name) && !name.endsWith('.test.ts')).map(name => dir + '/' + name)),
     ...readdirSync('src/types').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/types/' + name),
     'src/hooks/useGameEngine.ts', 'src/hooks/gameAI.ts', 'src/test/aiBaseline.ts', 'src/test/aiEvaluation.ts', 'src/test/aiEvaluationRunner.ts',
     'src/test/aiEvaluationScenarios.ts', 'src/test/aiEvaluationSession.ts', 'src/test/aiEvaluationDiagnostics.ts', 'src/test/aiEvaluationMelee.ts'];
@@ -90,6 +92,10 @@ export async function runDeterministicEvaluation() {
   const output = process.env.AI_EVAL_OUTPUT;
   if (!output) throw new Error('AI_EVAL_OUTPUT must name a new or matching checkpoint directory');
   const frozen = loadEvaluationBaseline(process.env.AI_BASELINE_BUNDLE);
+  const condition = z.enum(['rules', 'timing', 'strategy', 'both']).parse(process.env.AI_MODEL_CONDITION ?? 'rules') satisfies Condition;
+  const weights = condition === 'rules' ? undefined : readFileSync(process.env.AI_MODEL_FILE ?? '', 'utf8');
+  const assistance = weights ? selectModels(loadModels(JSON.parse(weights)) ?? {}, condition) : undefined;
+  if (condition !== 'rules' && !assistance) throw new Error('Missing or incompatible AI model for ' + condition);
   const candidateSha256 = candidateFingerprint();
   const manifestSha256 = createHash('sha256').update(readFileSync(manifestPath)).digest('hex');
   const manifestJson = readFileSync(manifestPath, 'utf8');
@@ -98,7 +104,7 @@ export async function runDeterministicEvaluation() {
   const shardIndex = +shard[1], shardCount = +shard[2];
   const signature = { schemaVersion: 1, protocolVersion: 7, ticksPerSecond: 60, clock: 'fixed-simulation-ms', traceDefinitionVersion: 2, candidateSha256, baselineSha256: frozen.hash,
     baselineBundleSha256: frozen.bundleHash, baselineCharacterRulesSha256: frozen.characterRulesHash, baselineAdapterVersion: frozen.adapterVersion,
-    manifestSha256, shardIndex, shardCount,
+    manifestSha256, shardIndex, shardCount, condition, modelSha256: weights ? createHash('sha256').update(weights).digest('hex') : null,
     executorSha256: process.env.AI_EVAL_EXECUTOR_SHA ?? 'node-core', workers: Number(process.env.AI_EVAL_WORKERS ?? 1) };
   mkdirSync(output, { recursive: true });
   const metadataPath = output + '/run.json', rowsPath = output + '/games.jsonl';
@@ -146,7 +152,8 @@ export async function runDeterministicEvaluation() {
     const settings = createAISettings(preset);
     const effectiveSeed = evaluationSeed(seed, character, enemy, map, preset + (pattern ? ':' + pattern : scene ? ':melee:' + scene : ''));
     const evaluatedAPI = version === 'baseline' ? frozen.api : CURRENT_AI;
-    const candidate = evaluationController(evaluatedAPI, settings, effectiveSeed, side, previous?.controllers[side - 1]);
+    const candidate = evaluationController(evaluatedAPI, settings, effectiveSeed, side, previous?.controllers[side - 1],
+      version === 'baseline' ? undefined : assistance);
     const otherSide = side === 1 ? 2 : 1;
     const baseline = evaluationController(frozen.api, settings, effectiveSeed, otherSide, previous?.controllers[otherSide - 1]);
     const opponent = scene ? meleeOpponentController(scene, otherSide, roundStart)

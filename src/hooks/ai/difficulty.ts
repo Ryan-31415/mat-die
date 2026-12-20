@@ -6,6 +6,7 @@ import { createPerceptionMemory, perceiveWorld, type PerceptionMemory } from './
 import { gaussian, seededRandom } from './random';
 import type { AIMemory } from './state';
 import { prepareAIFrame, type AIWorld } from './world';
+import { actionBits, advise, type Assistance, type AssistanceState } from './ml/advice';
 
 export type AITimingObserver = (phase: 'perception' | 'learning' | 'frame' | 'decision' | 'input', durationMs: number) => void;
 
@@ -32,6 +33,7 @@ export function resolveTraits(settings: AISettings, session: DifficultySession):
 interface PendingObservation { readyAt: number; world: AIWorld }
 interface PendingInput { group: number; readyAt: number; values: Partial<KeyboardState> }
 export interface DifficultyRuntime {
+  assistance?: AssistanceState;
   session: DifficultySession;
   activeTime: number;
   lastObservedAt: number;
@@ -64,7 +66,8 @@ function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number) {
 
 /** Pure transition. Every random draw and queue update is local to the returned state. */
 export function stepDifficulty(world: AIWorld, settings: AISettings, previous: DifficultyRuntime, observerId: 1 | 2 = 2,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver, internalProfile?: AIInternalTimingObserver): DifficultyRuntime {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver, internalProfile?: AIInternalTimingObserver,
+  assistance?: Assistance): DifficultyRuntime {
   const parameters = settings.parameters;
   const activeTime = previous.activeTime + Math.max(0, world.deltaTime);
   const rng = seededRandom(previous.session.randomState);
@@ -86,16 +89,23 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     if (profile) profile('perception', performance.now() - perceptionStarted);
   }
   let latest: AIWorld | undefined;
+  let earlier = previous.assistance?.actions, onsets = 0;
   let model = previous.session.model;
   const learningStarted = profile ? performance.now() : 0;
   while (observations.length && observations[0].readyAt <= activeTime) {
     const sample = observations.shift();
     latest = sample.world;
+    if (assistance?.timing && (observations[0]?.readyAt <= activeTime || earlier !== previous.assistance?.actions)) {
+      const bits = actionBits(latest, observerId, settings);
+      onsets |= bits & ~(earlier ?? bits);
+      earlier = bits;
+    }
     // Only matured observations teach P2; clone learning is never used here.
     model = observeOpponent(model, latest.players[observerId === 1 ? 1 : 0], latest.players[observerId - 1], latest.now, parameters.learningOptions);
   }
   if (profile && latest) profile('learning', performance.now() - learningStarted);
   let memory = previous.memory;
+  let learned = assistance ? previous.assistance : undefined;
   let decisionsMade = previous.decisionsMade;
   if (latest) {
     const frameStarted = profile ? performance.now() : 0;
@@ -108,9 +118,21 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     const traits = resolveTraits(settings, previous.session);
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
-    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next }, diagnosePosition, internalProfile);
+    const suggestion = assistance && advise(latest, world.now, observerId, settings, model, learned, assistance, onsets);
+    learned = suggestion?.state;
+    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next },
+      diagnosePosition, internalProfile, suggestion?.advice);
     if (profile) profile('decision', performance.now() - decisionStarted);
     memory = decision.memory;
+    if (learned?.tactic && !assistance?.shadow && memory.appliedTactic !== learned.tactic) {
+      // A tactic vetoed by safety rules must not silently start on a later tick.
+      learned.tactic = undefined;
+    }
+    if (suggestion?.sample) {
+      if (suggestion.sample.choice) suggestion.sample.applied = memory.appliedTactic === suggestion.sample.choice;
+      assistance!.record!(suggestion.sample);
+    }
+    if (suggestion && assistance!.cost) assistance!.cost(suggestion.cost, suggestion.ranTiming, suggestion.ranStrategy);
     decisionsMade++;
     const inputStarted = profile ? performance.now() : 0;
     (observerId === 1 ? playerOneInputGroups : inputGroups).forEach((group, index) => {
@@ -132,8 +154,10 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     inputs = flushInputs(inputs, keys, activeTime);
     if (profile) profile('input', performance.now() - inputStarted);
   }
-  return {
+  const result: DifficultyRuntime = {
     session: { ...previous.session, model, randomState: rng.state() }, activeTime, lastObservedAt,
     perception, observations, inputs, keys, memory, observationsTaken, decisionsMade,
   };
+  if (learned) result.assistance = learned;
+  return result;
 }

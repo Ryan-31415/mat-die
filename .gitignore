@@ -30,3 +30,6 @@ dist-ssr
 
 # Generated AI benchmark output
 /benchmark-results/
+
+# Local development match exports may contain human play traces.
+mat-die-training-*.jsonl

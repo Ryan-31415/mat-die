@@ -213,7 +213,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       case 'ninja': {
         const escape = strategy === 'escape';
         const retreat = strategy === 'kite' && threatened;
-        const direction = escape ? chosen.direction : retreat ? -toward : toward;
+        const direction: Direction = escape ? chosen.direction : retreat ? (toward === 1 ? -1 : 1) : toward;
         if (!direction) break;
         const dashInput = { left: direction < 0, right: direction > 0, jump: chosen.jump, down: chosen.drop };
         const dashRaw = player.isHacked ? { left: dashInput.right, right: dashInput.left, jump: dashInput.down, down: dashInput.jump } : dashInput;

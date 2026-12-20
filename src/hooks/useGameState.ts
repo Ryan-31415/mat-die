@@ -2,6 +2,7 @@ import { scoreRound, type MatchProgress } from '@/engine/match';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { createAILearningSession } from './ai/state';
 import { createDifficultySession } from './ai/difficulty';
+import { startRecordingGroup } from '@/dev/recorder';
 import { loadAISettings, saveAISettings } from '@/types/ai';
 import {
   GameScreen,
@@ -30,6 +31,7 @@ export const useGameState = () => {
   }, []);
 
   const startGame = useCallback((mode: 'single' | 'multi') => {
+    if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') startRecordingGroup();
     aiSessionRef.current = { ...createAILearningSession(), ...(mode === 'single' ? { difficulty: createDifficultySession() } : {}) };
     setGameMode(mode);
     setPlayer1Character(null);
