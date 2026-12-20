@@ -149,7 +149,7 @@ export function playerMoveSpeed(player: Pick<Player, 'character' | 'rootDuration
   'isChargingSkill' | 'skillChargeStartTime' | 'isSlowed' | 'slowAmount' | 'freezeGauge' | 'speedBoost'>, now: number): number {
   if (!player.character || player.rootDuration > 0) return 0;
   let speed = player.character.speed * 75;
-  if (player.isShielding) speed *= 0.5;
+  if (player.isShielding) speed *= 0.33;
   if (player.isChargingSkill) speed *= now - (player.skillChargeStartTime ?? now) >= 875 ? 0.6 : 0.67;
   if (player.isSlowed) speed *= 1 - player.slowAmount;
   speed *= Math.max(0, 1 - player.freezeGauge * 0.1);

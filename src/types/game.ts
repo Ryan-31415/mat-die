@@ -162,13 +162,13 @@ export const CHARACTERS: Record<CharacterType, Character> = {
     attackDescription: '전방으로 검을 휘둘러 근접한 적을 공격합니다.',
     skill: {
       name: '방어',
-      description: '스킬 버튼을 누르고 있는 동안 방패를 들어 전방의 공격을 방어합니다. 방패를 드는 동안 이동속도가 50% 감소합니다.',
-      manaCost: 3, // per 0.1 seconds (30%/s)
+      description: '스킬 버튼을 누르고 있는 동안 방패를 들어 전방의 공격을 방어합니다. 방패를 드는 동안 이동속도가 67% 감소합니다.',
+      manaCost: 4, // 40%/s
       cooldown: 0,
     },
     ultimate: {
       name: '분노',
-      description: '5초간 공격력이 30% 상승하고, 이동속도가 25% 상승하며, 받는 피해가 25% 감소합니다.',
+      description: '5초간 공격력이 25% 상승하고, 이동속도가 25% 상승하며, 받는 피해가 15% 감소합니다.',
       manaCost: 100,
       cooldown: 0,
     },

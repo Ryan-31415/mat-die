@@ -800,9 +800,9 @@ export function createRound(config: RoundConfig) {
       switch (character.id) {
         case 'gladiator':
           // enrage - boosts damage, speed, and damage reduction
-          updatedPlayer.damageBoost = 0.30;
+          updatedPlayer.damageBoost = 0.25;
           updatedPlayer.speedBoost = 0.25;
-          updatedPlayer.damageReduction = 0.25;
+          updatedPlayer.damageReduction = 0.15;
           updatedPlayer.buffDuration = 5000;
           // updatedPlayer.regenDuration = 5000;
           // updatedPlayer.healthRegen = updatedPlayer.maxHealth * 0.03; // 3% max health per second
