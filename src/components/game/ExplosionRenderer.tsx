@@ -1,11 +1,12 @@
 import type { ExplosionEffect } from '@/types/projectile';
+import { sampleAnimation } from './visualClock';
 
 interface ExplosionRendererProps {
   effect: ExplosionEffect;
-  isPaused: boolean;
+  now: number;
 }
 
-const ExplosionRenderer = ({ effect, isPaused }: ExplosionRendererProps) => {
+const ExplosionRenderer = ({ effect, now }: ExplosionRendererProps) => {
   const color = effect.isMageUltimateEnhanced
     ? 'hsl(270 100% 70%)'
     : effect.type === 'electric-orb'
@@ -15,7 +16,7 @@ const ExplosionRenderer = ({ effect, isPaused }: ExplosionRendererProps) => {
         : 'hsl(25 100% 55%)';
   const animationStyle = {
     animationDuration: `${effect.duration}ms`,
-    animationPlayState: isPaused ? 'paused' as const : 'running' as const,
+    ...sampleAnimation(now - effect.createdAt),
   };
 
   return (

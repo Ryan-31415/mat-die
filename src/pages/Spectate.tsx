@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useBlocker, useNavigate } from 'react-router-dom';
 import { Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,8 @@ import ScaledArena from '@/components/game/ScaledArena';
 import SpectateStats from '@/components/game/SpectateStats';
 import { useSpectateMatch } from '@/hooks/useSpectateMatch';
 import { defaultConfig, loadConfig, saveConfig, randomSeed, validSeed, ROUND_COUNTS, TIME_LIMITS, SPEEDS, type SpectateConfig } from '@/engine/spectate/config';
-import { preview } from '@/engine/spectate/session';
+import { aiSeeds, preview } from '@/engine/spectate/session';
+import { createDifficultySession } from '@/ai/difficulty/difficulty';
 
 const selectClass = 'w-full h-9 rounded-md border bg-background px-2 text-sm';
 const Spectate = () => {
@@ -34,6 +35,7 @@ const Spectate = () => {
   const limited = game.session.current?.limitReached === true;
   const valid = seedText.trim() !== '' && validSeed(Number(seedText));
   const initial = useMemo(() => preview(config), [config]);
+  const automaticTraits = useMemo(() => aiSeeds(config.seed).map(seed => createDifficultySession(seed).automaticTraits), [config.seed]);
   const state = game.state ?? initial;
   const displayed = paused || ready ? { ...state, isPaused: true } : state;
   const liveConfig = game.session.current?.config ?? config;
@@ -44,12 +46,19 @@ const Spectate = () => {
     document.addEventListener('fullscreenchange', change);
     return () => document.removeEventListener('fullscreenchange', change);
   }, []);
+  const unsaved = !ready && !(finished && saved);
+  const blocker = useBlocker(unsaved);
   useEffect(() => {
-    if (ready || (finished && saved)) return;
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('현재 경기 기록이 사라집니다. 계속하시겠습니까?')) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [ready, finished, saved]);
+  }, [unsaved]);
 
   const confirmDiscard = () => ready || (finished && saved) || window.confirm('현재 경기 기록이 사라집니다. 계속하시겠습니까?');
   const updateSeed = (value: number) => { setSeedText(String(value)); patch({ seed: value }); };
@@ -69,7 +78,7 @@ const Spectate = () => {
     game.start(next);
   };
   const reset = () => { if (confirmDiscard()) { game.reset(); setSaved(false); setNotice(''); } };
-  const goHome = () => { if (confirmDiscard()) navigate('/'); };
+  const goHome = () => navigate('/');
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -204,7 +213,7 @@ const Spectate = () => {
               changeAI(advanced, { ...ai, traits });
             }}>{automatic ? '모두 자동' : '모두 1배 고정'}</Button>)}
           </div>
-          <AIDifficultySelect key={advanced} embedded settings={config.ai[advanced]} onChange={ai => changeAI(advanced, ai)} onBack={() => setAdvanced(null)} onConfirm={() => setAdvanced(null)}/>
+          <AIDifficultySelect key={advanced} embedded settings={config.ai[advanced]} automaticTraits={automaticTraits[advanced]} onChange={ai => changeAI(advanced, ai)} onBack={() => setAdvanced(null)} onConfirm={() => setAdvanced(null)}/>
           <Button onClick={() => setAdvanced(null)}>확인</Button>
         </>}
       </DialogContent>

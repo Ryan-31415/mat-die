@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom';
 import ReplayViewer from './ReplayViewer';
 import Spectate from './Spectate';
 import { STORAGE_KEY } from '@/engine/spectate/config';
@@ -83,9 +83,33 @@ describe('ReplayViewer', () => {
   });
 });
 
+function renderSpectate() {
+  const router = createMemoryRouter([
+    { path: '/', element: <div>메뉴 화면</div> },
+    { path: '/spectate', element: <Spectate /> },
+  ], { initialEntries: ['/', '/spectate'], initialIndex: 1 });
+  return { ...render(<RouterProvider router={router}/>), router };
+}
+
 describe('Spectate', () => {
+  it('protects unsaved recordings from browser back navigation', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      const { router } = renderSpectate();
+      fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
+      fireEvent.click(screen.getByRole('button', { name: /^일시 정지$/ }));
+      await act(async () => { await router.navigate(-1); });
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(router.state.location.pathname).toBe('/spectate');
+      expect(screen.getByRole('button', { name: '한 틱 진행' })).toBeEnabled();
+      confirm.mockReturnValue(true);
+      await act(async () => { await router.navigate(-1); });
+      expect(router.state.location.pathname).toBe('/');
+      expect(screen.getByText('메뉴 화면')).toBeTruthy();
+    } finally { confirm.mockRestore(); }
+  });
   it('renders the ready HUD, validates the seed, and saves independent difficulty settings', () => {
-    const ui = render(<MemoryRouter><Spectate /></MemoryRouter>);
+    const ui = renderSpectate();
     expect(screen.getByText('대전 준비')).toBeTruthy();
     expect(screen.getByText('라운드 1 / 3')).toBeTruthy();
     expect(screen.getAllByText('체력')).toHaveLength(2);
@@ -100,14 +124,14 @@ describe('Spectate', () => {
     fireEvent.click(screen.getByRole('button', { name: '무작위 시드' }));
     expect(screen.getByRole('button', { name: '관전 시작' })).not.toBeDisabled();
     ui.unmount();
-    render(<MemoryRouter><Spectate /></MemoryRouter>);
+    renderSpectate();
     expect((screen.getByLabelText('P1 난이도') as HTMLSelectElement).value).toBe('perfect');
     expect((screen.getByLabelText('P2 난이도') as HTMLSelectElement).value).toBe('hard');
   });
 
   it('keeps settings frozen during the match and permits one-tick stepping while paused', () => {
     vi.useFakeTimers();
-    render(<MemoryRouter><Spectate /></MemoryRouter>);
+    renderSpectate();
     fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
     expect(screen.queryByLabelText('P1 난이도')).toBeNull();
     expect(screen.getByRole('button', { name: '한 틱 진행' })).toBeDisabled();
@@ -122,7 +146,7 @@ describe('Spectate', () => {
 
   it('starts an AI versus AI match from the setup form and renders the arena', () => {
     vi.useFakeTimers();
-    render(<MemoryRouter><Spectate /></MemoryRouter>);
+    renderSpectate();
     fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
     expect(screen.getByText('일시 정지')).toBeTruthy();
     fireEvent.click(screen.getByText('일시 정지'));
@@ -130,7 +154,7 @@ describe('Spectate', () => {
 
   it('keeps the seeded round running under frames without errors', () => {
     vi.useFakeTimers();
-    render(<MemoryRouter><Spectate /></MemoryRouter>);
+    renderSpectate();
     fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
     for (let frame = 0; frame < 240; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
     // Four simulated seconds: the round is still live and no error surfaced.

@@ -2,7 +2,7 @@ import { CHARACTERS, type Character, type CharacterType } from '@/types/game';
 import { MAPS, type MapId } from '@/types/map';
 import { AI_PRESET_LABELS, type AIPreset } from '@/types/ai';
 import { createRound } from '@/engine/round';
-import type { Winner } from '@/engine/match';
+import { initialMatchProgress, scoreRound, type Winner } from '@/engine/match';
 import { EMPTY_INPUT } from '@/engine/input';
 import { maskKeys, unpackMasks } from './codec';
 import { parseConfig, validSeed } from './config';
@@ -66,6 +66,14 @@ export function parseReplay(value: unknown): PlaybackFile {
   if (rounds.reduce((sum, round) => sum + round.ticks, 0) > MAX_REPLAY_TICKS ||
     rounds.some((round, i) => round.number !== i + 1 || (i < rounds.length - 1 && round.winner === null)) ||
     (r.complete && (r.winner === null || rounds[rounds.length - 1].winner === null))) throw invalid();
+  // Reconstruct match progress using exactly the same rules as live matches.
+  let progress = initialMatchProgress();
+  for (const round of rounds) {
+    if (progress.matchWinner !== null || round.overtime !== progress.isOvertime) throw invalid();
+    if (round.winner !== null) progress = scoreRound(progress, round.winner, config.maxRounds);
+  }
+  if (!health(r.scores) || r.scores.some((score, i) => score !== progress.scores[i]) ||
+    r.winner !== progress.matchWinner || r.complete !== (progress.matchWinner !== null)) throw invalid();
   return { version: 2, characters: config.characters, difficulties: [config.ai[0].difficulty, config.ai[1].difficulty],
     map: config.map, seed: config.seed, seconds: config.seconds, maxRounds: config.maxRounds, complete: r.complete,
     winner: r.winner, rounds, statistics: r.statistics, warning: ENGINE_VERSION === 'unknown' || r.engineVersion !== ENGINE_VERSION
@@ -98,8 +106,6 @@ export function createPlaybackRound(file: PlaybackFile, index: number) {
       tick++;
     },
     verify() {
-      // Older partial benchmark files may not contain accurate final HP.
-      if (file.version === 1 && record.winner === null) return true;
       return tick === record.ticks && game.state.roundWinner === record.winner &&
         game.state.players.every((player, i) => Math.abs(player.health - record.finalHealth[i]) < 1e-7);
     },

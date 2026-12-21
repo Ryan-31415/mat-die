@@ -1,4 +1,5 @@
 import type { MapEffectsRendererProps } from './props';
+import { sampleAnimation } from '../visualClock';
 
 export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffectsRendererProps, 'now' | 'vineShields' | 'fallingLeaves'>) {
   return (
@@ -37,6 +38,12 @@ export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffec
             animation: vine.destroyedAt !== undefined
               ? 'vineBreak 700ms cubic-bezier(0.4, 0, 0.85, 0.35) forwards'
               : 'vineLower 1.25s cubic-bezier(0.2, 0.72, 0.28, 1) both, vineSway 4.8s ease-in-out 1.25s infinite',
+            ...(vine.destroyedAt !== undefined
+              ? sampleAnimation(now - vine.destroyedAt)
+              : {
+                animationPlayState: 'paused',
+                animationDelay: `${-Math.max(0, now - vine.createdAt)}ms, ${1250 - Math.max(0, now - vine.createdAt)}ms`,
+              }),
           }}
         >
           <path

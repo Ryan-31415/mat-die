@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig, parseConfig, validSeed } from './config';
+import { CHARACTERS } from '@/types/game';
 import { createSpectateSession, preview } from './session';
 import { createPlaybackRound, parseReplay } from './playback';
 import { keyMask, maskKeys, packMasks, unpackMasks } from './codec';
@@ -53,6 +54,39 @@ describe('spectate engine', () => {
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
   }, 30000);
+  it('checks partial schema 1 tick counts, winner and final health', () => {
+    const ticks = 60;
+    const legacy = { schemaVersion: 1, map: 'default', environmentSeed: 731,
+      seconds: 60, startTime: 10000, ticks, winner: null,
+      p1: { character: 'gladiator' }, p2: { character: 'archer' },
+      finalHealth: [CHARACTERS.gladiator.maxHealth, CHARACTERS.archer.maxHealth],
+      p1Inputs: packMasks(Array(ticks).fill(0)), p2Inputs: packMasks(Array(ticks).fill(0)) };
+    const verify = (data: unknown) => {
+      const player = createPlaybackRound(parseReplay(data), 0);
+      while (!player.ended) player.step();
+      return player.verify();
+    };
+    expect(verify(legacy)).toBe(true);
+    expect(verify({ ...legacy, finalHealth: [1, 1] })).toBe(false);
+    expect(verify({ ...legacy, seconds: 0.1 })).toBe(false);
+  });
+  it('validates match scores, overtime and completion metadata using match rules', () => {
+    const replay = createSpectateSession(defaultConfig()).replay();
+    const round = replay.rounds[0];
+    const first = { ...round, winner: 1 as const };
+    const second = { ...first, number: 2 };
+    const complete = { ...replay, complete: true, winner: 1 as const, scores: [2, 0], rounds: [first, second] };
+    expect(parseReplay(complete).winner).toBe(1);
+    expect(() => parseReplay({ ...complete, winner: 2 })).toThrow();
+    expect(() => parseReplay({ ...complete, scores: [1, 1] })).toThrow();
+    expect(() => parseReplay({ ...complete, complete: false })).toThrow();
+    expect(() => parseReplay({ ...complete, rounds: [first, second, { ...round, number: 3 }] })).toThrow();
+    expect(() => parseReplay({ ...complete, rounds: [first, { ...second, overtime: true }] })).toThrow();
+    const draws = [1, 2, 3].map(number => ({ ...round, number, winner: 'draw' as const }));
+    const overtime = { ...replay, rounds: [...draws, { ...round, number: 4, overtime: true }] };
+    expect(parseReplay(overtime).rounds[3].overtime).toBe(true);
+    expect(() => parseReplay({ ...overtime, rounds: [...draws, { ...round, number: 4 }] })).toThrow();
+  });
   it('records completed rounds and aggregates additive counters exactly once', () => {
     const config = defaultConfig();
     config.seconds = 30;
