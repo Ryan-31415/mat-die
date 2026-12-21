@@ -111,7 +111,7 @@ describe('Spectate', () => {
     fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
     expect(screen.queryByLabelText('P1 난이도')).toBeNull();
     expect(screen.getByRole('button', { name: '한 틱 진행' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '일시 정지', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: /^일시 정지$/ }));
     expect(screen.getByRole('button', { name: '한 틱 진행' })).not.toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
     const p1 = screen.getByRole('region', { name: 'P1 패널' });
