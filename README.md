@@ -29,7 +29,7 @@
 | 해커 | 사이버 공간 | 해킹 |
 | 로켓티어 | 유도 로켓 | 네이팜 |
 
-캐릭터의 상세 능력치와 기술 정의는 [src/types/game.ts](src/types/game.ts)를 참고하세요.
+캐릭터의 상세 능력치와 기술 정의는 [캐릭터 목록](src/game/characters/catalog.ts)을 참고하세요.
 
 ## 맵
 
@@ -41,7 +41,7 @@
 | 정글 | 낙엽과 투사체를 차단하는 덩굴 |
 | 화산 | 용암 바닥 |
 
-맵 정의: [src/types/map.ts](src/types/map.ts).
+지형과 환경 효과는 [맵 목록](src/game/maps/catalog.ts)에 정의합니다.
 
 ## 조작법
 
@@ -69,7 +69,7 @@ AI는 전투 상태를 관측하고 상대의 움직임, 투사체 및 환경 �
 위 수치는 기본 프리셋의 설정값이며 실제 화면 입력 지연이나 승률을 의미하지 않습니다. 세부 설정을 변경하여 사용자 지정 AI도 구성할 수 있습니다.
 
 - [AI 설정 및 프리셋](src/types/ai.ts)
-- [AI 구현](src/hooks/ai/)
+- [AI 구현](src/ai/)
 - [AI 판단 개선 보고서](AI_DECISION_REPORT.md) — 특정 기준 커밋과 실험 조건에 대한 기록
 
 ## 기술 스택 및 아키텍처
@@ -82,12 +82,14 @@ TypeScript · React · Vite · Tailwind CSS · shadcn/ui · Vitest · GitHub Act
 | --- | --- |
 | [src/engine/](src/engine/) | 매치, 라운드, 실시간 실행, 헤드리스 시뮬레이션 및 벤치마크 |
 | [src/hooks/useGameEngine.ts](src/hooks/useGameEngine.ts) | React 화면과 게임 엔진 연결 |
-| [src/hooks/ai/](src/hooks/ai/) | AI 관측, 예측, 판단, 학습 및 캐릭터별 전술 |
+| [src/ai/](src/ai/) | AI 관측, 예측, 판단, 학습 및 캐릭터별 전술 |
 | [src/components/game/](src/components/game/) | 게임 화면과 사용자 인터페이스 |
 | [src/types/](src/types/) | 게임 데이터, 규칙 및 타입 |
 | [src/test/](src/test/) | AI 평가 및 테스트 지원 코드 |
 | [docs/](docs/) | 기술 문서 |
 | [.github/workflows/](.github/workflows/) | CI 및 GitHub Pages 배포 |
+
+[코드 구조와 콘텐츠 추가 방법](docs/architecture.md)
 
 ## 로컬 실행
 
@@ -116,6 +118,7 @@ npm run preview
 | 명령 | 용도 |
 | --- | --- |
 | `npm run lint` | ESLint 검사 |
+| `npm run typecheck` | TypeScript 타입 검사 |
 | `npm test` | Vitest 테스트 |
 | `npm run test:watch` | 변경 감지 테스트 |
 | `npm run test:engine` | 엔진 전용 테스트 |
@@ -125,7 +128,7 @@ npm run preview
 
 브라우저 벤치마크에는 별도의 브라우저 및 빌드 환경 설정이 필요할 수 있습니다. 실행 조건, 기준 커밋, 측정 결과 및 검증 한계는 [게임 엔진 변경 및 성능 검증](docs/engine-performance.md)을 참고하세요.
 
-GitHub Actions의 CI는 린트, 전체 테스트, 엔진 테스트 및 빌드를 실행합니다. `main` 브랜치의 배포 워크플로는 GitHub Pages에 게임을 게시합니다.
+GitHub Actions의 CI는 린트, 타입 검사, 전체 테스트, 엔진 테스트 및 빌드를 실행합니다. `main` 브랜치의 배포 워크플로는 GitHub Pages에 게임을 게시합니다.
 
 ## 문서 및 기여
 

@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback,useEffect,useRef,useState } from 'react';
 import { flushSync } from 'react-dom';
-import { createRound, LOGIC_TICK_MS } from '@/engine/round';
-import { createMatch, type MatchProgress, type Winner } from '@/engine/match';
+import { createRound,LOGIC_TICK_MS } from '@/engine/round';
+import { createMatch,type MatchProgress,type Winner } from '@/engine/match';
 import { createRealtimeClock } from '@/engine/realtime';
-import { EMPTY_INPUT, type KeyboardState } from '@/engine/input';
-import type { Character } from '@/types/game';
+import { EMPTY_INPUT,type KeyboardState } from '@/engine/input';
+import type { Character,GameMode,GameSettings } from '@/types/game';
 import type { MapId } from '@/types/map';
 import type { AISettings } from '@/types/ai';
 import type { EngineRuntimeOptions } from '@/types/engineRuntime';
-import type { AILearningSession } from './ai/state';
+import type { AILearningSession } from '@/ai/difficulty/state';
 
 interface MatchOptions {
   maxRounds: number;
@@ -183,4 +183,25 @@ export function useGameEngine(
   }, [round, match]);
 
   return { gameState, setKeysRef, resetRound, togglePause, matchProgress: match?.progress };
+}
+
+interface GameMatchOptions {
+  players: [Character, Character];
+  settings: Pick<GameSettings, 'roundTimeLimit'> & { maxRounds: number; ai?: AISettings };
+  gameMode: GameMode;
+  mapId: MapId;
+  learningSessionRef?: React.MutableRefObject<AILearningSession>;
+  input: MatchOptions['input'];
+  onMatchEnd: MatchOptions['onMatchEnd'];
+}
+
+const ignoreRoundEnd = () => {};
+
+export function useGameMatch({
+  players: [player1, player2], settings, gameMode, mapId, learningSessionRef, input, onMatchEnd,
+}: GameMatchOptions) {
+  const engine = useGameEngine(player1, player2, settings.roundTimeLimit, ignoreRoundEnd,
+    gameMode, false, 1, mapId, learningSessionRef, false, settings.ai, undefined,
+    { maxRounds: settings.maxRounds, onMatchEnd, input });
+  return { ...engine, matchProgress: engine.matchProgress! };
 }

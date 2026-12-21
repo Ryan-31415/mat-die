@@ -1,3 +1,4 @@
+import { SCIENTIST_FULL_CHARGE_MS, SCIENTIST_OVERCHARGE_MS } from '@/game/rules/projectileLaunch';
 import { Player, Character, PLAYER_SIZE } from '@/types/game';
 import type { BasicAttackVisual } from '@/types/combatVisual';
 import WeaponVisual from './weapons/WeaponVisual';
@@ -193,12 +194,13 @@ const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTim
         )}
 
         {/* Scientist Charge Bar */}
-        {character.id === 'scientist' && player.isChargingSkill && player.skillChargeStartTime && (
+        {character.id === 'scientist' && player.isChargingSkill && player.skillChargeStartTime != null && (
           <div style={{ zIndex: 8 }} className="absolute -top-10 left-1/2 -translate-x-1/2 w-12 h-2 bg-gray-700/80 rounded-full overflow-hidden border border-white/30">
             {(() => {
               const chargeTime = now - player.skillChargeStartTime;
-              const chargeRatio = Math.min(1, chargeTime / 1750);
-              const overchargeRatio = Math.max(0, (chargeTime - 1750) / 2000);
+              const chargeRatio = Math.max(0, Math.min(1, chargeTime / SCIENTIST_FULL_CHARGE_MS));
+              const overchargeWindow = SCIENTIST_OVERCHARGE_MS - SCIENTIST_FULL_CHARGE_MS;
+              const overchargeRatio = Math.max(0, Math.min(1, (chargeTime - SCIENTIST_FULL_CHARGE_MS) / overchargeWindow));
 
               // Color: Yellow -> Red as it overcharges
               let barColor = '#fbbf24'; // Amber-400
@@ -224,8 +226,11 @@ const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTim
               return (
                 <div
                   className="h-full transition-all duration-75"
+                  role="progressbar"
+                  aria-label="전자총 충전"
+                  aria-valuenow={chargeRatio * 100}
                   style={{
-                    width: `${Math.min(100, (chargeTime / 1750) * 100)}%`,
+                    width: `${chargeRatio * 100}%`,
                     backgroundColor: barColor,
                   }}
                 />

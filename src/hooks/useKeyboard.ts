@@ -1,14 +1,8 @@
-import { useEffect, useState } from 'react';
-import { createInputBuffer, type KeyboardState } from '@/engine/input';
+import { KEY_BINDINGS } from '@/game/controls';
+import { useEffect,useState } from 'react';
+import { createInputBuffer } from '@/engine/input';
 
 export type { KeyboardState } from '@/engine/input';
-
-const bindings = new Map<string, keyof KeyboardState>([
-  ['w', 'w'], ['a', 'a'], ['s', 's'], ['d', 'd'], [' ', 'space'],
-  ['f', 'f'], ['g', 'g'], ['h', 'h'],
-  ['arrowup', 'arrowUp'], ['arrowdown', 'arrowDown'], ['arrowleft', 'arrowLeft'],
-  ['arrowright', 'arrowRight'], ['enter', 'enter'], ['shift', 'shift'], ['\\', 'backslash'],
-]);
 
 export function useKeyboard() {
   const [keyboard] = useState(() => {
@@ -28,7 +22,7 @@ export function useKeyboard() {
 
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      const key = bindings.get(event.key.toLowerCase());
+      const key = KEY_BINDINGS.get(event.key.toLowerCase());
       if (!key) return;
       const down = event.type === 'keydown';
       if (down) event.preventDefault();

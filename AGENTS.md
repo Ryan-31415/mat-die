@@ -17,9 +17,9 @@
 | `src/hooks/useKeyboard.ts`, `src/hooks/useGameEngine.ts` | 키 입력 수집, 실시간 엔진 구동 및 React 상태 연결 |
 | `src/engine/round.ts`, `src/engine/match.ts`, `src/engine/headless.ts` | 공통 전투·라운드·매치 규칙과 헤드리스 실행 |
 | `src/engine/realtime.ts`, `src/engine/input.ts` | 고정 틱 실행 시계와 입력 상태 |
-| `src/types/game.ts`, `src/types/map.ts`, `src/types/ai.ts` | 캐릭터·맵 정의와 AI 설정·프리셋 |
-| `src/types/combatPhysics.ts`, `src/types/projectile.ts` | 공유 이동·충돌·투사체 규칙 |
-| `src/hooks/ai/`, `src/hooks/gameAI.ts` | AI 관측·예측·의사결정·학습과 호출 인터페이스 |
+| `src/game/characters/`, `src/game/maps/`, `src/ai/` | 캐릭터·맵 정의와 AI 설정·저장 |
+| `src/game/rules/` | 공유 이동·충돌·투사체 규칙 |
+| `src/ai/`, `src/hooks/gameAI.ts` | AI 관측·예측·의사결정·학습과 호출 인터페이스 |
 | `src/test/`, `docs/` | 테스트 지원 코드, 평가 시나리오·픽스처, 기술 문서 |
 
 ## 변경 원칙
@@ -39,8 +39,8 @@
 | `npm test` | jsdom 설정의 전체 Vitest 테스트 |
 | `npm run lint` | ESLint 검사 |
 | `npm run build` | Vite 프로덕션 번들 생성 |
-| `npm exec -- tsc --noEmit -p tsconfig.app.json` | 필요 시 앱 TypeScript 타입을 별도로 검사 |
+| `npm run typecheck` | 앱 TypeScript 타입 검사 |
 
-- `.github/workflows/ci.yml`은 린트, 전체 테스트, 엔진 테스트, 빌드를 각각 실행한다. 영향 범위에 맞는 테스트부터 실행하고, 필요한 경우 CI 범위까지 넓힌다. 화면·입력 변경은 관련 게임 모드에서 브라우저 동작도 확인한다.
+- `.github/workflows/ci.yml`은 린트, 타입 검사, 전체 테스트, 엔진 테스트, 빌드를 각각 실행한다. 영향 범위에 맞는 테스트부터 실행하고, 필요한 경우 CI 범위까지 넓힌다. 화면·입력 변경은 관련 게임 모드에서 브라우저 동작도 확인한다.
 - 성능 변경은 비교 대상 커밋, 환경, 시드와 시나리오를 기록한다. 엔진 변경은 헤드리스 처리량과 브라우저 프레임·입력 응답을 각각 측정한다. AI 최적화는 동일 경기의 틱별 동작을 비교하고 기준과 후보를 같은 환경에서 교대로 측정한다. [엔진 성능 검증](docs/engine-performance.md) · [AI 벤치마크](docs/ai-benchmark.md) · [AI 결정론 및 짝지은 비교](docs/ai-decision-benchmark.md)
 - 실패한 검사는 필요하면 변경 전 기준에서 재현해 회귀 여부를 판단한다. 최종 보고에는 실제로 실행한 검사와 확인하지 못한 범위를 명시한다.

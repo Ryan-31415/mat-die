@@ -1,11 +1,11 @@
 import type { KeyboardState } from '@/engine/input';
-import type { AIWorld } from '@/hooks/ai/world';
-import type { AIDecision } from '@/hooks/ai/controller';
-import type { AIMemory } from '@/hooks/ai/state';
+import type { AIWorld } from '@/ai/observation/world';
+import type { AIDecision } from '@/ai/decision/controller';
+import type { AIMemory } from '@/ai/difficulty/state';
 import type { Player } from './game';
-import type { DifficultyRuntime } from '@/hooks/ai/difficulty';
-import type { OpponentModel } from '@/hooks/ai/learning';
-import { createAttackHitbox, createHazardZone, createProjectile, type EntityCreationContext, type ProjectileType } from './projectile';
+import type { DifficultyRuntime } from '@/ai/difficulty/difficulty';
+import type { OpponentModel } from '@/ai/difficulty/learning';
+import { createAttackHitbox,createHazardZone,createProjectile,type EntityCreationContext,type ProjectileType } from './projectile';
 
 export type EngineRandomStream = 'environment' | 'combat' | 'id' | 'cosmetic';
 export interface EngineController {

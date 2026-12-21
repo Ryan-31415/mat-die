@@ -1,8 +1,8 @@
 import type { MatchProgress } from '@/engine/match';
-import { Character, ARENA, PLAYER_SIZE } from '@/types/game';
+import { Character,ARENA } from '@/types/game';
 import { visualActorId } from '@/types/combatVisual';
-import { MapId, MAPS } from '@/types/map';
-import { useGameEngine } from '@/hooks/useGameEngine';
+import { MapId,MAPS } from '@/types/map';
+import { useGameMatch } from '@/hooks/useGameEngine';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import PlayerRenderer from './PlayerRenderer';
 import ProjectileRenderer from './ProjectileRenderer';
@@ -11,7 +11,7 @@ import HazardRenderer from './HazardRenderer';
 import PlatformRenderer from './PlatformRenderer';
 import GameUI from './GameUI';
 import MapEffectsRenderer from './MapEffectsRenderer';
-import type { AILearningSession } from '@/hooks/ai/state';
+import type { AILearningSession } from '@/ai/difficulty/state';
 import type { AISettings } from '@/types/ai';
 
 interface GameArenaProps {
@@ -42,25 +42,19 @@ const GameArena = ({
 }: GameArenaProps) => {
   const map = MAPS[mapId];
   const input = useKeyboard();
-  const { gameState, togglePause, matchProgress } = useGameEngine(
-    player1Character,
-    player2Character,
-    settings.roundTimeLimit,
-    () => {},
+  const { gameState, togglePause, matchProgress } = useGameMatch({
+    players: [player1Character, player2Character],
+    settings,
     gameMode,
-    false,
-    1,
     mapId,
-    aiSessionRef,
-    false,
-    settings.ai,
-    undefined,
-    { maxRounds: settings.maxRounds, onMatchEnd, input },
-  );
+    input,
+    learningSessionRef: aiSessionRef,
+    onMatchEnd,
+  });
 
   const displayedRoundNumber = gameState.combatVisual.roundId;
-  const scores = matchProgress!.scores;
-  const isFinalRoundDraw = gameState.roundWinner === 'draw' && !gameState.isOvertime && matchProgress!.isOvertime;
+  const scores = matchProgress.scores;
+  const isFinalRoundDraw = gameState.roundWinner === 'draw' && !gameState.isOvertime && matchProgress.isOvertime;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4">
