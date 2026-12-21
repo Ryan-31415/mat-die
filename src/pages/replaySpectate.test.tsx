@@ -3,6 +3,8 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import ReplayViewer from './ReplayViewer';
 import Spectate from './Spectate';
+import { STORAGE_KEY } from '@/engine/spectate/config';
+import { within } from '@testing-library/react';
 
 // A deterministic synthetic replay: sixty ticks of both fighters walking apart.
 function syntheticReplay() {
@@ -42,7 +44,7 @@ const flushAsync = async () => {
   });
 };
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); localStorage.removeItem(STORAGE_KEY); });
 
 describe('ReplayViewer', () => {
   it('loads a replay, replays it to the last tick and stops there', async () => {
@@ -82,6 +84,42 @@ describe('ReplayViewer', () => {
 });
 
 describe('Spectate', () => {
+  it('renders the ready HUD, validates the seed, and saves independent difficulty settings', () => {
+    const ui = render(<MemoryRouter><Spectate /></MemoryRouter>);
+    expect(screen.getByText('대전 준비')).toBeTruthy();
+    expect(screen.getByText('라운드 1 / 3')).toBeTruthy();
+    expect(screen.getAllByText('체력')).toHaveLength(2);
+    const p1 = screen.getByLabelText('P1 난이도') as HTMLSelectElement;
+    const p2 = screen.getByLabelText('P2 난이도') as HTMLSelectElement;
+    expect(p1.value).toBe('hard');
+    expect(p2.value).toBe('hard');
+    fireEvent.change(p1, { target: { value: 'perfect' } });
+    expect(p2.value).toBe('hard');
+    fireEvent.change(screen.getByLabelText('시드'), { target: { value: '-1' } });
+    expect(screen.getByRole('button', { name: '관전 시작' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '무작위 시드' }));
+    expect(screen.getByRole('button', { name: '관전 시작' })).not.toBeDisabled();
+    ui.unmount();
+    render(<MemoryRouter><Spectate /></MemoryRouter>);
+    expect((screen.getByLabelText('P1 난이도') as HTMLSelectElement).value).toBe('perfect');
+    expect((screen.getByLabelText('P2 난이도') as HTMLSelectElement).value).toBe('hard');
+  });
+
+  it('keeps settings frozen during the match and permits one-tick stepping while paused', () => {
+    vi.useFakeTimers();
+    render(<MemoryRouter><Spectate /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
+    expect(screen.queryByLabelText('P1 난이도')).toBeNull();
+    expect(screen.getByRole('button', { name: '한 틱 진행' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '일시 정지', exact: true }));
+    expect(screen.getByRole('button', { name: '한 틱 진행' })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
+    const p1 = screen.getByRole('region', { name: 'P1 패널' });
+    expect(within(p1).getByText('가한 실질 피해')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '통계 숨기기' }));
+    expect(within(p1).queryByText('가한 실질 피해')).toBeNull();
+  });
+
   it('starts an AI versus AI match from the setup form and renders the arena', () => {
     vi.useFakeTimers();
     render(<MemoryRouter><Spectate /></MemoryRouter>);

@@ -58,7 +58,7 @@ const storedSettings = z.object({
 export function parseAISettings(value: unknown): AISettings | undefined {
   const parsed = storedSettings.safeParse({ version: 2, settings: value });
   if (!parsed.success) return undefined;
-  const settings: AISettings = parsed.data.settings;
+  const settings = Object.assign(createAISettings(parsed.data.settings.lastPreset), parsed.data.settings);
   return settings.difficulty === 'custom' ? settings : selectAIPreset(settings, settings.difficulty);
 }
 export const AI_STORAGE_KEY = 'mat-die.ai-settings.v2';

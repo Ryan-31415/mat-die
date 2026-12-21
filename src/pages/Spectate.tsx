@@ -142,7 +142,7 @@ const Spectate = () => {
     </section>;
   };
 
-  return <div ref={root} className={'min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4 gap-3 overflow-auto ' + (focus ? 'h-screen' : '')}>
+  return <div ref={root} className={'min-h-screen flex flex-col items-center justify-start bg-gradient-to-b from-background to-muted p-4 gap-3 overflow-auto ' + (focus ? 'h-screen' : '')}>
     <h1 className="text-2xl font-bold">AI 관전</h1>
     <div className={'w-full grid gap-3 items-start mx-auto ' + (focus ? 'max-w-full grid-cols-1' : 'max-w-[1400px] grid-cols-1 min-[1240px]:grid-cols-[minmax(0,1fr)_800px_minmax(0,1fr)]')}>
       {!focus && <aside className="order-2 min-[1240px]:order-1 min-[1240px]:mt-[228px]">{sidePanel(0)}</aside>}
@@ -151,10 +151,11 @@ const Spectate = () => {
           isPaused={paused} onPause={game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={ready || finished} playerLabels={liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
         <ScaledArena focus={focus}>
           <ArenaView state={displayed} mapId={liveConfig.map} player1Character={CHARACTERS[liveConfig.characters[0]]} player2Character={CHARACTERS[liveConfig.characters[1]]}>
+            {paused && state.isRoundActive && <div className="absolute top-4 right-4 px-2 py-1 rounded bg-background/80 text-sm font-semibold pointer-events-none">일시 정지됨</div>}
             {ready && <div className="absolute top-4 inset-x-0 text-center text-muted-foreground font-semibold pointer-events-none">대전 준비</div>}
-            {!ready && (!state.isRoundActive || paused || finished) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+            {!ready && (!state.isRoundActive || finished) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
               <div className="text-center p-4 space-y-3">
-                <h2 className="text-3xl font-bold">{limited ? '기록 한도 도달' : finished ? '경기 종료' : paused ? '일시 정지됨' : '라운드 종료!'}</h2>
+                <h2 className="text-3xl font-bold">{limited ? '기록 한도 도달' : finished ? '경기 종료' : '라운드 종료!'}</h2>
                 {!state.isRoundActive && <p className="text-xl font-bold text-primary">{(finished ? game.progress.matchWinner : state.roundWinner) === 'draw' ? '무승부' : '플레이어 ' + (finished ? game.progress.matchWinner : state.roundWinner) + ' 승리!'}</p>}
                 {finished && <>
                   {limited && <p className="text-sm text-destructive">기록 한도에 도달해 중단했습니다. 부분 리플레이를 저장할 수 있습니다.</p>}

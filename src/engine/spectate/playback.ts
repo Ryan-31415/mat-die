@@ -6,7 +6,7 @@ import type { Winner } from '@/engine/match';
 import { EMPTY_INPUT } from '@/engine/input';
 import { maskKeys, unpackMasks } from './codec';
 import { parseConfig, validSeed } from './config';
-import { ENGINE_VERSION } from './session';
+import { ENGINE_VERSION, MAX_RECORD_TICKS } from './session';
 import type { SideStats } from './stats';
 
 const owns = (object: object, key: unknown): key is string => typeof key === 'string' && Object.prototype.hasOwnProperty.call(object, key);
@@ -15,7 +15,7 @@ const winner = (v: unknown): v is Winner | null => v === null || v === 1 || v ==
 const health = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(finite);
 const validStats = (v: unknown): v is SideStats => Array.isArray(v) && v.length === 2 && v.every(s => s && typeof s === 'object' && !Array.isArray(s) && Object.values(s).every(finite));
 const invalid = () => new Error('잘못된 리플레이 데이터입니다.');
-export const MAX_REPLAY_TICKS = 1_000_000;
+export const MAX_REPLAY_TICKS = MAX_RECORD_TICKS;
 export interface PlaybackRound {
   number: number; overtime: boolean; startTime: number; ticks: number;
   p1: Uint16Array; p2: Uint16Array; clones?: Record<string, Record<string, number>>;

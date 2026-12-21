@@ -11,6 +11,7 @@ import type { Winner } from '@/engine/match';
 
 export const ENGINE_VERSION: string = import.meta.env.VITE_ENGINE_VERSION || 'unknown';
 export const MAX_RECORD_TICKS = 1_000_000;
+const MAX_CLONE_RECORDS = 500_000;
 export const START_TIME = 10_000;
 export const aiSeeds = (seed: number): [number, number] => [(seed ^ 0x9e3779b1) >>> 0, (seed ^ 0x85ebca6b) >>> 0];
 const roundConfig = (c: SpectateConfig) => ({
@@ -37,6 +38,7 @@ export function createSpectateSession(input: SpectateConfig) {
   const config = structuredClone(input);
   const seeds = aiSeeds(config.seed);
   let current: RawRound;
+  let cloneRecords = 0;
   let cloneTick: Record<string, number> = {};
   const completed: RawRound[] = [];
   const controller = (i: 0 | 1): EngineController => ({
@@ -50,7 +52,7 @@ export function createSpectateSession(input: SpectateConfig) {
   });
   const match = createMatch({ ...roundConfig(config), maxRounds: config.maxRounds, runtime: {
     controllers: { 1: controller(0), 2: controller(1) },
-    recordCloneInput: (id, keys) => { cloneTick[id] = keyMask(keys); },
+    recordCloneInput: (id, keys) => { cloneTick[id] = keyMask(keys); cloneRecords++; },
   } });
   const traits = config.ai.map((ai, i) => resolveTraits(ai, createDifficultySession(seeds[i])));
   const fresh = (): RawRound => ({ startTime: match.round.state.now, overtime: match.round.state.isOvertime,
@@ -85,7 +87,7 @@ export function createSpectateSession(input: SpectateConfig) {
         }
         return;
       }
-      if (recordedTicks >= MAX_RECORD_TICKS) { limitReached = true; finished = true; capture(); return; }
+      if (recordedTicks >= MAX_RECORD_TICKS || cloneRecords >= MAX_CLONE_RECORDS) { limitReached = true; finished = true; capture(); return; }
       cloneTick = {};
       const events = match.step(EMPTY_INPUT);
       recordedTicks++;
@@ -108,7 +110,7 @@ export function createSpectateSession(input: SpectateConfig) {
         winner: match.progress.matchWinner, statistics: sumStats(...rounds.map(r => r.statistics)),
         rounds: rounds.map(r => ({ startTime: r.startTime, overtime: r.overtime, number: r.number,
           ticks: r.inputs[0].length, p1Inputs: packMasks(r.inputs[0]), p2Inputs: packMasks(r.inputs[1]),
-          cloneInputs: r.clones,
+          cloneInputs: structuredClone(r.clones),
           winner: r.winner, finalHealth: r.finalHealth, statistics: r.statistics, termination: r.termination })),
       };
     },
