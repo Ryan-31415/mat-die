@@ -1,22 +1,24 @@
-# AI benchmark
+# AI 벤치마크
 
-Headless, seeded AI-vs-AI evaluation using the current game engine and the
-same difficulty pipeline as ordinary gameplay. No alternate physics engine
-or game-code patch is needed. Node worker threads run independent rounds.
+현재 게임 엔진과 일반 플레이와 같은 난이도 파이프라인을 사용하는 시드 기반
+헤드리스 AI 평가다. 별도의 물리 엔진이나 게임 코드 패치가 필요 없다. Node
+워커 스레드가 독립적인 라운드를 실행한다. 실행기는 `src/engine/ai-benchmark/`
+아래 모듈로 구성된다. `schedule`(프리셋·작업 생성), `bundle`(엔진·AI 버전
+로딩), `match`(경기 실행·리플레이 기록), `pool`(워커 풀), `aggregate`(집계·통계),
+`report`(출력), `behavior`(AI 행동 카운터), `replay`(재시뮬). `ai-benchmark.mjs`는
+진입점이며 이전 버전과 같은 이름으로 함수를 재노출한다.
 
-## Usage
+## 사용법
 
-Install dependencies with the project's usual package manager (npm ci when
-using the npm lockfile). Use a supported Node.js version for Vite.
+npm lockfile 기준 `npm ci`로 의존성을 설치하고 Vite가 지원하는 Node.js를
+사용한다.
 
 ```sh
 npm run bench:ai -- --help
 npm run bench:ai -- --preset smoke
 npm run bench:ai -- --preset quick --workers 8
+npm run bench:ai -- --preset extended --dry-run
 npm run bench:ai -- --difficulties hard,perfect --characters gladiator --maps default --seeds 3 --seconds 30 --workers 1 --profile-ai
-npm run bench:ai -- --preset full --dry-run
-npm run bench:ai -- --preset balance --dry-run
-npm run bench:ai -- --preset balance-deep --seeds 3 --out benchmark-results/balance-3-seeds
 npm run bench:ai -- --preset full --workers 8
 npm run bench:ai -- --preset quick --seconds unlimited
 npm run bench:ai -- --preset quick --seconds 0 --max-ticks 36000
@@ -24,229 +26,238 @@ npm run bench:ai -- --difficulties hard,perfect --characters scientist,rocketeer
 npm run test:bench:ai
 ```
 
-| Preset | Difficulties | Characters | Maps | Seeds | Seconds | Matches with current roster |
+| 프리셋 | 난이도 | 캐릭터 | 맵 | 시드 | 초 | 현재 로스터 기준 경기 수 |
 | --- | --- | --- | --- | --- | --- | --- |
 | smoke | easy, perfect | gladiator, archer | default | 1 | 3 | 20 |
-| quick | all | gladiator, archer | default, volcano | 2 | 60 | 440 |
-| standard | all | all | all | 1 | 60 | 12,750 |
-| full | all | all | all | 10 | 60 | 127,500 |
-| balance-quick | all | all | all | 1 | 60 | 2,250 |
-| balance | all | all | all | 2 | 60 | 4,500 |
-| balance-deep | all | all | all | 5 | 60 | 11,250 |
+| quick | 전체 | 전체 | default | 1 | 60 | 2,550 |
+| standard | 전체 | 전체 | 전체 | 1 | 60 | 12,750 |
+| extended | 전체 | 전체 | 전체 | 3 | 60 | 38,250 |
+| full | 전체 | 전체 | 전체 | 10 | 60 | 127,500 |
+| balance-quick | 전체 | 전체 | 전체 | 1 | 60 | 2,250 |
+| balance | 전체 | 전체 | 전체 | 2 | 60 | 4,500 |
+| balance-deep | 전체 | 전체 | 전체 | 5 | 60 | 11,250 |
+| versus | 전체 | 전체 | 전체 | 5 | 60 | 2,500 |
+| versus-deep | 전체 | 전체 | 전체 | 20 | 60 | 10,000 |
 
-Preset lists of all IDs are loaded from the current source; counts may change.
-Use --difficulties, --characters and --maps (comma-separated IDs), --seeds
-(number of replicates), --seed (unsigned 32-bit master seed), --seconds,
---workers and --out to override defaults. Default preset is quick; default
-workers is at most eight, based on available CPU parallelism. --no-diagnostics
-disables diagnostic counters for throughput measurement. `--profile-ai` enables
-optional AI pipeline CPU timing. Without the flag there is no timing instrumentation.
-For latency comparisons, prefer `--workers 1` with matching seeds and hardware;
-multiple workers introduce contention. `--seconds` accepts
-1–600 seconds, `0`, or `unlimited` (both unlimited forms use the engine's
-native no-time-limit mode). Unlimited matches end only on KO, including
-simultaneous KO. They may never finish if neither player can defeat the other.
-An optional `--max-ticks N` is accepted only for unlimited rounds; if the
-round remains active at that tick it is recorded as `tick_limit`, with a
-null winner, not a draw or a timeout. There is no implicit tick cap. --dry-run prints
-the schedule size without running matches. Each run is limited to 250,000
-matches; split bigger experiments across different master seeds.
+프리셋의 전체 ID 목록은 현재 소스에서 읽으므로 경기 수는 로스터 변화에 따라
+달라진다. `--difficulties`, `--characters`, `--maps`(쉼표 구분), `--seeds`
+(반복 수), `--seed`(32비트 마스터 시드), `--seconds`, `--workers`, `--out`으로
+기본값을 덮어쓴다. 기본 프리셋은 quick이고 기본 워커 수는 CPU 병렬도 기준
+최대 8이다. `--no-diagnostics`는 처리량 측정을 위해 진단 카운터를 끈다.
+`--profile-ai`는 선택적 AI 파이프라인 CPU 타이밍을 켠다. 플래그가 없으면
+타이밍 계측이 전혀 없다. 지연 비교에는 같은 시드·하드웨어에서 `--workers 1`을
+권장한다. 워커가 많으면 경합이 생긴다. `--seconds`는 1–600초, `0`, `unlimited`를
+받는다(unlimited 두 형태 모두 엔진의 무제한 모드). 무제한 경기는 동시 KO를
+포함해 KO로만 끝나며, 어느 쪽도 이길 수 없으면 끝나지 않을 수 있다. `--max-ticks N`은
+무제한 라운드에서만 받으며, 그 틱에서 still 활성이면 무승부·시간 초과가 아닌
+`tick_limit`(승자 null)로 기록한다. 암묵적 틱 상한은 없다. `--dry-run`은 경기를
+실행하지 않고 규모만 출력한다. 실행 1회는 250,000경기로 제한되며 더 큰 실험은
+다른 마스터 시드로 나눈다.
 
-## Experimental design
+## 실험 설계
 
-For N difficulty/character combinations, M maps and S seed replicates,
-the schedule has N(N+1)MS matches. Each unordered agent pair (including
-mirrors) plays twice with swapped seats. Independent AI seeds follow the
-agent roles; an environment seed is held constant across each seat pair.
+N개의 난이도/캐릭터 조합, M개 맵, S개 시드 반복에 대해 스케줄은 N(N+1)MS경기다.
+각 비순서 에이전트 쌍(미러 포함)은 자리를 바꿔 두 번 경기한다. AI 시드는 에이전트
+역할을 따르고, 환경 시드는 각 자리 쌍에서 고정된다.
 
-The three balance presets keep Standard's full roster, all difficulties, all
-maps and other defaults, but only pair different characters at the same
-difficulty. They differ only in the default seed count; `--seeds` overrides it.
-With C selected characters, D difficulties, M maps and S seed replicates, the
-schedule has C(C−1)DMS matches. Choose at least two characters with
-`--characters`. The default `balance` preset reproduces the 4,500-match
-schedule with the same roster and seed; matching outcomes also requires the
-same engine revision. To benchmark a different checkout without merging
-branches, install its dependencies and point `--source-root` at that checkout.
-Seeds are reused across conditions deliberately for paired experiments.
-A new round starts with fresh learning state; this does not measure
-cross-round adaptation. Clones follow the engine's ordinary clone AI.
-Timeouts use the game's existing absolute remaining-health rule. The
-engine advances in fixed 60 Hz ticks, without waiting in real time.
+versus 프리셋은 같은 규칙을 공유하되 각 에이전트가 자기 자신의 버전 B 상대와만
+붙는다. 캐릭터·난이도가 동일한 자기 대결이고 맵·시드·좌석 교환 설계는 같다.
+버전 B는 `--ai-version DIR|FILE`로 지정한다. DIR은 체크아웃 디렉터리(esbuild로
+AI 파이프라인만 즉시 번들), FILE은 프리즌 CommonJS AI 번들이다. 공통 엔진은
+현재 소스다. 난이도 설정(프리셋 파라미터)은 공유 엔진이 만들어 두 버전에 같은
+형식으로 공급되므로, 버전 간 설정 스키마가 바뀌었다면 버전 B의 판단 품질이
+달라질 수 있다. 실행 전 워밍업 1경기로 월드 호환성을 검증하고, 실패하면 명확한
+오류로 중단한다. 결과는 좌석 교환 페어 기반 McNemar(불일치 페어 수와 정확
+이항 p값)로 요약되며 승률 신뢰구간과 함께 해석한다.
 
-Workers load the engine bundle once and receive batches of four matches.
-The parent validates unique match IDs and restores schedule order.
-Only match results, not per-tick state, are transferred. Worker failures
-abort the run rather than silently losing matches.
+세 balance 프리셋은 표준 로스터·전체 난이도·전체 맵 등 나머지 기본값을 유지하고
+같은 난이도에서 다른 캐릭터끼리만 대결한다. 차이는 기본 시드 수뿐이며 `--seeds`가
+덮어쓴다. 캐릭터 C, 난이도 D, 맵 M, 시드 반복 S에 대해 C(C−1)DMS경기다.
+`--characters`는 두 개 이상 선택한다. 기본 `balance` 프리셋은 같은 로스터와
+시드로 4,500경기 스케줄을 재현한다. 병합 없이 다른 체크아웃을 벤치마크하려면
+그 체크아웃의 의존성을 설치하고 `--source-root`를 가리킨다. 시드는 조건 간
+의도적으로 재사용된다(페어드 실험). 새 라운드는 학습 상태를 초기화하므로
+라운드 간 적응은 측정하지 않는다. 분신은 엔진의 일반 클론 AI를 따른다(현재
+로스터에는 분신을 만드는 캐릭터가 없다). 시간 초과는 게임의 절대 잔여 체력
+규칙을 쓴다. 엔진은 실시간 대기 없이 고정 60Hz 틱으로 진행된다.
 
-## Outputs
+워커는 엔진 번들을 한 번 로드하고 4경기 배치를 받는다. 부모는 고유한 경기 ID를
+검증하고 스케줄 순서를 복원한다. 틱 상태가 아닌 경기 결과만 전송된다. 워커
+실패는 경기를 조용히 잃는 대신 실행을 중단시킨다.
 
-The default output folder is benchmark-results/<timestamp>. An existing
-output folder is never overwritten. Files:
+## 리플레이 (`--replay`)
 
-- matches.jsonl: full match rows including side, AI seed, outcome, tick count,
-  simulated time, health, health ratio, mana, decision/observation counters
-  and, by default, action, clone, melee and damage attribution diagnostics.
-  With `--profile-ai`, players additionally include `aiTiming` phase samples.
-- matches.csv: flat match rows and scalar player metrics, including numeric
-  leaves of nested diagnostics (e.g. `p1_actions_attack_uses`).
-- summary.csv / summary.json: per-player-perspective aggregates by difficulty,
-  cross-difficulty only, difficulty/character, difficulty/map, and ordered
-  difficulty pair. Character and map groups exclude same-difficulty opponents.
-  Balance presets also emit `balanceCharacter` (`difficulty/character`) and
-  `balanceMatchup` (`difficulty/character/opponent`) rows. Each matchup is
-  reported from both characters' perspectives; use one row per pair to count
-  physical matches. The legacy cross-difficulty groups are unchanged.
-- metadata.json: schema version, source commit and dirty status, full AI
-  settings, experiment configuration, runtime environment, total ticks and
-  throughput. Written last; absence means the run is incomplete.
+`--replay`는 각 경기의 틱별 좌석 입력을 패킹해 `replays/<경기ID>.json`에
+기록한다. 파일에는 맵, 캐릭터, AI·환경 시드, 시작 시각, 시간 제한, 최종 체력이
+함께 들어 있어 AI 없이 `createRound`+기록 입력만으로 결정론 재생된다.
+재시뮬은 `src/engine/ai-benchmark/replay.mjs`의 `resimulateMatch`와 동일한
+절차를 브라우저 `/replay` 페이지가 수행한다. matches.jsonl의 경기 행에는
+`replayFile` 참조만 남는다. 기록은 옵트인이므로 대량 실행의 출력 크기와
+속도에는 영향이 없다. versus 실행에서 기록된 좌석 입력은 주 플레이어의 것이며,
+버전별 클론 컨트롤러 상태는 재시뮬에 포함되지 않는다(현재 로스터에는 클론이
+없다).
 
-Schema version 4 adds optional internal decision timing (see below); existing timing fields are preserved.
-Schema version 3 adds optional `aiTiming` in match results, grouped AI timing
-metrics in summaries, and bucket definitions in metadata. All schema version 2
-fields are preserved. Schema version 2 adds `unfinished`, `completedGames`, `koGames`,
-`timeoutGames`, `koWins`, `timeoutWins`, mean health ratio, mana and
-simulated duration to summaries. Diagnostic numeric leaves are summed in
-all summary groups, including actions, clone actions and melee geometry.
-Totals and means of activity/HP metrics include observed portions of capped
-rounds; they should not be interpreted as complete-round averages if any
-rounds were capped. Win rate excludes draws from wins but includes them in
-the denominator; score rate gives draws half a point. Both exclude unfinished
-rounds and are null if there are no completed games. Same-difficulty groups naturally
-average to a score rate of 50% when there are completed games. hitsPerAttempt is an engine diagnostic
-ratio (can exceed one), not a probability. With diagnostics disabled
-diagnosticGames is zero, legacy aggregate diagnostic sums are placeholders,
-new diagnostic fields are omitted;
-hitsPerAttempt is null. Per-match elapsedMs is wall-clock time and
-includes contention; aggregate wallMs includes worker startup and match
-execution, not bundling, shutdown or result export. Throughput is not FPS.
+## AI 관전
 
-### AI decision timing (`--profile-ai`)
+`/spectate` 경로(메인 메뉴의 'AI 관전')는 같은 난이도 파이프라인을 양쪽에
+주입해 실시간 대전을 관전한다. 캐릭터·난이도·맵·시드를 고를 수 있고 같은 시드는
+같은 경기를 재현한다. 재생 제어(일시 정지/계속)와 종료 오버레이를 제공한다.
 
-This is CPU wall-time **instrumentation**, not a test of strategic quality or
-win rate. The normal deterministic 60 Hz simulation is not delayed. Timing
-measurement has overhead and is affected by garbage collection, CPU load,
-worker count, JIT warmup, and machine differences. The timings should not be
-compared to unprofiled match elapsed time as if profiling were free.
+## 출력
 
-Each player records:
+기본 출력 폴더는 benchmark-results/<타임스탬프>다. 기존 출력 폴더는 절대
+덮어쓰지 않는다. 파일:
 
-- `step`: complete difficulty-controller update on each engine tick (including
-  observation queues, inference, input scheduling and timing instrumentation).
-- `perception`: taking a new sampled observation and scheduling its arrival.
-- `learning`: consuming ready observations and updating the opponent model.
-- `frame`: preparing the prediction frame and resolving traits for a decision.
-- `decision`: `decideAI` strategy evaluation itself, excluding frame preparation.
-- `input`: converting the decision to delayed/precision-controlled inputs.
+- matches.jsonl: 좌석, AI 시드, 결과, 틱 수, 시뮬 시간, 체력, 체력 비율, 마나,
+  판단/관측 카운터와 기본으로 포함되는 행동, 분신, 근접 기하, 피해 귀속 진단.
+  `--profile-ai`를 쓰면 플레이어에 `aiTiming` 페이즈 표본이 추가된다. 각
+  플레이어는 `behavior`(무입력률, 목표·전략 변경, 진행 정체, 실패 점프)와
+  `attackDeliveries`를 포함한다.
+- matches.csv: 경기 행과 스칼라 플레이어 지표(중첩 진단의 수치 잎 포함,
+  예: `p1_actions_attack_uses`, `p1_attackDeliveries_shotgun_outcomes_hit`).
+- summary.csv / summary.json: 난이도, 난이도 간, 난이도/캐릭터, 난이도/맵,
+  순서 난이도 쌍별 플레이어 관점 집계. 캐릭터·맵 그룹은 같은 난이도 상대를
+  제외한다. balance 프리셋은 `balanceCharacter`, `balanceMatchup` 행을, versus
+  프리셋은 `versusCharacter`, `versusVersion`, `versusMap` 행을 추가로 내보낸다.
+  승률·득점률에 Wilson 95% 신뢰구간(`winRateCI`, `scoreRateCI`)이 포함된다.
+  versus 실행의 metadata에는 좌석 페어 McNemar 통계(`versusSeats`)가 기록된다.
+- replays/: `--replay` 실행 시 경기별 입력 로그.
+- metadata.json: 스키마 버전(현재 5), 소스 커밋과 dirty 상태, AI 버전 해시
+  (`aiVersionSha256`, `aiVersionName`), 전체 AI 설정, 실험 설정, 실행 환경,
+  총 틱과 처리량. 마지막에 기록되며 없으면 실행이 불완전하다.
 
-Every phase has sample count, total milliseconds, mean and maximum. Only
-`step` and `decision` additionally have approximate p50/p95/p99 values, in
-`...P95UpperMs`-style fields. Those are **upper boundaries of logarithmic
-histogram buckets**, not exact percentiles. The first 64 buckets have upper
-bounds `0.002 * 1.25^i` ms for indices 0–63; one final overflow bucket
-stores larger times. A percentile in the overflow bucket is `null`. Raw
-mergeable histograms are stored under each player's `aiTiming` in
-`matches.jsonl`, not expanded in `matches.csv`. The grouped summary merges
-those histograms across *all* samples before calculating its percentiles; it
-does not average match-level percentiles. For example:
+스키마 버전 5는 공격 전달 유형·결과 원장·특수 능력·행동 카운터와 통계 필드를
+추가하고 기존 필드를 모두 유지한다. 스키마 버전 4는 선택적 내부 판단 타이밍을
+추가했다. 스키마 버전 3은 선택적 `aiTiming`과 그룹화된 AI 타이밍 지표를 추가했다.
+버전 2의 모든 필드는 유지된다. 버전 2는 `unfinished`, `completedGames`,
+`koGames`, `timeoutGames`, `koWins`, `timeoutWins`, 평균 체력 비율, 마나,
+시뮬 지속시간을 요약에 추가했다. 진단 수치 잎은 모든 요약 그룹에서 합산된다.
+활동/체력 지표의 합과 평균은 상한이 걸린 라운드의 관측 부분을 포함하므로,
+상한이 걸린 라운드가 있으면 완주 라운드 평균으로 해석하지 않는다. 승률은
+무승부를 승리에서 제외하지만 분모에 포함하고, 득점률은 무승부에 0.5점을 준다.
+둘 다 미완료 라운드를 제외하며 완료 경기가 없으면 null이다. hitsPerAttempt는
+엔진 진단 비율(1 초과 가능)이지 확률이 아니다. 진단을 끄면 diagnosticGames가 0이
+되고 레거시 집계 진단 합은 자리표시자이며 새 진단 필드는 생략된다. 경기별
+elapsedMs는 벽시계 시간이고 경합을 포함한다. 처리량은 FPS가 아니다.
 
-- `aiDecisionCalls`, `aiDecisionTotalMs`, `aiDecisionMeanMs`,
-  `aiDecisionP95UpperMs` and `aiDecisionP99UpperMs` measure per-decision cost.
-- `aiStepCalls`, `aiStepMeanMs` and `aiStepP95UpperMs` measure the cost
-  of the entire AI update per engine tick, including ticks without decisions.
-- `aiDecisionsPerSimSecond`, `aiDecisionMsPerSimSecond`, and
-  `aiStepMsPerSimSecond` normalize call frequency and CPU wall time by
-  simulated game duration, so difficulties with different decision frequencies
-  can be compared. `aiDecisionShareOfStep` estimates the portion of timed
-  controller work spent inside `decideAI` (instrumentation overhead makes it
-  approximate).
-- `profiledGames` counts player-games contributing timing samples.
+### 공격 전달 유형과 결과 원장
 
-For investigating the expensive `perfect` AI, run a small controlled experiment
-with `--difficulties hard,perfect --profile-ai --workers 1` and compare the
-`decision`, `frame`, and `step` phases. The AI can make decisions at
-*different rates* per difficulty, so also compare calls per simulated second
-and total milliseconds per simulated second. Profiling does not change RNG
-calls or player inputs; the self-test checks outcomes with and without it.
+발사된 각 공격 엔티티(투사체·근접 판정·피해 영역)는 전달 유형으로 분류되고
+소멸 시 하나의 결과로 확정된다. 전달 유형:
 
-### Internal decision timing (`--profile-ai-internal`)
+- `melee`: 근접 판정(검투사·닌자·사신 기본 공격 등).
+- `single`: 단일 직격 투사체(화살, 파이어볼, 로켓, 눈덩이, 유성 등).
+- `shotgun`: 행동당 다중 산탄(사냥꾼 탄환, 슈퍼 탄환, 대형 눈덩이 열).
+- `piercing`: 관통 투사체(박쥐; 대형 눈덩이는 shotgun으로 집계되고 pierces
+  플래그가 참).
+- `sustained`: 지속 피해 원(독성 지대·화염 영역·눈보라·테슬라 코일) 또는
+  지속 피해 상태를 부여하는 투사체(플라스크, 대형 파이어볼, 눈보라 돌, 독화살).
+  투사체와 그것이 만든 영역은 각각 별도 엔티티로 계수된다.
+- `control`: 피해보다 상태 효과가 주 효과인 투사체(그물, 전기 구체, 해커
+  미사일). 순수 시각·유틸리티 영역(전기 폭발 이펙트, 봉인 구역)은 계수하지
+  않는다.
 
-This flag implies `--profile-ai` and adds timing inside `decideAI`. Ordinary
-`--profile-ai` retains the original coarse phases. For example:
+결과 분류(`outcomes`):
 
-```sh
-npm run bench:ai -- --difficulties expert,perfect --characters scientist --maps volcano --seeds 2 --seed 731 --seconds 30 --workers 1 --profile-ai-internal
-npm run bench:ai -- --difficulties hard,perfect --characters ninja --maps wasteland --seeds 2 --seed 731 --seconds 30 --workers 1 --profile-ai-internal
-```
+- `hit`: 피해를 입혔거나 상태 효과·영역 페이로드를 전달했다.
+- `miss_simple` (단순 미명중): 상대와 기하학적으로 겹치지 않고 소멸(플랫폼,
+  경계, 수명 만료).
+- `miss_natural_dodge` (자연 회피): 접촉 없이 상대 근방(전투기 절반 이하
+  간격)을 지나쳐 소멸.
+- `dodged_active` (능동적 회피): 회피 창(isEvading) 동안 투사체가 관통.
+- `dodged_passive` (패시브 회피): 회피 충전(dodgesRemaining)이 피격을 소모.
+- `invulnerable` (무적): 무적 창(isInvulnerable) 동안 통과 또는 무효화.
+- `blocked_shield` (방패 차단): 전면 방패에 막힘.
+- `reflected_shield` (방패 반사): 반사 가능 투사체가 방패에 막혀 소유권 반전.
+- `reflected_katana` (카타나 반사): 근접 판정이 투사체를 반사.
+- `censored`: 라운드 종료까지 해결되지 않은 발사.
 
-Top-level internal phases (one sample per executed section):
-- `goal`: navigation goal/strategy selection.
-- `opponentForecast`: initial opponent trajectory and target samples.
-- `movementSelection`: initial candidates, movement selection and Archer shot alternatives.
-- `combatSelection`: attack/skill/ultimate proposal generation via `chooseCombat`.
-- `combatCoupling`: proposal re-evaluation, survival alternatives and final risk.
-- `finalization`: key mapping, memory updates and optional position diagnostics.
+전달별 집계는 발사 수, 해결 수, 접촉 수, 명중 수, 원시 피해(빙결 보너스 포함,
+경감 전), 실제 피해를 포함한다. 명중률은 hits/emitted, 피해 효율은
+dealtDamage/emitted로 해석한다. 피해 경감은 목표 측 `damageMitigated`(경감으로
+회피한 피해)와 빙결 취약 보너스 `frozenBonusDamage`로 분해된다.
 
-Nested candidate phases (one sample per invocation of `evaluate`, including
-initial movement, combat proposals and final risk re-evaluation):
-- `candidateEvaluation`: inclusive full candidate evaluation.
-- `candidateMotion`: summed forecast-step movement/platform simulation, including lava check.
-- `candidateThreat`: summed non-projectile risk evaluation (opponent, zones,
-  lightning, pools, melee hitboxes and counter opportunities).
-- `candidateProjectile`: summed projectile loop (guided motion, collision and risk).
-- `candidateBenefit`: summed risk adjustment and offensive/recovery benefit scoring.
+### 특수 능력·상태 이상 지표
 
-The four candidate subphases sum durations across forecast steps **within one
-candidate**, not across an entire decision. A phase with no work can be zero.
-Candidate initialization, final scoring and measurement overhead are not
-included in these four subphases. Early returns may skip top-level phases.
-Parent timings include child work and instrumentation; **do not add parent
-and child totals**. Target lookups performed during combat are included in their
-calling phase, not in the initial opponent forecast phase. Internal phases are
-not an exhaustive partition of decision time.
+- `abilityTicks`: 소유자 측 상태 지속(ms) — 버프 궁극기, 은신, 무적, 마법사
+  궁극기, 네이팜, 집중 사격, 방패, 충전.
+- `statusTicks` / `statusApplications`: 피해자 측 상태(화상, 중독, 둔화,
+  기절, 빙결, 표식, 해킹, 침묵)의 지속(ms)과 발생 횟수.
+- `buffDamageDealt`: 버프형 궁극기가 활성인 동안 상대에게 입힌 피해(기여량).
+- `cloneTicks`: 소유 분신이 살아 있는 밀리초. 분신 행동은 기존 `cloneActions`,
+  `cloneDamage`와 함께 해석한다.
 
-All internal phases export counts, total/mean/max time and merged approximate
-p50/p95/p99 upper bounds using the existing histogram scheme. Summary adds
-`ai<Phase>MsPerSimSecond` and `ai<Phase>CallsPerSimSecond`, e.g.
-`aiCandidateProjectileMsPerSimSecond`. Match CSV includes scalar fields;
-JSONL retains the histograms. Metadata records `internalEnabled` and phase names.
+### AI 행동 카운터
 
-Detailed timing uses multiple clock reads inside each forecast step and may
-substantially inflate parent timings; use it to locate expensive sections,
-not as a direct replacement for coarse or unprofiled latency measurements.
-Compare runs with the same flag, seeds, machine and worker count. Profiling
-does not intentionally change the strategy, RNG draws or input scheduling.
+각 컨트롤러가 난이도 런타임 메모리에서 매 틱 수집한다. 요약에는 게임당 평균이
+기록된다(`mean*`):
 
-### Damage metrics (per player)
+- `idleRate`, `longestIdleTicks`: 모든 입력이 꺼진 틱 비율과 최장 연속 무입력.
+- `goalChanges`, `goalRepeats`, `strategyChanges`: 목표 서명·전략 변경 수와
+  이전 목표로의 되돌아감.
+- `maxProgressStallMs`, `stalledDecisions`: 최근 접근 개선 없이 진 판단 정체
+  시간과 1.5초를 넘은 판단 수.
+- `failedJumps`: 실패한 점프 누적.
 
-- `receivedDamage`: actual HP lost, capped at the remaining HP.
-- `damageByKind`: actual HP loss by delivery mechanism (direct, zone, burn,
-  poison, environment, self).
-- `damageByOrigin`: actual HP loss by source ownership (opponent, self,
-  environment, unattributed). Its sum equals receivedDamage up to floating
-  point rounding. Ownerless burn in the current engine is lava burn.
-- `environmentDamage`: actual HP loss from map hazards including lava burn.
-- `environmentBurnDamage`: the lava burn component of environmentDamage.
-- `environmentImpactDamage`: the existing engine's direct environment
-  impact counter before overkill clipping, excluding subsequent burn.
-- `cloneDamageReceived`: actual HP loss of owned clones, separate from the
-  main player's HP accounting.
-- Existing directDamage and effectiveDamage retain their original definitions;
-  directDamage is not necessarily clipped to the target's remaining HP.
+자원 낭비는 행동 지표에서 읽는다. 예를 들어 마나를 소비했는데 damage/hits가 0인
+스킬 사용, 과학자 과충전 자해(`actions_skill_selfDamage`), 궁극기 직후 사망은
+시뮬 시간과 궁극기 사용 시점의 대조로 본다.
 
-Nested JSON fields are flattened with underscore-separated names in CSV and
-summary aggregates. Damage kind and origin are two views of the same HP loss,
-not additive across views.
+### AI 판단 타이밍 (`--profile-ai`)
 
-## Validation and limits
+이것은 전략 품질이나 승률 시험이 아니라 CPU 벽시계 계측이다. 정상 결정론 60Hz
+시뮬은 지연되지 않는다. 타이밍 측정에는 오버헤드가 있고 GC, CPU 부하, 워커 수,
+JIT 워밍업, 기계 차이의 영향을 받는다. 각 플레이어는 `step`, `perception`,
+`learning`, `frame`, `decision`, `input` 페이즈별 표본 수, 총 ms, 평균, 최댓값을
+기록한다. `step`과 `decision`(및 내부 페이즈)은 대략적 p50/p95/p99 상한을
+`...P95UpperMs` 형식 필드로 추가로 가진다. 첫 64개 버킷의 상한은
+`0.002 * 1.25^i`ms이고 하나의 오버플로 버킷이 나머지를 저장한다. 오버플로
+버킷의 백분위는 null이다. 병합 가능한 원시 히스토그램은 matches.jsonl의 각
+플레이어 `aiTiming`에 저장된다.
 
-The self-test compares 1- and 2-worker outputs excluding elapsedMs, checks
-seat swapping, controller activity, combat activity and aggregate counts,
-then verifies that enabling profiling preserves deterministic match outcomes
-and that timing sample counts agree with AI activity counters.
-Vitest also checks output files and refusal to overwrite existing results.
-These are smoke tests, not evidence of full-game parity or full-load speed.
-A large run retains results in memory until export; no checkpoint/resume or
-cross-version AI comparison is implemented. Profiling stores compact per-match
-histograms (not raw timing samples), but increases worker CPU work, output size
-and in-memory results. Short, single-worker runs are recommended for latency.
+versus 실행에서 버전 B의 `stepDifficulty`가 타이밍 관찰자를 받지 않는 이전
+구조라면 해당 버전의 `decision` 등 내부 페이즈는 기록되지 않을 수 있다.
+`step`은 래퍼가 측정하므로 항상 유효하다.
+
+### 내부 판단 타이밍 (`--profile-ai-internal`)
+
+이 플래그는 `--profile-ai`를 함의하고 `decideAI` 내부에 타이밍을 추가한다.
+최상위 페이즈는 `goal`, `opponentForecast`, `movementSelection`,
+`combatSelection`, `combatCoupling`, `finalization`이고, 중첩 후보 페이즈는
+`candidateEvaluation`, `candidateMotion`, `candidateThreat`,
+`candidateProjectile`, `candidateBenefit`다. 자세한 정의와 해석 주의는
+이전 버전 문서와 같다. 후보 하위 페이즈는 하나의 후보 안에서 예측 스텝의
+합이며 상위 페이즈와 하위 페이즈를 더하지 않는다. 내부 페이즈는 판단 시간의
+완전한 분할이 아니다.
+
+### 피해 지표 (플레이어별)
+
+- `receivedDamage`: 실제 잃은 체력(잔여 체력 상한).
+- `damageByKind`: 전달 방식별 실제 체력 손실(direct, zone, burn, poison,
+  environment, self).
+- `damageByOrigin`: 소유 기준 실제 체력 손실(opponent, self, environment,
+  unattributed). 합은 receivedDamage와 부동소수점 오차 내에서 같다.
+- `environmentDamage`: 지형 위험 포함 실제 체력 손실.
+- `environmentBurnDamage`: environmentDamage 중 용암 화상 성분.
+- `environmentImpactDamage`: 이후 화상을 제외한 직접 환경 충돌 카운터.
+- `cloneDamageReceived`: 소유 분신의 실제 체력 손실.
+- `damageMitigated`: 피해 경감으로 방어한 피해.
+- `frozenBonusDamage`: 빙결 취약 보너스로 추가로 받은 피해.
+- 기존 `directDamage`, `effectiveDamage` 정의는 유지된다. directDamage는 대상
+  잔여 체력으로 잘리지 않을 수 있다.
+
+중첩 JSON 필드는 CSV와 요약 집계에서 밑줄 구분 이름으로 평탄화된다. 피해 kind와
+origin은 같은 체력 손실의 두 관점이다.
+
+## 검증과 한계
+
+self-test는 1·2워커 출력 비교(elapsedMs 제외), 좌석 교환, 컨트롤러·전투 활동,
+집계 수를 검사하고, 진단 on/off가 결과를 바꾸지 않음, 프로파일링이 결정론
+결과를 보존함, 타이밍 표본 수가 AI 활동 카운터와 일치함, 리플레이 입력 로그가
+실행 틱을 커버함을 확인한다. Vitest는 quick·extended·versus 프리셋의 경기 수,
+versus 자리 형태, 리플레이 재시뮬 일치(기록 입력으로 다시 시뮬해 최종 체력
+비교), 출력 파일과 덮어쓰기 거부를 검사한다. 이것들은 완전한 게임 패리티나
+최대 부하 속도의 증거가 아니다. 대형 실행은 결과를 내보내기까지 메모리에
+유지한다. 체크포인트/재개는 없다. 프로파일링은 경기당 컴팩트 히스토그램을
+저장하지만 워커 CPU 작업과 출력 크기를 늘린다. 지연 측정은 짧은 단일 워커
+실행을 권장한다.

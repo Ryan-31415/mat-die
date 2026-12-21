@@ -1,7 +1,7 @@
 import { Player,PLAYER_SIZE } from '@/types/game';
 import { HazardZone } from '@/types/projectile';
 import { Platform } from '@/types/platform';
-import { entityDamageSource,type CombatDiagnostics,type DamageSource } from '@/ai/diagnostics';
+import { entityDamageSource,finishAttack,markAttackStatus,type CombatDiagnostics,type DamageSource } from '@/ai/diagnostics';
 import { createTickRandom,createEngineEntities } from '@/types/engineRuntime';
 import {
 circleIntersectsRect,
@@ -66,6 +66,7 @@ export function updateHazards({
           0,
           300
         ));
+        finishAttack(diagnostics, zoneCopy.id);
         return null;
       }
     }
@@ -83,7 +84,11 @@ export function updateHazards({
             clone.x, clone.y, PLAYER_SIZE, PLAYER_SIZE)) nextClones[index] = applyDamage(clone, zoneCopy.damage, true, entityDamageSource(diagnostics, zoneCopy, 'zone')).player;
         });
       }
-      return now - zoneCopy.createdAt > zoneCopy.duration ? null : zoneCopy;
+      if (now - zoneCopy.createdAt > zoneCopy.duration) {
+        finishAttack(diagnostics, zoneCopy.id);
+        return null;
+      }
+      return zoneCopy;
     }
     if (now - zoneCopy.createdAt > zoneCopy.duration) {
       if (zoneCopy.type === 'tesla-coil') {
@@ -108,6 +113,7 @@ export function updateHazards({
           300
         ));
       }
+      finishAttack(diagnostics, zoneCopy.id);
       return null;
     }
 
@@ -151,6 +157,7 @@ export function updateHazards({
         players[targetIndex].isSlowed = true;
         players[targetIndex].slowAmount = 0.5;
         players[targetIndex].slowDuration = 4000;
+        finishAttack(diagnostics, zoneCopy.id);
         return null; // Remove trap
       }
     }
@@ -171,6 +178,7 @@ export function updateHazards({
           if (!players[targetIndex].isFrozen) {
             if (random('combat') <= 0.15) {
               players[targetIndex].freezeGauge = (players[targetIndex].freezeGauge || 0) + 1;
+              markAttackStatus(diagnostics, zoneCopy.id);
             }
             players[targetIndex].lastHitByIceMage = now;
           }

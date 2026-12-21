@@ -10,6 +10,7 @@ recordHealthChange,
 recordAction,
 diagnosticPlayerKey,
 recordEntityAction,
+recordAttackEmission,
 recordMeleeCreation,
 type CombatDiagnostics,
 type CombatAction,
@@ -72,11 +73,12 @@ export function updatePlayer(
     diagnostics ? (entity, kind) => {
       recordEntityAction(diagnostics, entity, activeAction,
         diagnostics.activeActionIds[playerKey + ':' + activeAction] ?? playerKey + ':' + now + ':' + activeAction, player.isClone);
+      recordAttackEmission(diagnostics, entity, kind, activeAction, player.isClone);
       if (kind === 'melee' && activeAction === 'attack' && !player.isClone) recordMeleeCreation(diagnostics, entity);
     } : undefined);
   const applyDamage = (target: Player, damage: number, isHazard = false, source: DamageSource = { kind: 'self', ownerId: player.id, action: 'skill' }) => {
     const result = applyDamageRaw(target, damage, isHazard);
-    recordHealthChange(diagnostics, target, target.health, result.player.health, source);
+    recordHealthChange(diagnostics, target, target.health, result.player.health, source, result);
     return result;
   };
   const setHealth = (target: Player, health: number, source: DamageSource) => {
