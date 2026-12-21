@@ -64,7 +64,7 @@ function preset(index: number, base: Pick<AIParameters, 'reactionMin' | 'reactio
   return {
     ...base, inputDelayMaxMs: [33, 15, 4, 1, 0][index], information: { ...information }, hidden: index < 2 ? 'temporary' : index < 4 ? 'remembered' : 'all',
     hiddenMemoryMs: [3000, 6000, 10000, 12000, 12000][index], hiddenAttacks: index === 4 ? 'exact' : 'inferred',
-    estimation: { movement: estimate([30, 12, 3, 0.5, 0][index]), cooldowns: estimate([100, 30, 10, 2, 0][index]), durations: estimate([100, 30, 10, 2, 0][index]), effects: estimate([5, 2, 1, 0.2, 0][index]), properties: estimate([5, 2, 0.5, 0.2, 0][index]) },
+    estimation: { movement: estimate([30, 12, 3, 0.5, 0][index]), cooldowns: estimate([100, 30, 10, 2, 0][index]), durations: estimate([100, 30, 10, 2, 0][index]), effects: estimate([5, 2, 1, 0.2, 0][index]), properties: estimate([5, 2, 1, 0.2, 0][index]) },
     forecasts: { opponent: forecast([80, 30, 6, 1.5, 0][index]), projectiles: forecast([60, 20, 4, 1, 0][index]), environment: forecast([40, 15, 3, 0.5, 0][index]) },
     inputs: { movement: input([20, 8, 1, 0.5, 0][index]), jump: input([35, 15, 3, 1, 0][index]), attack: input([30, 12, 3, 1, 0][index]), skill: input([40, 18, 4, 1.5, 0][index]), ultimate: input([45, 20, 5, 2, 0][index]) },
     learningOptions: { memoryMs: [3000, 6000, 10000, 12000, 12000][index], sampleIntervalMs: [150, 100, 50, 50, 50][index], halfLifeMs: [4000, 8000, 12000, 15000, 15000][index] },
