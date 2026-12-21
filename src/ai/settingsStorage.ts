@@ -54,6 +54,13 @@ const storedSettings = z.object({
     }).refine(p => p.reactionMin <= p.reactionMax && p.precisionMin <= p.precisionMax),
   }),
 });
+/** Validate embedded AI settings without reading or writing the normal-game storage. */
+export function parseAISettings(value: unknown): AISettings | undefined {
+  const parsed = storedSettings.safeParse({ version: 2, settings: value });
+  if (!parsed.success) return undefined;
+  const settings: AISettings = parsed.data.settings;
+  return settings.difficulty === 'custom' ? settings : selectAIPreset(settings, settings.difficulty);
+}
 export const AI_STORAGE_KEY = 'mat-die.ai-settings.v2';
 export const AI_LEGACY_STORAGE_KEY = 'mat-die.ai-settings.v1';
 export function loadAISettings(): AISettings {

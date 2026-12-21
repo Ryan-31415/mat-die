@@ -1,6 +1,9 @@
 import { createRound, type RoundConfig } from './round';
 import type { KeyboardState } from './input';
 
+export const ROUND_RESULT_TICKS = 150;
+export const MATCH_RESULT_TICKS = 30;
+
 export type Winner = 1 | 2 | 'draw';
 export interface MatchProgress {
   scores: [number, number];

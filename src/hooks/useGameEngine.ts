@@ -1,7 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRound,LOGIC_TICK_MS } from '@/engine/round';
-import { createMatch,type MatchProgress,type Winner } from '@/engine/match';
+import { createMatch, ROUND_RESULT_TICKS, MATCH_RESULT_TICKS,type MatchProgress,type Winner } from '@/engine/match';
 import { createRealtimeClock } from '@/engine/realtime';
 import { EMPTY_INPUT,type KeyboardState } from '@/engine/input';
 import type { Character,GameMode,GameSettings } from '@/types/game';
@@ -134,10 +134,10 @@ export function useGameEngine(
             const events = match.step(keys);
             if (events.length) {
               finalProgress = match.progress.matchWinner === null ? null : match.progress;
-              winnerDelay = finalProgress ? 30 : 150;
+              winnerDelay = finalProgress ? MATCH_RESULT_TICKS : ROUND_RESULT_TICKS;
             }
           } else {
-            if (round.step(keys, referenceDelta).roundWinner !== null) winnerDelay = 30;
+            if (round.step(keys, referenceDelta).roundWinner !== null) winnerDelay = MATCH_RESULT_TICKS;
           }
         }
       }
