@@ -97,6 +97,27 @@ AI 파이프라인만 즉시 번들), FILE은 프리즌 CommonJS AI 번들이다
 버전별 클론 컨트롤러 상태는 재시뮬에 포함되지 않는다(현재 로스터에는 클론이
 없다).
 
+### 경기 종료 후 리플레이 생성
+
+기록 없이 실행한 스키마 5 벤치마크에서도 특정 경기만 다시 실행하여
+리플레이를 생성할 수 있다. 전체 결과 폴더의 metadata.json과 matches.jsonl이
+필요하며 경기 ID는 matches.jsonl의 id 필드(0부터 시작)다.
+
+```sh
+npm run bench:replay -- --from benchmark-results/example --match-id 3141
+npm run bench:replay -- --from benchmark-results/example --match-id 3141 --source-root ../original-checkout --out replay-3141.json
+npm run bench:replay -- --from benchmark-results/versus --match-id 0 --ai-version ../baseline
+```
+
+기본 출력은 원래 결과 폴더의 replays/<경기ID>.json이다. 기존 파일은
+덮어쓰지 않으며 --out으로 별도 파일을 선택할 수 있다. 원본 엔진 번들 해시가
+일치해야 하고 versus는 원래 상대 AI 체크아웃 또는 프리즌 번들을 명시하여
+해시를 검증해야 한다. 재실행 후 승자, 종료 유형, 틱 수, 양측 최종 체력을
+원본과 비교하고, 기록된 입력만으로 다시 재생한 결과까지 일치할 때 저장한다.
+이는 전체 틱 상태가 동일했음을 증명하는 것은 아니다. 번들 경로, 의존성,
+빌드 버전 등의 차이로 해시가 달라질 수 있으며 원본 코드나 번들을
+자동으로 복구하지는 않는다. 이전 스키마는 지원하지 않는다.
+
 ## AI 관전
 
 `/spectate` 경로(메인 메뉴의 'AI 관전')는 같은 난이도 파이프라인을 양쪽에
