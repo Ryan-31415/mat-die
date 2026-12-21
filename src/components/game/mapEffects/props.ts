@@ -3,6 +3,7 @@ import type { MapId } from '@/types/map';
 
 export interface MapEffectsRendererProps {
   now?: number;
+  visualTime?: number;
   mapId: MapId;
   players: [Player, Player];
   isRoundActive: boolean;
@@ -31,6 +32,7 @@ export interface MapEffectsRendererProps {
     width: number;
     height: number;
     hp: number;
+    createdAt: number;
     destroyedAt?: number;
   }>;
   fallingLeaves?: Array<{

@@ -37,7 +37,7 @@ export function Preview() {
     <div className="relative border rounded bg-slate-800 overflow-hidden" style={{ width: 800, height: 500 }}>
       {state.hazardZones.map(z => <HazardRenderer key={z.id} zone={z} />)}
       {state.projectiles.map(p => <ProjectileRenderer key={p.id} projectile={p} />)}
-      {state.explosionEffects.map(e => <ExplosionRenderer key={e.id} effect={e} isPaused={state.isPaused} />)}
+      {state.explosionEffects.map(e => <ExplosionRenderer key={e.id} effect={e} now={state.now} />)}
       {state.players.map(p => <PlayerRenderer key={p.id} player={p} character={p.character!} />)}
     </div>
   </main>;

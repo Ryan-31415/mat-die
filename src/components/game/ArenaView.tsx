@@ -8,6 +8,7 @@ import ExplosionRenderer from './ExplosionRenderer';
 import HazardRenderer from './HazardRenderer';
 import PlatformRenderer from './PlatformRenderer';
 import MapEffectsRenderer from './MapEffectsRenderer';
+import { sampleAnimation } from './visualClock';
 
 /** Presentational arena shared by replay playback and AI spectating. */
 const ArenaView = ({ state, mapId, player1Character, player2Character, children }: {
@@ -37,10 +38,11 @@ const ArenaView = ({ state, mapId, player1Character, player2Character, children 
           background: map.groundStyle?.background,
           boxShadow: map.groundStyle?.boxShadow as string,
           animation: 'pulse 1s infinite',
+          ...sampleAnimation(state.combatVisual.time),
         } : {}),
       }} />
 
-      <MapEffectsRenderer now={state.now} mapId={mapId} players={state.players}
+      <MapEffectsRenderer now={state.now} visualTime={state.combatVisual.time} mapId={mapId} players={state.players}
         isRoundActive={state.isRoundActive}
         sandstormActive={state.sandstormActive} sandstormDirection={state.sandstormDirection}
         lightningStrikes={state.lightningStrikes} soulZones={state.soulZones}
@@ -68,7 +70,7 @@ const ArenaView = ({ state, mapId, player1Character, player2Character, children 
           visualTime={state.combatVisual.time} />
       ))}
       {state.explosionEffects.map(effect => (
-        <ExplosionRenderer key={effect.id} effect={effect} isPaused={false} />
+        <ExplosionRenderer key={effect.id} effect={effect} now={state.now} />
       ))}
       {children}
     </div>

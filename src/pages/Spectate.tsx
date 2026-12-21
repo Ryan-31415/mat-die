@@ -1,160 +1,224 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { createRound, LOGIC_TICK_MS, type GameEngineState } from '@/engine/round';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBlocker, useNavigate } from 'react-router-dom';
+import { Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepForward } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CHARACTERS, type CharacterType } from '@/types/game';
-import { AI_PRESET_IDS, createAISettings, type AIPreset } from '@/types/ai';
+import { AI_PRESET_IDS, AI_PRESET_LABELS, AI_PRESET_COLORS, AI_TRAIT_LABELS, selectAIPreset, type AISettings, type AIPreset, type AITrait } from '@/types/ai';
 import { MAPS, type MapId } from '@/types/map';
-import { createSeededEngineRandom } from '@/engine/random';
-import { createDifficultyRuntime, createDifficultySession, stepDifficulty } from '@/ai/difficulty/difficulty';
-import type { EngineController } from '@/types/engineRuntime';
 import ArenaView from '@/components/game/ArenaView';
+import GameUI from '@/components/game/GameUI';
+import AIDifficultySelect from '@/components/game/AIDifficultySelect';
+import ScaledArena from '@/components/game/ScaledArena';
+import SpectateStats from '@/components/game/SpectateStats';
+import { useSpectateMatch } from '@/hooks/useSpectateMatch';
+import { defaultConfig, loadConfig, saveConfig, randomSeed, validSeed, ROUND_COUNTS, TIME_LIMITS, SPEEDS, type SpectateConfig } from '@/engine/spectate/config';
+import { aiSeeds, preview } from '@/engine/spectate/session';
+import { createDifficultySession } from '@/ai/difficulty/difficulty';
 
-interface SpectateConfig {
-  p1: CharacterType; p2: CharacterType; difficulty: AIPreset; map: MapId; seed: number; seconds: number;
-}
-
-/** Same difficulty pipeline as gameplay; independent AI seeds per side. */
-function aiController(difficulty: AIPreset, seed: number, side: 1 | 2): EngineController {
-  const settings = createAISettings(difficulty);
-  return {
-    initial: () => createDifficultyRuntime(createDifficultySession(seed)),
-    reset: previous => createDifficultyRuntime(previous.session),
-    step: (world, previous) => {
-      const state = stepDifficulty(world, settings, previous, side);
-      return { keys: state.keys, state };
-    },
-  };
-}
-
+const selectClass = 'w-full h-9 rounded-md border bg-background px-2 text-sm';
 const Spectate = () => {
-  const [config, setConfig] = useState<SpectateConfig>({
-    p1: 'gladiator', p2: 'archer', difficulty: 'hard', map: 'default', seed: 731, seconds: 60,
-  });
-  const [running, setRunning] = useState(false);
-  const [state, setState] = useState<GameEngineState | null>(null);
-  const gameRef = useRef<ReturnType<typeof createRound> | null>(null);
-
-  const start = useCallback(() => {
-    const game = createRound({
-      players: [CHARACTERS[config.p1], CHARACTERS[config.p2]],
-      gameMode: 'multi', mapId: config.map, roundTimeLimit: config.seconds,
-      seed: config.seed, startTime: 10_000, collectDiagnostics: false,
-      runtime: {
-        random: createSeededEngineRandom(config.seed),
-        controllers: {
-          1: aiController(config.difficulty, (config.seed ^ 0x9e3779b1) >>> 0, 1),
-          2: aiController(config.difficulty, (config.seed ^ 0x85ebca6b) >>> 0, 2),
-        },
-      },
-    });
-    gameRef.current = game;
-    setState(game.state);
-    setRunning(true);
-  }, [config]);
-
+  const [config, setConfig] = useState(loadConfig);
+  const [seedText, setSeedText] = useState(String(config.seed));
+  const [advanced, setAdvanced] = useState<0 | 1 | null>(null);
+  const [focus, setFocus] = useState(false);
+  const [total, setTotal] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [saved, setSaved] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const game = useSpectateMatch(config.speed);
+  const ready = game.phase === 'ready';
+  const paused = game.phase === 'paused';
+  const finished = game.phase === 'finished';
+  const limited = game.session.current?.limitReached === true;
+  const valid = seedText.trim() !== '' && validSeed(Number(seedText));
+  const initial = useMemo(() => preview(config), [config]);
+  const automaticTraits = useMemo(() => aiSeeds(config.seed).map(seed => createDifficultySession(seed).automaticTraits), [config.seed]);
+  const state = game.state ?? initial;
+  const displayed = paused || ready ? { ...state, isPaused: true } : state;
+  const liveConfig = game.session.current?.config ?? config;
+  const patch = (update: Partial<SpectateConfig>) => setConfig(old => ({ ...old, ...update }));
+  useEffect(() => { saveConfig(config); }, [config]);
   useEffect(() => {
-    if (!running) return;
-    let last = performance.now();
-    let carry = 0;
-    let raf = 0;
-    const frame = (now: number) => {
-      carry += now - last;
-      last = now;
-      const game = gameRef.current!;
-      while (carry >= LOGIC_TICK_MS && game.state.isRoundActive) {
-        carry -= LOGIC_TICK_MS;
-        game.step({ a: false, d: false, w: false, s: false, space: false, f: false, g: false, h: false,
-          arrowLeft: false, arrowRight: false, arrowUp: false, arrowDown: false, enter: false, shift: false, backslash: false });
-      }
-      setState(game.state);
-      if (!game.state.isRoundActive) { setRunning(false); return; }
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [running]);
+    const change = () => { if (!document.fullscreenElement) setFocus(false); };
+    document.addEventListener('fullscreenchange', change);
+    return () => document.removeEventListener('fullscreenchange', change);
+  }, []);
+  const unsaved = !ready && !(finished && saved);
+  const blocker = useBlocker(unsaved);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('현재 경기 기록이 사라집니다. 계속하시겠습니까?')) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
 
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4 gap-4">
-      <div className="flex items-center gap-4">
-        <h1 className="text-2xl font-bold">AI 관전</h1>
-        <Link to="/" className="text-sm text-muted-foreground underline">메인 메뉴로</Link>
-      </div>
+  const confirmDiscard = () => ready || (finished && saved) || window.confirm('현재 경기 기록이 사라집니다. 계속하시겠습니까?');
+  const updateSeed = (value: number) => { setSeedText(String(value)); patch({ seed: value }); };
+  const changeAI = (i: 0 | 1, ai: AISettings) => setConfig(old => {
+    const next: [AISettings, AISettings] = [...old.ai];
+    next[i] = ai;
+    return { ...old, ai: next };
+  });
+  const start = (newSeed = false) => {
+    if (!valid || !confirmDiscard()) return;
+    const seed = newSeed ? randomSeed(config.seed) : Number(seedText);
+    const next = { ...config, seed };
+    setConfig(next);
+    setSeedText(String(seed));
+    setSaved(false);
+    setNotice('');
+    game.start(next);
+  };
+  const reset = () => { if (confirmDiscard()) { game.reset(); setSaved(false); setNotice(''); } };
+  const goHome = () => navigate('/');
+  const toggleFocus = async () => {
+    if (focus) {
+      setFocus(false);
+      if (document.fullscreenElement === root.current) await document.exitFullscreen().catch(() => undefined);
+    } else {
+      setFocus(true);
+      try { await root.current?.requestFullscreen?.(); } catch { /* In-page focus mode remains available. */ }
+    }
+  };
+  const download = () => {
+    if (!game.session.current) return;
+    try {
+      const replay = game.session.current.replay();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(replay)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mat-die-spectate-' + replay.config.seed + (replay.complete ? '' : '-partial') + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (replay.complete || limited) setSaved(true);
+      setNotice('리플레이 파일 저장을 요청했습니다.');
+    } catch { setNotice('리플레이를 저장하지 못했습니다.'); }
+  };
 
-      {!running && !state && (
-        <div className="flex flex-col gap-3 border rounded-lg p-6 bg-card">
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <label className="flex flex-col gap-1">
-              플레이어 1
-              <select className="border rounded p-1" value={config.p1}
-                onChange={event => setConfig({ ...config, p1: event.target.value as CharacterType })}>
-                {Object.keys(CHARACTERS).map(id => <option key={id} value={id}>{CHARACTERS[id].nameKo}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              플레이어 2
-              <select className="border rounded p-1" value={config.p2}
-                onChange={event => setConfig({ ...config, p2: event.target.value as CharacterType })}>
-                {Object.keys(CHARACTERS).map(id => <option key={id} value={id}>{CHARACTERS[id].nameKo}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              난이도
-              <select className="border rounded p-1" value={config.difficulty}
-                onChange={event => setConfig({ ...config, difficulty: event.target.value as AIPreset })}>
-                {AI_PRESET_IDS.map(id => <option key={id} value={id}>{id}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              맵
-              <select className="border rounded p-1" value={config.map}
-                onChange={event => setConfig({ ...config, map: event.target.value as MapId })}>
-                {Object.keys(MAPS).map(id => <option key={id} value={id}>{MAPS[id].nameKo}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              시드
-              <input className="border rounded p-1" type="number" value={config.seed}
-                onChange={event => setConfig({ ...config, seed: Number(event.target.value) || 0 })} />
-            </label>
-            <label className="flex flex-col gap-1">
-              라운드 시간(초)
-              <input className="border rounded p-1" type="number" min={5} max={600} value={config.seconds}
-                onChange={event => setConfig({ ...config, seconds: Number(event.target.value) || 60 })} />
-            </label>
+  const sidePanel = (i: 0 | 1) => {
+    const ai = liveConfig.ai[i];
+    const color = AI_PRESET_COLORS[ai.difficulty];
+    return <section aria-label={'P' + (i + 1) + ' 패널'} className={'min-w-0 max-h-[500px] overflow-y-auto rounded-lg border bg-card p-3 space-y-3 ' + (i === 0 ? 'border-primary/50' : 'border-destructive/50')}>
+      <h2 className={'font-bold ' + (i === 0 ? 'text-primary' : 'text-destructive')}>P{i + 1} {ready ? '설정' : CHARACTERS[liveConfig.characters[i]].nameKo}</h2>
+      {ready ? <>
+        <label className="block text-sm space-y-1">캐릭터
+          <select className={selectClass} value={config.characters[i]} aria-label={'P' + (i + 1) + ' 캐릭터'} onChange={e => {
+            const characters: [CharacterType, CharacterType] = [...config.characters]; characters[i] = e.target.value as CharacterType; patch({ characters });
+          }}>{Object.values(CHARACTERS).map(c => <option value={c.id} key={c.id}>{c.nameKo}</option>)}</select>
+        </label>
+        <label className="block text-sm space-y-1">난이도
+          <select aria-label={'P' + (i + 1) + ' 난이도'} className={selectClass} value={ai.difficulty} onChange={e => changeAI(i, selectAIPreset(ai, e.target.value as AIPreset))}>
+            {AI_PRESET_IDS.map(id => <option value={id} key={id}>{AI_PRESET_LABELS[id]}</option>)}
+            {ai.difficulty === 'custom' && <option value="custom" disabled>사용자 지정</option>}
+          </select>
+        </label>
+        <div className="rounded text-center py-1 text-xs font-bold" style={{ background: color, color: ai.difficulty === 'medium' ? '#1c1917' : 'white' }}>{AI_PRESET_LABELS[ai.difficulty]}</div>
+        <Button variant="outline" className="w-full" onClick={() => setAdvanced(i)}>AI 세부 설정</Button>
+        {i === 0 ? <>
+          <label className="block text-sm space-y-1">맵<select className={selectClass} value={config.map} onChange={e => patch({ map: e.target.value as MapId })}>{Object.values(MAPS).map(m => <option value={m.id} key={m.id}>{m.nameKo}</option>)}</select></label>
+          <label htmlFor="spectate-seed" className="block text-sm">시드</label>
+          <div className="flex items-center gap-1">
+            <Input id="spectate-seed" className="min-w-0" type="number" min={0} max={0xffffffff} step={1} value={seedText} aria-invalid={!valid} onChange={e => {
+              const v = e.target.value; setSeedText(v); if (v.trim() && validSeed(Number(v))) patch({ seed: Number(v) });
+            }} />
+            <Button variant="outline" size="icon" className="shrink-0" aria-label="무작위 시드" onClick={() => updateSeed(randomSeed(config.seed))}><Dices className="h-4 w-4"/></Button>
+            <Button variant="ghost" size="icon" className="shrink-0" disabled={!valid} aria-label="시드 복사" onClick={async () => {
+              try { await navigator.clipboard.writeText(seedText); setNotice('시드를 복사했습니다.'); } catch { setNotice('시드를 직접 복사하세요.'); }
+            }}><Copy className="h-4 w-4"/></Button>
           </div>
-          <button className="mt-2 px-4 py-2 rounded bg-primary text-primary-foreground font-semibold" onClick={start}>
-            관전 시작
-          </button>
-          <p className="text-xs text-muted-foreground">두 AI가 같은 난이도로 맞붙습니다. 같은 시드면 같은 경기가 재현됩니다.</p>
-        </div>
-      )}
+          {!valid && <p className="text-xs text-destructive">0~4294967295 사이의 정수를 입력하세요.</p>}
+        </> : <>
+          <label className="block text-sm space-y-1">라운드 수<select className={selectClass} value={config.maxRounds} onChange={e => patch({ maxRounds: Number(e.target.value) })}>{ROUND_COUNTS.map(n => <option key={n} value={n}>{n} 라운드</option>)}</select></label>
+          <label className="block text-sm space-y-1">라운드 제한 시간<select className={selectClass} value={config.seconds} onChange={e => patch({ seconds: Number(e.target.value) })}>{TIME_LIMITS.map(n => <option key={n} value={n}>{n ? n + '초' : '무제한'}</option>)}</select></label>
+        </>}
+      </> : <>
+        <div className="text-xs font-bold rounded px-2 py-1" style={{ background: color, color: ai.difficulty === 'medium' ? '#1c1917' : 'white' }}>{AI_PRESET_LABELS[ai.difficulty]}</div>
+        <details className="text-xs"><summary className="cursor-pointer">적용된 AI 성격</summary>
+          <dl className="space-y-1 mt-2">{(Object.keys(AI_TRAIT_LABELS) as AITrait[]).map(k => <div className="flex justify-between gap-1" key={k}>
+            <dt>{AI_TRAIT_LABELS[k]}</dt><dd>{game.session.current?.traits[i][k].toFixed(2)}배</dd>
+          </div>)}</dl>
+        </details>
+        {config.showStats && <SpectateStats stats={(total ? game.statistics.total : game.statistics.round)[i]}/>}
+      </>}
+    </section>;
+  };
 
-      {state && (
-        <>
-          <ArenaView state={state} mapId={config.map}
-            player1Character={CHARACTERS[config.p1]} player2Character={CHARACTERS[config.p2]}>
-            {!state.isRoundActive && (
-              <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                <div className="text-center">
-                  <h2 className="text-3xl font-bold mb-2">경기 종료</h2>
-                  <p className="text-xl text-primary font-bold">
-                    {state.roundWinner === 'draw' ? '무승부' : `플레이어 ${state.roundWinner} 승리`}
-                  </p>
-                  <button className="mt-3 px-4 py-2 rounded border" onClick={() => { setState(null); }}>설정으로</button>
-                </div>
+  return <div ref={root} className={'min-h-screen flex flex-col items-center justify-start bg-gradient-to-b from-background to-muted p-4 gap-3 overflow-auto ' + (focus ? 'h-screen' : '')}>
+    <h1 className="text-2xl font-bold">AI 관전</h1>
+    <div className={'w-full grid gap-3 items-start mx-auto ' + (focus ? 'max-w-full grid-cols-1' : 'max-w-[1400px] grid-cols-1 min-[1240px]:grid-cols-[minmax(0,1fr)_800px_minmax(0,1fr)]')}>
+      {!focus && <aside className="order-2 min-[1240px]:order-1 min-[1240px]:mt-[228px]">{sidePanel(0)}</aside>}
+      <main className="min-w-0 flex flex-col items-center order-1 min-[1240px]:order-2">
+        <GameUI players={state.players} currentRound={state.combatVisual.roundId} maxRounds={liveConfig.maxRounds} scores={game.progress.scores} timeRemaining={state.roundTimeRemaining}
+          isPaused={paused} onPause={game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={ready || finished} playerLabels={liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
+        <ScaledArena focus={focus}>
+          <ArenaView state={displayed} mapId={liveConfig.map} player1Character={CHARACTERS[liveConfig.characters[0]]} player2Character={CHARACTERS[liveConfig.characters[1]]}>
+            {paused && state.isRoundActive && <div className="absolute top-4 right-4 px-2 py-1 rounded bg-background/80 text-sm font-semibold pointer-events-none">일시 정지됨</div>}
+            {ready && <div className="absolute top-4 inset-x-0 text-center text-muted-foreground font-semibold pointer-events-none">대전 준비</div>}
+            {!ready && (!state.isRoundActive || finished) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+              <div className="text-center p-4 space-y-3">
+                <h2 className="text-3xl font-bold">{limited ? '기록 한도 도달' : finished ? '경기 종료' : '라운드 종료!'}</h2>
+                {!state.isRoundActive && <p className="text-xl font-bold text-primary">{(finished ? game.progress.matchWinner : state.roundWinner) === 'draw' ? '무승부' : '플레이어 ' + (finished ? game.progress.matchWinner : state.roundWinner) + ' 승리!'}</p>}
+                {finished && <>
+                  {limited && <p className="text-sm text-destructive">기록 한도에 도달해 중단했습니다. 부분 리플레이를 저장할 수 있습니다.</p>}
+                  <p className="text-2xl font-mono">{game.progress.scores.join(' : ')}</p>
+                  <p>{CHARACTERS[liveConfig.characters[0]].nameKo} ({AI_PRESET_LABELS[liveConfig.ai[0].difficulty]}) vs {CHARACTERS[liveConfig.characters[1]].nameKo} ({AI_PRESET_LABELS[liveConfig.ai[1].difficulty]})</p>
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    <Button onClick={() => start()}>동일 시드로 재경기</Button><Button variant="outline" onClick={() => start(true)}>새 시드로 재경기</Button>
+                    <Button variant="outline" onClick={download}>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button>
+                  </div>
+                </>}
               </div>
-            )}
+            </div>}
           </ArenaView>
-          {state.isRoundActive && (
-            <button className="px-3 py-1 rounded border" onClick={() => setRunning(value => !value)}>
-              {running ? '일시 정지' : '계속'}
-            </button>
-          )}
-        </>
-      )}
+        </ScaledArena>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 w-full">
+          {ready ? <Button disabled={!valid} onClick={() => start()}>관전 시작</Button> : !finished && <>
+            <Button variant="outline" onClick={game.pause}>{paused ? '계속' : '일시 정지'}</Button>
+            <Button variant="outline" disabled={!paused} onClick={game.singleStep}><StepForward className="w-4 h-4 mr-1"/>한 틱 진행</Button>
+          </>}
+          <label className="flex items-center gap-1 text-sm">배속
+            <select className="h-9 rounded-md border bg-background px-2" value={config.speed} onChange={e => patch({ speed: Number(e.target.value) })}>{SPEEDS.map(n => <option key={n} value={n}>{n}x</option>)}</select>
+          </label>
+          {!ready && !finished && <span className="text-xs text-muted-foreground" title="최근 0.5초간 실제 진행된 시뮬레이션 틱 기준">실제 {game.actualSpeed.toFixed(2)}x</span>}
+          <Button variant="outline" onClick={toggleFocus}>{focus ? <Minimize className="w-4 h-4 mr-1"/> : <Maximize className="w-4 h-4 mr-1"/>}{focus ? '전체 화면 종료' : '전체 화면'}</Button>
+          {!ready && !finished && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
+          {ready && <Button variant="ghost" onClick={() => { const c = defaultConfig(); setConfig(c); setSeedText(String(c.seed)); }}><RotateCcw className="w-4 h-4 mr-1"/>기본값</Button>}
+        </div>
+        {!ready && !focus && <div className="flex flex-wrap justify-center gap-2 mt-2">
+          <Button size="sm" variant="ghost" onClick={() => patch({ showStats: !config.showStats })}>{config.showStats ? '통계 숨기기' : '통계 표시'}</Button>
+          <Button size="sm" variant={!total ? 'secondary' : 'ghost'} onClick={() => setTotal(false)}>현재 라운드</Button>
+          <Button size="sm" variant={total ? 'secondary' : 'ghost'} onClick={() => setTotal(true)}>전체 경기</Button>
+          <span className="text-xs self-center text-muted-foreground">시드 {liveConfig.seed} · {MAPS[liveConfig.map].nameKo}</span>
+        </div>}
+        {notice && <p role="status" className="text-xs text-muted-foreground mt-2">{notice}</p>}
+      </main>
+      {!focus && <aside className="order-3 min-[1240px]:mt-[228px]">{sidePanel(1)}</aside>}
     </div>
-  );
+    <Dialog open={advanced !== null} onOpenChange={open => { if (!open) setAdvanced(null); }}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>P{(advanced ?? 0) + 1} AI 세부 설정</DialogTitle></DialogHeader>
+        {advanced !== null && <>
+          <div className="flex flex-wrap gap-2">
+            {[false, true].map(automatic => <Button key={String(automatic)} variant="outline" onClick={() => {
+              const ai = config.ai[advanced];
+              const traits = { ...ai.traits };
+              for (const name of Object.keys(traits) as AITrait[]) traits[name] = { automatic, value: 1 };
+              changeAI(advanced, { ...ai, traits });
+            }}>{automatic ? '모두 자동' : '모두 1배 고정'}</Button>)}
+          </div>
+          <AIDifficultySelect key={advanced} embedded settings={config.ai[advanced]} automaticTraits={automaticTraits[advanced]} onChange={ai => changeAI(advanced, ai)} onBack={() => setAdvanced(null)} onConfirm={() => setAdvanced(null)}/>
+          <Button onClick={() => setAdvanced(null)}>확인</Button>
+        </>}
+      </DialogContent>
+    </Dialog>
+  </div>;
 };
-
 export default Spectate;

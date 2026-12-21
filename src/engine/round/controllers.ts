@@ -62,7 +62,7 @@ export function updateControllers({
 
   // Get player 2 keys from AI or keyboard
   const needsUnrestrictedAI = (!overrideP2 && gameMode === 'single' && !aiSettings) ||
-    prev.clones.some(clone => !runtime?.cloneControllers?.[clone.id]);
+    (!runtime.replayCloneInput && prev.clones.some(clone => !runtime?.cloneControllers?.[clone.id]));
   const aiFrame = needsUnrestrictedAI ? prepareAIFrame({ ...prev, mapId, now, deltaTime }) : null;
   const learning: AILearningSession = needsUnrestrictedAI ? { ...prev.aiState.learning, opponents: {
     1: observeOpponent(prev.aiState.learning.opponents[1], prev.players[0], prev.players[1], now),

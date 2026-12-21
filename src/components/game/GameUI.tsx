@@ -1,6 +1,6 @@
 import { Player } from '@/types/game';
 import { Button } from '@/components/ui/button';
-import { Pause, Home } from 'lucide-react';
+import { Pause, Play, Home } from 'lucide-react';
 
 interface GameUIProps {
   players: [Player, Player];
@@ -12,6 +12,8 @@ interface GameUIProps {
   onPause: () => void;
   onReturnToMenu: () => void;
   isOvertime?: boolean;
+  playerLabels?: [string, string];
+  pauseDisabled?: boolean;
 }
 
 const GameUI = ({
@@ -23,7 +25,7 @@ const GameUI = ({
   isPaused,
   onPause,
   onReturnToMenu,
-  isOvertime,
+  isOvertime, playerLabels, pauseDisabled,
 }: GameUIProps) => {
   const formatTime = (seconds: number) => {
     if (seconds >= 999) return '∞';
@@ -36,7 +38,7 @@ const GameUI = ({
     <div className="w-full max-w-4xl mb-4 space-y-2 min-h-fit">
       {/* Top bar: Round info and timer */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="icon" onClick={onReturnToMenu}>
+        <Button variant="ghost" size="icon" aria-label="메인 메뉴" onClick={onReturnToMenu}>
           <Home className="h-5 w-5" />
         </Button>
 
@@ -53,8 +55,8 @@ const GameUI = ({
           </div>
         </div>
 
-        <Button variant="ghost" size="icon" onClick={onPause}>
-          <Pause className="h-5 w-5" />
+        <Button variant="ghost" size="icon" aria-label={isPaused ? "관전 재개" : "경기 일시 정지"} disabled={pauseDisabled} onClick={onPause}>
+          {isPaused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
         </Button>
       </div>
 
@@ -68,10 +70,10 @@ const GameUI = ({
       {/* Player stats */}
       <div className="flex justify-between gap-4">
         {/* Player 1 */}
-        <PlayerStats player={players[0]} isPlayer1 />
+        <PlayerStats player={players[0]} isPlayer1 label={playerLabels?.[0]} />
 
         {/* Player 2 */}
-        <PlayerStats player={players[1]} isPlayer1={false} />
+        <PlayerStats player={players[1]} isPlayer1={false} label={playerLabels?.[1]} />
       </div>
     </div>
   );
@@ -80,9 +82,10 @@ const GameUI = ({
 interface PlayerStatsProps {
   player: Player;
   isPlayer1: boolean;
+  label?: string;
 }
 
-const PlayerStats = ({ player, isPlayer1 }: PlayerStatsProps) => {
+const PlayerStats = ({ player, isPlayer1, label }: PlayerStatsProps) => {
   const character = player.character;
   if (!character) return null;
 
@@ -100,7 +103,7 @@ const PlayerStats = ({ player, isPlayer1 }: PlayerStatsProps) => {
         <span
           className={`font-bold ${isPlayer1 ? 'text-primary' : 'text-destructive'}`}
         >
-          P{player.id} - {character.nameKo}
+          P{player.id} - {character.nameKo}{label && <span className="ml-2 text-xs font-medium text-muted-foreground">{label}</span>}
         </span>
         <div
           className="w-6 h-6 rounded"

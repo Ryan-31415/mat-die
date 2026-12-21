@@ -40,13 +40,15 @@ export function updateClones({
     // Clone AI
     const controllerId = clone.aiControllerId ?? 'clone:' + clone.id + ':' + clone.createdAt + ':' + index;
     const cloneOverride = runtime?.cloneControllers?.[clone.id];
-    const decision = cloneOverride && evaluationState?.cloneModels[clone.id]
+    const decision = runtime.replayCloneInput ? null : cloneOverride && evaluationState?.cloneModels[clone.id]
       ? cloneOverride.decide(worldForEvaluation(), clone, evaluationState.cloneModels[clone.id], prev.aiState.controllers[controllerId])
       : aiFrame ? decideAI(aiFrame, clone, learning.opponents[target.id], prev.aiState.controllers[controllerId]) : null;
     if (decision) controllers[controllerId] = decision.memory;
-    let aiKeys = decision?.keys ?? emptyAIKeys();
+    let aiKeys = runtime.replayCloneInput?.(controllerId) ?? decision?.keys ?? emptyAIKeys();
     // Disable skills/ultimate for clones
     aiKeys = { ...aiKeys, g: false, h: false, enter: false, backslash: false };
+
+    runtime.recordCloneInput?.(controllerId, aiKeys);
 
     const cloneRes = updatePlayer(
       playerServices,
