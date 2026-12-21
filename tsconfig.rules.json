@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true
+  },
+  "include": [
+    "src/game/**/*.ts",
+    "src/ai/settings.ts",
+    "src/ai/settingsStorage.ts",
+    "src/engine/input.ts"
+  ]
+}

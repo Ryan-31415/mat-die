@@ -1,12 +1,12 @@
 import type { Player } from '@/types/game';
 import type { Platform } from '@/types/platform';
-import type { Projectile, HazardZone } from '@/types/projectile';
+import type { Projectile,HazardZone } from '@/types/projectile';
 import type { MapId } from '@/types/map';
-import type { KeyboardState } from './useKeyboard';
-import { decideAI } from './ai/controller';
-import { prepareAIFrame, type LightningWarning } from './ai/world';
-export { decideAI, emptyAIKeys } from './ai/controller';
-export { prepareAIFrame } from './ai/world';
+import type { KeyboardState } from '@/engine/input';
+import { decideAI } from '@/ai/decision/controller';
+import { prepareAIFrame,type LightningWarning } from '@/ai/observation/world';
+export { decideAI, emptyAIKeys } from '@/ai/decision/controller';
+export { prepareAIFrame } from '@/ai/observation/world';
 
 /** Compatibility entrypoint for callers without persistent learning. */
 export function getAIKeys(player: Player, opponent: Player, projectiles: Projectile[], hazards: HazardZone[], platforms: Platform[], isOvertime: boolean, now: number, mapId: MapId = 'default', lightning: LightningWarning[] = []): KeyboardState {

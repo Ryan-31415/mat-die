@@ -1,0 +1,17 @@
+export const BAT_RETURN_FRACTION = 0.35;
+export const LIGHTNING_WARNING_MS = 1500;
+export const LIGHTNING_RADIUS = 40;
+export const VINE_FADE_MS = 700;
+export const DEFAULT_PROJECTILE_LIFETIME_MS = 3000;
+export const HUNTER_BULLET_LIFETIME_MS = 240;
+export const POOL_SIZE = { 'toxic-pool': 150, 'fire-pool': 220, blizzard: 400 } as const;
+export const ROCKET_SPEED = 640;
+export const ROCKET_WIDTH = 48;
+export const ROCKET_HEIGHT = 32;
+export const ROCKET_EXPLOSION_RADIUS = 75;
+export const HOMING_ROCKET_SPEED = 640;
+export const ROCKET_ACCELERATION_MS = 800;
+export const ROCKET_MAX_SPEED_FACTOR = 1.6;
+export const ROCKET_TURN_RATE = Math.PI * 1.1;
+export const NAPALM_DURATION_MS = 6000;
+export const NAPALM_POOL_DURATION_MS = 4000;

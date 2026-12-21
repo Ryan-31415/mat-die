@@ -23,6 +23,8 @@ jobs:
         check:
           - name: Lint
             command: npm run lint
+          - name: Types
+            command: npm run typecheck
           - name: Tests
             command: npm test
           - name: Engine tests

@@ -23,4 +23,16 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    files: [
+      "src/ai/settings.ts", "src/game/rules/**/*.ts", "src/engine/round.ts",
+      "src/engine/round/**/*.ts", "src/ai/decision/**/*.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { args: "none" }],
+      "no-restricted-imports": ["error", {
+        patterns: ["react", "react/*", "react-dom", "react-dom/*", "@/components/*", "@/pages/*"],
+      }],
+    },
+  },
 );
