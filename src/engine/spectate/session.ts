@@ -10,6 +10,7 @@ import { readStats, sumStats, type SideStats } from './stats';
 import type { Winner } from '@/engine/match';
 
 export const ENGINE_VERSION: string = import.meta.env.VITE_ENGINE_VERSION || 'unknown';
+export const MAX_RECORD_TICKS = 1_000_000;
 export const START_TIME = 10_000;
 export const aiSeeds = (seed: number): [number, number] => [(seed ^ 0x9e3779b1) >>> 0, (seed ^ 0x85ebca6b) >>> 0];
 const roundConfig = (c: SpectateConfig) => ({
@@ -59,6 +60,8 @@ export function createSpectateSession(input: SpectateConfig) {
   current = fresh();
   let delay = 0;
   let finished = false;
+  let recordedTicks = 0;
+  let limitReached = false;
   const capture = () => {
     const state = match.round.state;
     current.winner = state.roundWinner;
@@ -71,6 +74,7 @@ export function createSpectateSession(input: SpectateConfig) {
     get state() { return match.round.state; },
     get progress() { return match.progress; },
     get finished() { return finished; },
+    get limitReached() { return limitReached; },
     get tick() { return match.round.tick; },
     step() {
       if (finished) return;
@@ -81,8 +85,10 @@ export function createSpectateSession(input: SpectateConfig) {
         }
         return;
       }
+      if (recordedTicks >= MAX_RECORD_TICKS) { limitReached = true; finished = true; capture(); return; }
       cloneTick = {};
       const events = match.step(EMPTY_INPUT);
+      recordedTicks++;
       if (Object.keys(cloneTick).length) current.clones[String(match.round.tick - 1)] = cloneTick;
       if (events.length) {
         capture();

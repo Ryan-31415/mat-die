@@ -1,214 +1,179 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { createRound, type GameEngineState } from '@/engine/round';
-import { CHARACTERS, type CharacterType } from '@/types/game';
-import type { MapId } from '@/types/map';
+import { useNavigate } from 'react-router-dom';
+import { CHARACTERS } from '@/types/game';
+import { MAPS } from '@/types/map';
+import { LOGIC_TICK_MS, type GameEngineState } from '@/engine/round';
+import { ROUND_RESULT_TICKS } from '@/engine/match';
+import { createPlaybackRound, parseReplay, difficultyLabel, type PlaybackFile } from '@/engine/spectate/playback';
+import { SPEEDS } from '@/engine/spectate/config';
 import ArenaView from '@/components/game/ArenaView';
-
-interface ReplayFile {
-  schemaVersion: number;
-  matchId: number;
-  map: MapId;
-  ticks: number;
-  startTime: number;
-  environmentSeed: number;
-  seconds: number;
-  winner: 1 | 2 | 'draw' | null;
-  termination: string;
-  finalHealth: [number, number];
-  p1: { difficulty: string; character: CharacterType; seed: number; version: string };
-  p2: { difficulty: string; character: CharacterType; seed: number; version: string };
-  p1Inputs: string;
-  p2Inputs: string;
-}
-
-const KEY_BITS = ['a', 'd', 'w', 's', 'f', 'g', 'h',
-  'arrowLeft', 'arrowRight', 'arrowUp', 'arrowDown', 'enter', 'shift', 'backslash'] as const;
-
-function unpackInputs(packed: string, ticks: number): Uint8Array[] {
-  const bytes = Uint8Array.from(atob(packed), c => c.charCodeAt(0));
-  const inputs: Uint8Array[] = [];
-  let bit = 0;
-  for (let tick = 0; tick < ticks; tick++) {
-    const row = new Uint8Array(KEY_BITS.length);
-    for (let key = 0; key < KEY_BITS.length; key++) {
-      row[key] = (bytes[bit >> 3] >> (bit & 7)) & 1;
-      bit++;
-    }
-    inputs.push(row);
-  }
-  return inputs;
-}
-
-function inputsToKeys(bits: Uint8Array) {
-  const keys = { a: false, d: false, w: false, s: false, space: false, f: false, g: false, h: false,
-    arrowLeft: false, arrowRight: false, arrowUp: false, arrowDown: false, enter: false, shift: false, backslash: false };
-  KEY_BITS.forEach((name, index) => { if (bits[index]) keys[name] = true; });
-  return keys;
-}
-
-const SPEEDS = [0.5, 1, 2, 4];
+import ScaledArena from '@/components/game/ScaledArena';
+import GameUI from '@/components/game/GameUI';
+import SpectateStats from '@/components/game/SpectateStats';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const ReplayViewer = () => {
-  const [replay, setReplay] = useState<ReplayFile | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [file, setFile] = useState<PlaybackFile | null>(null);
+  const [error, setError] = useState('');
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [index, setIndex] = useState(0);
   const [tick, setTick] = useState(0);
-  const gameRef = useRef<ReturnType<typeof createRound> | null>(null);
-  const inputsRef = useRef<{ p1: Uint8Array[]; p2: Uint8Array[] } | null>(null);
-  const tickRef = useRef(0);
   const [state, setState] = useState<GameEngineState | null>(null);
+  const [seeking, setSeeking] = useState(false);
+  const [total, setTotal] = useState(false);
+  const ref = useRef<ReturnType<typeof createPlaybackRound> | null>(null);
+  const indexRef = useRef(0);
+  const delayRef = useRef(0);
+  const seekFrame = useRef(0);
+  const loadGeneration = useRef(0);
+  const [generation, setGeneration] = useState(0);
+  const publish = useCallback(() => { if (ref.current) { setState(ref.current.state); setTick(ref.current.tick); } }, []);
+  const selectRound = useCallback((nextFile: PlaybackFile, nextIndex: number) => {
+    ref.current = createPlaybackRound(nextFile, nextIndex);
+    indexRef.current = nextIndex;
+    delayRef.current = 0;
+    setIndex(nextIndex);
+    publish();
+  }, [publish]);
+  const cancelSeek = useCallback(() => { cancelAnimationFrame(seekFrame.current); setSeeking(false); }, []);
+  useEffect(() => () => { cancelAnimationFrame(seekFrame.current); loadGeneration.current++; }, []);
 
-  const loadFile = useCallback((file: File) => {
+  const loadFile = (source: File) => {
+    setPlaying(false);
+    cancelSeek();
+    const id = ++loadGeneration.current;
+    if (source.size > 64 * 1024 * 1024) { setError('리플레이 파일이 너무 큽니다.'); return; }
     const reader = new FileReader();
     reader.onload = () => {
+      if (id !== loadGeneration.current) return;
       try {
-        const parsed = JSON.parse(String(reader.result)) as ReplayFile;
-        if (parsed.schemaVersion !== 1 || !parsed.p1Inputs || !parsed.p2Inputs) {
-          throw new Error('지원하지 않는 리플레이 형식입니다.');
-        }
-        if (!CHARACTERS[parsed.p1.character] || !CHARACTERS[parsed.p2.character]) {
-          throw new Error('리플레이의 캐릭터를 찾을 수 없습니다.');
-        }
-        const game = createRound({
-          players: [CHARACTERS[parsed.p1.character], CHARACTERS[parsed.p2.character]],
-          gameMode: 'multi', mapId: parsed.map, roundTimeLimit: parsed.seconds,
-          seed: parsed.environmentSeed, startTime: parsed.startTime, collectDiagnostics: false,
-        });
-        gameRef.current = game;
-        inputsRef.current = { p1: unpackInputs(parsed.p1Inputs, parsed.ticks), p2: unpackInputs(parsed.p2Inputs, parsed.ticks) };
-        setReplay(parsed);
-        setTick(0);
-        setPlaying(false);
-        setState(game.state);
-        setError(null);
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : '리플레이를 읽을 수 없습니다.');
-      }
+        const next = parseReplay(JSON.parse(String(reader.result)));
+        selectRound(next, 0);
+        setFile(next);
+        setError('');
+        setGeneration(n => n + 1);
+      } catch (cause) { setError(cause instanceof Error ? cause.message : '리플레이를 읽을 수 없습니다.'); }
     };
-    reader.readAsText(file);
-  }, []);
+    reader.onerror = () => { if (id === loadGeneration.current) setError('리플레이를 읽을 수 없습니다.'); };
+    reader.readAsText(source);
+  };
+  const step = useCallback(() => {
+    if (!file || !ref.current) return false;
+    const game = ref.current;
+    try {
+      if (!game.ended) game.step();
+      else if (indexRef.current + 1 < file.rounds.length) {
+        if (++delayRef.current >= ROUND_RESULT_TICKS) selectRound(file, indexRef.current + 1);
+      }
+      if (game.ended && !game.verify()) {
+        setError('기록된 경기 결과와 재생 결과가 일치하지 않습니다.');
+        return false;
+      }
+      return !(ref.current.ended && indexRef.current === file.rounds.length - 1);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '재생에 실패했습니다.'); return false; }
+  }, [file, selectRound]);
 
   useEffect(() => {
-    if (!playing || !gameRef.current || !inputsRef.current) return;
-    let last = performance.now();
-    let carry = 0;
-    let raf = 0;
+    if (!playing || !file) return;
+    let last = performance.now(), carry = 0, raf = 0;
     const frame = (now: number) => {
-      carry += (now - last) * speed;
+      const elapsed = Math.max(0, now - last);
       last = now;
-      const game = gameRef.current!;
-      const inputs = inputsRef.current!;
-      while (carry >= 1000 / 60 && tickRef.current < inputs.p1.length) {
-        carry -= 1000 / 60;
-        const first = inputsToKeys(inputs.p1[tickRef.current]);
-        const second = inputsToKeys(inputs.p2[tickRef.current]);
-        const merged: Record<string, boolean> = {};
-        for (const key of Object.keys(first)) merged[key] = first[key] || second[key];
-        game.step(merged as typeof first);
-        tickRef.current++;
+      if (elapsed >= 250 || document.hidden) { setPlaying(false); return; }
+      carry = Math.min(carry + elapsed * speed, 32 * LOGIC_TICK_MS);
+      let active = true;
+      while (carry + 1e-7 >= LOGIC_TICK_MS && active) {
+        carry -= LOGIC_TICK_MS;
+        active = step();
       }
-      setTick(tickRef.current);
-      setState(game.state);
-      if (tickRef.current >= inputs.p1.length || !game.state.isRoundActive) {
-        setPlaying(false);
-        return;
-      }
-      raf = requestAnimationFrame(frame);
+      publish();
+      if (active) raf = requestAnimationFrame(frame);
+      else setPlaying(false);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed]);
-
-  useEffect(() => { tickRef.current = tick; }, [tick]);
-
-  const restart = () => {
-    if (!replay) return;
-    loadFile(new File([JSON.stringify(replay)], 'replay.json', { type: 'application/json' }));
-  };
+  }, [playing, speed, file, generation, step, publish]);
 
   const seek = (target: number) => {
-    if (!replay || !gameRef.current) return;
-    // Fast-forward a fresh round to the requested tick.
-    const game = createRound({
-      players: [CHARACTERS[replay.p1.character], CHARACTERS[replay.p2.character]],
-      gameMode: 'multi', mapId: replay.map, roundTimeLimit: replay.seconds,
-      seed: replay.environmentSeed, startTime: replay.startTime, collectDiagnostics: false,
-    });
-    const inputs = inputsRef.current!;
-    const limit = Math.min(target, inputs.p1.length);
-    for (let index = 0; index < limit; index++) {
-      const first = inputsToKeys(inputs.p1[index]);
-      const second = inputsToKeys(inputs.p2[index]);
-      const merged: Record<string, boolean> = {};
-      for (const key of Object.keys(first)) merged[key] = first[key] || second[key];
-      game.step(merged as typeof first);
-    }
-    gameRef.current = game;
-    tickRef.current = limit;
-    setTick(limit);
-    setState(game.state);
+    if (!file) return;
+    setPlaying(false);
+    cancelSeek();
+    selectRound(file, index);
+    const game = ref.current!;
+    setSeeking(true);
+    const chunk = () => {
+      try {
+        const end = Math.min(target, game.tick + 120);
+        while (game.tick < end && !game.ended) game.step();
+        publish();
+        if (game.tick < target && !game.ended) seekFrame.current = requestAnimationFrame(chunk);
+        else {
+          setSeeking(false);
+          if (game.ended && !game.verify()) setError('기록된 경기 결과와 재생 결과가 일치하지 않습니다.');
+        }
+      } catch (cause) {
+        setSeeking(false);
+        setError(cause instanceof Error ? cause.message : '탐색에 실패했습니다.');
+      }
+    };
+    chunk();
   };
-
-  const characters: [CharacterType, CharacterType] | null = replay ? [replay.p1.character, replay.p2.character] : null;
-
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4 gap-4">
-      <div className="flex items-center gap-4">
-        <h1 className="text-2xl font-bold">벤치마크 리플레이</h1>
-        <Link to="/" className="text-sm text-muted-foreground underline">메인 메뉴로</Link>
-      </div>
-
-      {!replay && (
-        <div className="flex flex-col items-center gap-3 border-2 border-dashed border-primary/40 rounded-lg p-10">
-          <p className="text-muted-foreground">벤치마크 결과 폴더의 <code>replays/&lt;경기&gt;.json</code> 파일을 선택하세요.</p>
-          <input type="file" accept="application/json,.json" aria-label="리플레이 파일"
-            onChange={event => { const file = event.target.files?.[0]; if (file) loadFile(file); }} />
-          {error && <p className="text-destructive text-sm">{error}</p>}
-        </div>
-      )}
-
-      {replay && characters && state && (
-        <>
-          <div className="flex items-center gap-6 text-sm">
-            <span className="font-semibold text-primary">P1 {replay.p1.character} ({replay.p1.difficulty})</span>
-            <span>vs</span>
-            <span className="font-semibold text-destructive">P2 {replay.p2.character} ({replay.p2.difficulty})</span>
-            <span className="text-muted-foreground">맵 {replay.map} · 시드 {replay.environmentSeed}</span>
-          </div>
-
-          <ArenaView state={state} mapId={replay.map} player1Character={CHARACTERS[characters[0]]} player2Character={CHARACTERS[characters[1]]}>
-            {!state.isRoundActive && (
-              <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                <div className="text-center">
-                  <h2 className="text-3xl font-bold mb-2">경기 종료</h2>
-                  <p className="text-xl text-primary font-bold">
-                    {replay.winner === 'draw' ? '무승부' : `플레이어 ${replay.winner} 승리`}
-                  </p>
-                </div>
-              </div>
-            )}
-          </ArenaView>
-
-          <div className="flex items-center gap-3">
-            <button className="px-3 py-1 rounded border" onClick={() => setPlaying(value => !value)}>
-              {playing ? '일시 정지' : '재생'}
-            </button>
-            <button className="px-3 py-1 rounded border" onClick={restart}>처음부터</button>
-            {SPEEDS.map(value => (
-              <button key={value} className={`px-2 py-1 rounded border ${speed === value ? 'bg-primary text-primary-foreground' : ''}`}
-                onClick={() => setSpeed(value)}>{value}x</button>
-            ))}
-            <span className="text-sm text-muted-foreground">{tick} / {replay.ticks} 틱</span>
-          </div>
-          <input type="range" min={0} max={replay.ticks} value={Math.min(tick, replay.ticks)}
-            aria-label="재생 위치" className="w-96"
-            onChange={event => { setPlaying(false); seek(Number(event.target.value)); }} />
-        </>
-      )}
+  const toggle = () => {
+    if (!file || seeking) return;
+    if (ref.current?.ended && index === file.rounds.length - 1) selectRound(file, 0);
+    setPlaying(v => !v);
+  };
+  const scores: [number, number] = [0, 0];
+  if (file) for (const r of file.rounds.slice(0, index)) if (r.winner === 1 || r.winner === 2) scores[r.winner - 1]++;
+  if (state?.roundWinner === 1 || state?.roundWinner === 2) scores[state.roundWinner - 1]++;
+  const statistics = total ? file?.statistics : file?.rounds[index]?.statistics;
+  return <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4 gap-3">
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      <h1 className="text-2xl font-bold">리플레이</h1>
+      <Button variant="ghost" onClick={() => navigate('/')}>메인 메뉴로</Button>
+      <Input type="file" accept="application/json,.json" aria-label="리플레이 파일" className="max-w-xs" onChange={e => { if (e.target.files?.[0]) loadFile(e.target.files[0]); }}/>
     </div>
-  );
+    {!file && <p className="text-muted-foreground">벤치마크 또는 AI 관전 리플레이 JSON 파일을 선택하세요.</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {file?.warning && <p className="text-sm text-amber-600">{file.warning}</p>}
+    {file && state && <>
+      <div className="flex flex-wrap justify-center gap-3 text-sm">
+        <span className="text-primary font-semibold">P1 {file.characters[0]} ({difficultyLabel(file.difficulties[0])})</span>
+        <span>vs</span>
+        <span className="text-destructive font-semibold">P2 {file.characters[1]} ({difficultyLabel(file.difficulties[1])})</span>
+        <span>{MAPS[file.map].nameKo} · 시드 {file.seed}</span>
+        {!file.complete && <span className="text-muted-foreground">부분 리플레이</span>}
+      </div>
+      <div className="w-full max-w-[1400px] grid grid-cols-1 min-[1240px]:grid-cols-[minmax(0,1fr)_800px_minmax(0,1fr)] gap-3 items-center">
+        <aside className="order-2 min-[1240px]:order-1">{statistics && <section className="max-h-[500px] overflow-auto rounded-lg border p-3"><h2 className="font-bold text-primary mb-3">P1 기록 통계</h2><SpectateStats stats={statistics[0]}/></section>}</aside>
+        <main className="order-1 min-[1240px]:order-2 min-w-0 flex flex-col items-center">
+          <GameUI players={state.players} currentRound={state.combatVisual.roundId} maxRounds={file.maxRounds} scores={scores}
+            timeRemaining={state.roundTimeRemaining} isPaused={!playing} onPause={toggle} onReturnToMenu={() => navigate('/')} isOvertime={state.isOvertime}
+            pauseDisabled={seeking} playerLabels={file.difficulties.map(difficultyLabel) as [string, string]}/>
+          <ScaledArena><ArenaView state={{ ...state, isPaused: !playing }} mapId={file.map} player1Character={CHARACTERS[file.characters[0]]} player2Character={CHARACTERS[file.characters[1]]}>
+            {!state.isRoundActive && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><div className="text-center">
+              <h2 className="text-3xl font-bold">{index === file.rounds.length - 1 && file.complete ? '경기 종료' : '라운드 종료'}</h2>
+              <p className="text-xl font-bold text-primary">{(index === file.rounds.length - 1 && file.complete ? file.winner : state.roundWinner) === 'draw' ? '무승부' : '플레이어 ' + (index === file.rounds.length - 1 && file.complete ? file.winner : state.roundWinner) + ' 승리'}</p>
+            </div></div>}
+          </ArenaView></ScaledArena>
+          <div className="flex flex-wrap gap-2 justify-center mt-3 items-center">
+            <Button onClick={toggle} disabled={seeking}>{playing ? '일시 정지' : '재생'}</Button>
+            <Button variant="outline" onClick={() => { setPlaying(false); cancelSeek(); selectRound(file, 0); }}>처음부터</Button>
+            <Button variant="outline" disabled={playing || seeking || !!ref.current?.ended && index === file.rounds.length - 1} onClick={() => { step(); publish(); }}>한 틱 진행</Button>
+            <label className="text-sm">배속 <select className="border rounded bg-background p-1" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{SPEEDS.map(n => <option key={n} value={n}>{n}x</option>)}</select></label>
+            <label className="text-sm">라운드 <select className="border rounded bg-background p-1" value={index} onChange={e => { setPlaying(false); cancelSeek(); selectRound(file, Number(e.target.value)); }}>{file.rounds.map((r, i) => <option value={i} key={i}>{r.overtime ? '연장전' : r.number}</option>)}</select></label>
+            <span className="text-sm text-muted-foreground">{tick} / {file.rounds[index].ticks} 틱</span>
+          </div>
+          <input type="range" min={0} max={file.rounds[index].ticks} value={tick} aria-label="재생 위치" className="w-full max-w-md mt-2" onChange={e => seek(Number(e.target.value))}/>
+          {seeking && <p className="text-sm text-muted-foreground">탐색 중</p>}
+          {statistics && <div className="flex gap-2 mt-2"><Button variant={total ? 'ghost' : 'secondary'} onClick={() => setTotal(false)}>라운드 최종 통계</Button><Button variant={total ? 'secondary' : 'ghost'} onClick={() => setTotal(true)}>전체 경기 통계</Button></div>}
+        </main>
+        <aside className="order-3">{statistics && <section className="max-h-[500px] overflow-auto rounded-lg border p-3"><h2 className="font-bold text-destructive mb-3">P2 기록 통계</h2><SpectateStats stats={statistics[1]}/></section>}</aside>
+      </div>
+    </>}
+  </div>;
 };
-
 export default ReplayViewer;

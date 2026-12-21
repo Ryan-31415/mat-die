@@ -31,6 +31,7 @@ const Spectate = () => {
   const ready = game.phase === 'ready';
   const paused = game.phase === 'paused';
   const finished = game.phase === 'finished';
+  const limited = game.session.current?.limitReached === true;
   const valid = seedText.trim() !== '' && validSeed(Number(seedText));
   const initial = useMemo(() => preview(config), [config]);
   const state = game.state ?? initial;
@@ -88,7 +89,7 @@ const Spectate = () => {
       a.download = 'mat-die-spectate-' + replay.config.seed + (replay.complete ? '' : '-partial') + '.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      if (replay.complete) setSaved(true);
+      if (replay.complete || limited) setSaved(true);
       setNotice('리플레이 파일 저장을 요청했습니다.');
     } catch { setNotice('리플레이를 저장하지 못했습니다.'); }
   };
@@ -143,19 +144,20 @@ const Spectate = () => {
 
   return <div ref={root} className={'min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4 gap-3 overflow-auto ' + (focus ? 'h-screen' : '')}>
     <h1 className="text-2xl font-bold">AI 관전</h1>
-    <div className={'w-full grid gap-3 items-center mx-auto ' + (focus ? 'max-w-full grid-cols-1' : 'max-w-[1400px] grid-cols-1 min-[1240px]:grid-cols-[minmax(0,1fr)_800px_minmax(0,1fr)]')}>
-      {!focus && <aside className="order-2 min-[1240px]:order-1">{sidePanel(0)}</aside>}
+    <div className={'w-full grid gap-3 items-start mx-auto ' + (focus ? 'max-w-full grid-cols-1' : 'max-w-[1400px] grid-cols-1 min-[1240px]:grid-cols-[minmax(0,1fr)_800px_minmax(0,1fr)]')}>
+      {!focus && <aside className="order-2 min-[1240px]:order-1 min-[1240px]:mt-[228px]">{sidePanel(0)}</aside>}
       <main className="min-w-0 flex flex-col items-center order-1 min-[1240px]:order-2">
         <GameUI players={state.players} currentRound={state.combatVisual.roundId} maxRounds={liveConfig.maxRounds} scores={game.progress.scores} timeRemaining={state.roundTimeRemaining}
           isPaused={paused} onPause={game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={ready || finished} playerLabels={liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
         <ScaledArena focus={focus}>
           <ArenaView state={displayed} mapId={liveConfig.map} player1Character={CHARACTERS[liveConfig.characters[0]]} player2Character={CHARACTERS[liveConfig.characters[1]]}>
             {ready && <div className="absolute top-4 inset-x-0 text-center text-muted-foreground font-semibold pointer-events-none">대전 준비</div>}
-            {!ready && (!state.isRoundActive || paused) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+            {!ready && (!state.isRoundActive || paused || finished) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
               <div className="text-center p-4 space-y-3">
-                <h2 className="text-3xl font-bold">{finished ? '경기 종료' : paused ? '일시 정지' : '라운드 종료!'}</h2>
+                <h2 className="text-3xl font-bold">{limited ? '기록 한도 도달' : finished ? '경기 종료' : paused ? '일시 정지됨' : '라운드 종료!'}</h2>
                 {!state.isRoundActive && <p className="text-xl font-bold text-primary">{(finished ? game.progress.matchWinner : state.roundWinner) === 'draw' ? '무승부' : '플레이어 ' + (finished ? game.progress.matchWinner : state.roundWinner) + ' 승리!'}</p>}
                 {finished && <>
+                  {limited && <p className="text-sm text-destructive">기록 한도에 도달해 중단했습니다. 부분 리플레이를 저장할 수 있습니다.</p>}
                   <p className="text-2xl font-mono">{game.progress.scores.join(' : ')}</p>
                   <p>{CHARACTERS[liveConfig.characters[0]].nameKo} ({AI_PRESET_LABELS[liveConfig.ai[0].difficulty]}) vs {CHARACTERS[liveConfig.characters[1]].nameKo} ({AI_PRESET_LABELS[liveConfig.ai[1].difficulty]})</p>
                   <div className="flex flex-wrap gap-2 justify-center">
@@ -187,7 +189,7 @@ const Spectate = () => {
         </div>}
         {notice && <p role="status" className="text-xs text-muted-foreground mt-2">{notice}</p>}
       </main>
-      {!focus && <aside className="order-3">{sidePanel(1)}</aside>}
+      {!focus && <aside className="order-3 min-[1240px]:mt-[228px]">{sidePanel(1)}</aside>}
     </div>
     <Dialog open={advanced !== null} onOpenChange={open => { if (!open) setAdvanced(null); }}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
