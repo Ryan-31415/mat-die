@@ -36,8 +36,8 @@ export function parseConfig(value: unknown): SpectateConfig | undefined {
   if (!value || typeof value !== 'object') return;
   const c = value as SpectateConfig;
   if (!Array.isArray(c.characters) || c.characters.length !== 2 ||
-      !c.characters.every(id => typeof id === 'string' && Object.hasOwn(CHARACTERS, id)) ||
-      typeof c.map !== 'string' || !Object.hasOwn(MAPS, c.map) || !validSeed(c.seed) ||
+      !c.characters.every(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(CHARACTERS, id)) ||
+      typeof c.map !== 'string' || !Object.prototype.hasOwnProperty.call(MAPS, c.map) || !validSeed(c.seed) ||
       !ROUND_COUNTS.some(v => v === c.maxRounds) || !TIME_LIMITS.some(v => v === c.seconds) ||
       !SPEEDS.some(v => v === c.speed) || typeof c.showStats !== 'boolean' ||
       !Array.isArray(c.ai) || c.ai.length !== 2) return;

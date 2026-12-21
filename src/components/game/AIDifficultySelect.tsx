@@ -15,6 +15,7 @@ interface Props {
   onChange: (settings: AISettings) => void;
   onBack: () => void;
   onConfirm: () => void;
+  embedded?: boolean;
 }
 const traitDescriptions: Record<AITrait, string> = {
   aggression: '접근과 공격 기회를 더 적극적으로 선택합니다.', skill: '스킬 사용 기회를 더 적극적으로 선택합니다.',
@@ -30,17 +31,17 @@ const presetDescriptions = {
   custom: '세부 옵션을 직접 조절한 상태입니다.',
 };
 
-const AIDifficultySelect = ({ settings, automaticTraits, onChange, onBack, onConfirm }: Props) => {
+const AIDifficultySelect = ({ settings, automaticTraits, onChange, onBack, onConfirm, embedded = false }: Props) => {
   const parameters = settings.parameters;
   const color = AI_PRESET_COLORS[settings.difficulty];
   const change = (values: Partial<AIParameters>) => onChange(changeAIParameters(settings, values));
   return (
-    <main className="min-h-screen bg-gradient-to-b from-background to-muted p-4 md:p-8">
+    <main className={embedded ? "p-1" : "min-h-screen bg-gradient-to-b from-background to-muted p-4 md:p-8"}>
       <div className="mx-auto max-w-4xl">
-        <header className="mb-8 text-center">
+        {!embedded && <header className="mb-8 text-center">
           <h1 className="mb-2 text-4xl font-bold">AI 난이도 선택</h1>
           <p className="text-muted-foreground">상대 AI의 실력과 성향을 선택하세요</p>
-        </header>
+        </header>}
         <div className="space-y-6">
           <div className="space-y-5 rounded-xl border bg-card p-4 shadow-lg sm:p-6" data-difficulty={settings.difficulty}>
             <div className="flex items-center justify-between gap-3">
@@ -102,10 +103,10 @@ const AIDifficultySelect = ({ settings, automaticTraits, onChange, onBack, onCon
             </div>
           </details>
         </div>
-        <div className="mt-8 flex flex-wrap justify-center gap-4">
+        {!embedded && <div className="mt-8 flex flex-wrap justify-center gap-4">
           <Button variant="outline" size="lg" onClick={onBack}>캐릭터 다시 선택</Button>
           <Button size="lg" onClick={onConfirm}>맵 선택</Button>
-        </div>
+        </div>}
       </div>
     </main>
   );

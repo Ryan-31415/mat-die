@@ -68,7 +68,7 @@ const ArenaView = ({ state, mapId, player1Character, player2Character, children 
           visualTime={state.combatVisual.time} />
       ))}
       {state.explosionEffects.map(effect => (
-        <ExplosionRenderer key={effect.id} effect={effect} isPaused={false} />
+        <ExplosionRenderer key={effect.id} effect={effect} isPaused={state.isPaused} />
       ))}
       {children}
     </div>
