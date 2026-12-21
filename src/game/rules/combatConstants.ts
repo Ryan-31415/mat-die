@@ -1,4 +1,7 @@
 export const BAT_RETURN_FRACTION = 0.35;
+export const BAT_HIT_HEAL = 0.15;
+export const BAT_ULTIMATE_HIT_HEAL = 0.33;
+export const BAT_CATCH_HEAL = 0.67;
 export const LIGHTNING_WARNING_MS = 1500;
 export const LIGHTNING_RADIUS = 40;
 export const VINE_FADE_MS = 700;

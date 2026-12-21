@@ -14,7 +14,7 @@ recordAttackEmission,
 type CombatDiagnostics,
 } from '@/ai/diagnostics';
 import { createTickRandom,createEngineEntities } from '@/types/engineRuntime';
-import { advanceProjectile,BAT_RETURN_FRACTION,circleIntersectsRect,shieldFacesX } from '@/types/combatPhysics';
+import { advanceProjectile,BAT_RETURN_FRACTION,BAT_HIT_HEAL,BAT_ULTIMATE_HIT_HEAL,circleIntersectsRect,shieldFacesX } from '@/types/combatPhysics';
 
 import type { GameEngineState } from './state';
 import { type ApplyDamage,type SetHealth } from './combat';
@@ -92,7 +92,7 @@ export function resolveProjectileFighterContact({
 
       const ownerIndex = proj.ownerId - 1;
       if (players[ownerIndex].character?.id === 'reaper' && damageRes.dealt > 0) {
-        const regenMultiplier = players[ownerIndex].isUsingUltimate ? 0.33 : 0.15;
+        const regenMultiplier = players[ownerIndex].isUsingUltimate ? BAT_ULTIMATE_HIT_HEAL : BAT_HIT_HEAL;
         setHealth(players[ownerIndex], Math.min(players[ownerIndex].maxHealth,
           players[ownerIndex].health + damageRes.dealt * regenMultiplier), entityDamageSource(diagnostics, proj, 'direct'));
         proj.damageAccumulated = (proj.damageAccumulated || 0) + damageRes.dealt;

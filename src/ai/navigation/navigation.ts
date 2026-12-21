@@ -1,7 +1,7 @@
 import { ARENA,PLAYER_SIZE,type CharacterType,type Player } from '@/types/game';
 import { GRAVITY,JUMP_FORCE,type Platform } from '@/types/platform';
 import { hazardProperties,type HazardZone } from '@/types/projectile';
-import { BAT_RETURN_FRACTION,basicMeleeGeometry,clampPlayerX,FLOOR_Y,playerMoveSpeed,shieldFacesX } from '@/types/combatPhysics';
+import { basicMeleeGeometry,clampPlayerX,FLOOR_Y,playerMoveSpeed,shieldFacesX } from '@/types/combatPhysics';
 import { overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observation/world';
 import { createAIMemory,type AIMemory,type Strategy } from '@/ai/difficulty/state';
 import { matchupTactics } from '@/ai/navigation/matchup';
@@ -175,18 +175,8 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
       target = position; preferred = 0;
     }
   }
-  if (characterWeight >= 0.5 && character.id === 'reaper' && !player.isFlying) {
-    const bat = frame.paths.find(p => p.projectile.ownerId === player.id && p.projectile.type === 'bat');
-    if (bat && (bat.projectile.returnPhase === 'returning' || now - bat.projectile.createdAt > bat.projectile.lifetime * BAT_RETURN_FRACTION)) {
-      if (bat.projectile.returnPhase === 'returning' && (bat.projectile.damageAccumulated > 0 || bat.projectile.hasHitReturn)) {
-        const step = Math.min(bat.endStep, 18);
-        const catchPoint = { x: clampPlayerX(bat.x[step] + bat.projectile.width / 2 - PLAYER_SIZE / 2), y: Math.min(FLOOR_Y, bat.y[step] + bat.projectile.height / 2 - PLAYER_SIZE / 2) };
-        if (zoneRisk(catchPoint) < 60) { target = catchPoint; preferred = 0; }
-      } else {
-        target = { x: clampPlayerX(opponent.x + Math.sign(opponent.x - bat.projectile.x) * 100), y: opponent.y }; preferred = 0;
-      }
-    }
-  }
+  // Reaper bat contact and recovery are scored against each actual movement
+  // candidate, not forced into a single navigation goal.
   if (player.isFlying && player.invulnerableDuration <= 900) {
     const platforms = frame.world.platforms.filter(p => mapId !== 'volcano' || p.id !== 'ground');
     const p = platforms.reduce((a, b) => Math.hypot(a.x + a.width / 2 - player.x, a.y - PLAYER_SIZE - player.y) < Math.hypot(b.x + b.width / 2 - player.x, b.y - PLAYER_SIZE - player.y) ? a : b);

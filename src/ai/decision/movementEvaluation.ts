@@ -28,6 +28,7 @@ import { forecastPoint,forecastTime,sampleForecastError } from '@/ai/prediction/
 import { predictActionStart } from '@/ai/prediction/actionStart';
 import { meleeOpportunityAt } from '@/ai/prediction/meleeOpportunity';
 import { scientistChargeMotion } from '@/ai/tactics/charge';
+import { createBatCandidate } from '@/ai/tactics/reaperBat';
 import { type CoilClearOutcome } from '@/ai/tactics/coilClear';
 
 import type { Action,AIInternalTimingObserver } from '@/ai/decision/controller';
@@ -54,6 +55,8 @@ export function createMovementEvaluator({
   const { world } = frame;
   const { platforms, now, mapId, isOvertime } = world;
   const archerTactics = id === 'archer' && parameters.character >= 50;
+  const ownBat = id === 'reaper' && parameters.character >= 50 && !player.isFlying && !player.isClone && strategy !== 'escape'
+    ? frame.paths.find(path => path.projectile.ownerId === player.id && path.projectile.type === 'bat') : undefined;
   const speed = playerMoveSpeed(player, now);
   const changedShieldSpeed = id === 'gladiator' ? playerMoveSpeed(player, now, !player.isShielding) : speed;
   const lowHealth = player.health < player.maxHealth * 0.35;
@@ -153,6 +156,7 @@ export function createMovementEvaluator({
     const fireAtMs = burst ? player.archerBurstCooldown ?? 0 : player.attackCooldownRemaining;
     let nextMeleeAt = player.attackCooldownRemaining;
     let nextCounterAt = opponent.attackCooldownRemaining;
+    const batCandidate = ownBat && createBatCandidate(frame, ownBat, player, opponent, parameters, traits);
     const direction = player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
     const approaches = direction !== 0 && Math.sign(goal.x - player.x) === direction;
     const hits = paths.length ? new Uint8Array(paths.length) : undefined;
@@ -361,6 +365,7 @@ export function createMovementEvaluator({
           if (overlapsPlayer(point, zone)) benefit += ((1 - player.health / player.maxHealth) * 14 + (1 - player.mana / player.maxMana) * 6) * traits.recovery / frame.steps;
         }
       }
+      if (batCandidate) benefit += batCandidate(step, point, targets[step]);
       const shieldFront = opponent.isShielding && (point.x - targets[step].x) * (opponent.facingRight ? 1 : -1) > 0;
       if (opponentInRange && id === 'reaper' && flying && !opponent.isInvulnerable &&
           playerOverlapsRect(targets[step], reaperContactGeometry(point))) {
