@@ -59,7 +59,7 @@ export function updateScientistCharge({
       updatedPlayer.isChargingSkill = false;
       updatedPlayer.skillChargeStartTime = undefined;
     } else {
-      const chargeDuration = now - (updatedPlayer.skillChargeStartTime || now);
+      const chargeDuration = now - (updatedPlayer.skillChargeStartTime ?? now);
       const overchargeTime = SCIENTIST_OVERCHARGE_MS; // 2 seconds after full charge
 
       // Overcharge Self-Destruct
@@ -137,7 +137,7 @@ export function updateScientistCharge({
 
   // Fire (Release Key)
   if (!skillKey && updatedPlayer.isChargingSkill) {
-    const chargeStartTime = updatedPlayer.skillChargeStartTime || now;
+    const chargeStartTime = updatedPlayer.skillChargeStartTime ?? now;
     const chargeDuration = now - chargeStartTime;
 
     updatedPlayer.isChargingSkill = false;
