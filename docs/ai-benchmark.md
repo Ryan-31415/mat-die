@@ -119,6 +119,7 @@ AI 파이프라인만 즉시 번들), FILE은 프리즌 CommonJS AI 번들이다
   순서 난이도 쌍별 플레이어 관점 집계. 캐릭터·맵 그룹은 같은 난이도 상대를
   제외한다. balance 프리셋은 `balanceCharacter`, `balanceMatchup` 행을, versus
   프리셋은 `versusCharacter`, `versusVersion`, `versusMap` 행을 추가로 내보낸다.
+  캐릭터·맵별 집계는 현재 AI 관점이며, `versusVersion`은 두 버전을 각각 집계한다.
   승률·득점률에 Wilson 95% 신뢰구간(`winRateCI`, `scoreRateCI`)이 포함된다.
   versus 실행의 metadata에는 좌석 페어 McNemar 통계(`versusSeats`)가 기록된다.
 - replays/: `--replay` 실행 시 경기별 입력 로그.
@@ -195,7 +196,7 @@ dealtDamage/emitted로 해석한다. 피해 경감은 목표 측 `damageMitigate
 - `idleRate`, `longestIdleTicks`: 모든 입력이 꺼진 틱 비율과 최장 연속 무입력.
 - `goalChanges`, `goalRepeats`, `strategyChanges`: 목표 서명·전략 변경 수와
   이전 목표로의 되돌아감.
-- `maxProgressStallMs`, `stalledDecisions`: 최근 접근 개선 없이 진 판단 정체
+- `maxProgressStallMs`, `stalledDecisions`: 최근 접근 개선 없이 이어진 정체
   시간과 1.5초를 넘은 판단 수.
 - `failedJumps`: 실패한 점프 누적.
 

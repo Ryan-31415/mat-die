@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assess } from './ai-benchmark-paired.mjs';
 import { bundleEngine, loadEngine, makeJobs } from './ai-benchmark.mjs';
+import { mcnemarSeats, summarize } from './ai-benchmark/aggregate.mjs';
+import { behaviorSummary, createBehaviorTracker, recordBehavior } from './ai-benchmark/behavior.mjs';
+import { writeOutputs } from './ai-benchmark/report.mjs';
 import { resimulateMatch } from './ai-benchmark/replay.mjs';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
@@ -25,6 +28,66 @@ describe('headless AI benchmark', () => {
     expect(assessCosts([105, 105, 105, 105, ...Array(12).fill(99)]).status).toBe('uncertain');
     expect(assessCosts(Array(8).fill(101)).status).toBe('regression');
     expect(assessCosts(Array(8).fill(100)).status).toBe('pass');
+  });
+
+  it('calculates symmetric, inclusive McNemar tails for swapped seats', () => {
+    const seatPairs = (unswappedWins: number, swappedWins: number) =>
+      Array.from({ length: unswappedWins + swappedWins }, (_, pair) => {
+        const winner = pair < unswappedWins ? 1 : 2;
+        return [{ pair, swap: false, winner }, { pair, swap: true, winner }];
+      }).flat();
+    expect(mcnemarSeats([]).pValue).toBeNull();
+    expect(mcnemarSeats(seatPairs(1, 0)).pValue).toBe(1);
+    expect(mcnemarSeats(seatPairs(0, 1)).pValue).toBe(1);
+    expect(mcnemarSeats(seatPairs(6, 2)).pValue).toBeCloseTo(74 / 256, 12);
+    expect(mcnemarSeats(seatPairs(2, 6)).pValue).toBeCloseTo(74 / 256, 12);
+    const largeSample = mcnemarSeats(seatPairs(2100, 2000)).pValue!;
+    expect(largeSample).toBeGreaterThan(0);
+    expect(largeSample).toBeLessThan(1);
+    expect(mcnemarSeats(seatPairs(2000, 2100)).pValue).toBe(largeSample);
+  });
+
+  it('uses world time for progress stalls and counts only stalled decisions', () => {
+    const tracker = createBehaviorTracker();
+    const state = {
+      activeTime: 0, decisionsMade: 1, observationsTaken: 1,
+      memory: { progressAt: 10_000, goalSignature: 'goal', strategy: 'approach' },
+    };
+    recordBehavior(tracker, state, {}, 10_000);
+    recordBehavior(tracker, { ...state, activeTime: 3000, decisionsMade: 2 }, { a: true }, 13_000);
+    recordBehavior(tracker, { ...state, activeTime: 3100, decisionsMade: 2 }, { a: true }, 13_100);
+    expect(behaviorSummary(tracker)).toMatchObject({
+      idleTicks: 1, idleRate: 1 / 3, maxProgressStallMs: 3100, stalledDecisions: 1,
+    });
+  });
+
+  it('keeps current-version character results and exports sparse CSV columns', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'mat-die-versus-report-'));
+    try {
+      const current = { character: 'rocketeer', difficulty: 'perfect', seed: 1 };
+      const baseline = { ...current, version: 'baseline' };
+      const player = {
+        health: 100, healthRatio: 1, mana: 0, decisions: 1, observations: 1, attempts: 0,
+      };
+      const results = [
+        { id: 0, pair: 0, swap: false, winner: 1, p1: current, p2: baseline, players: [player, player] },
+        { id: 1, pair: 0, swap: true, winner: 2, p1: baseline, p2: current,
+          players: [player, { ...player, abilityTicks: { napalm: 125 } }] },
+      ].map(row => ({ ...row, map: 'default', simulatedMs: 150, termination: 'timeout' }));
+      const summary = summarize(results, 'versus');
+      expect(summary.filter(row => row.group === 'versusCharacter')).toEqual([
+        expect.objectContaining({ key: 'perfect/rocketeer', games: 2, wins: 2, losses: 0, winRate: 1 }),
+      ]);
+      await writeOutputs(out, results, summary, {}, { replay: false }, 'versus');
+      const [header, first, second] = readFileSync(join(out, 'matches.csv'), 'utf8').trim().split('\n')
+        .map(line => line.split(','));
+      expect(first[header.indexOf('"p2Version"')]).toBe('"baseline"');
+      expect(first[header.indexOf('"p1Version"')]).toBe('""');
+      expect(second[header.indexOf('"p1Version"')]).toBe('"baseline"');
+      expect(second[header.indexOf('"p2_abilityTicks_napalm"')]).toBe('"125"');
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
 
   it('produces identical outcomes with one and two workers', () => {
@@ -154,6 +217,16 @@ describe('headless AI benchmark', () => {
       expect(csv[0]).toContain('p1_environmentDamage');
       expect(csv[0]).toContain('p1_actions_attack_uses');
       expect(csv[0]).toContain('p2_damageByOrigin_opponent');
+      const behaviorRows = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
+      for (const row of behaviorRows.filter(row => row.group === 'all')) {
+        const players = rows.flatMap(match => match.players.filter((_, i) =>
+          (i === 0 ? match.p1 : match.p2).difficulty === row.key));
+        const totals = players.reduce((total, { behavior }) => ({
+          idleTicks: total.idleTicks + behavior.idleTicks,
+          ticks: total.ticks + behavior.ticks,
+        }), { idleTicks: 0, ticks: 0 });
+        expect(row.meanIdleRate).toBeCloseTo(totals.idleTicks / totals.ticks, 12);
+      }
       for (const row of rows) {
         for (const p of row.players) {
           expect(p.environmentDamage).toBeCloseTo(p.damageByKind.environment + p.environmentBurnDamage, 8);

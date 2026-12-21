@@ -24,7 +24,7 @@ function controller(engine, side, agent, timing, trace, versions, behavior) {
       const state = api.stepDifficulty(world, settings, previous, side, diagnose, timing?.record, timing?.internalRecord);
       if (timing) timing.record('step', performance.now() - started);
       if (behavior) {
-        recordBehavior(behavior.tracker, state, state.keys);
+        recordBehavior(behavior.tracker, state, state.keys, world.now);
         if (behavior.inputs) behavior.inputs.push(BEHAVIOR_KEYS.map(key => state.keys[key] ? 1 : 0));
       }
       return { keys: state.keys, state };

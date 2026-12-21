@@ -16,7 +16,7 @@ export function createBehaviorTracker() {
 }
 
 /** Feed one controller tick: the difficulty runtime state after stepDifficulty. */
-export function recordBehavior(tracker, state, keys) {
+export function recordBehavior(tracker, state, keys, now) {
   if (!tracker) return;
   tracker.ticks++;
   if (keys && ALL_KEYS_FALSE(keys)) {
@@ -24,6 +24,7 @@ export function recordBehavior(tracker, state, keys) {
     tracker.currentIdleTicks++;
     tracker.longestIdleTicks = Math.max(tracker.longestIdleTicks, tracker.currentIdleTicks);
   } else tracker.currentIdleTicks = 0;
+  const madeDecision = state.decisionsMade > tracker.decisions;
   tracker.decisions = state.decisionsMade;
   tracker.observations = state.observationsTaken;
   const memory = state.memory;
@@ -38,9 +39,9 @@ export function recordBehavior(tracker, state, keys) {
   }
   tracker.lastGoalSignature = memory.goalSignature;
   tracker.lastStrategy = memory.strategy;
-  const stall = Math.max(0, state.activeTime - (memory.progressAt ?? state.activeTime));
+  const stall = Math.max(0, now - (memory.progressAt ?? now));
   tracker.maxProgressStallMs = Math.max(tracker.maxProgressStallMs, stall);
-  if (stall > 1500) tracker.stalledDecisions++;
+  if (madeDecision && stall > 1500) tracker.stalledDecisions++;
   const failedJumps = memory.failedJumps ?? 0;
   tracker.failedJumps += Math.max(0, failedJumps - tracker.lastFailedJumps);
   tracker.lastFailedJumps = failedJumps;
@@ -50,6 +51,7 @@ export function behaviorSummary(tracker) {
   if (!tracker || !tracker.ticks) return null;
   return {
     ticks: tracker.ticks,
+    idleTicks: tracker.idleTicks,
     idleRate: tracker.idleTicks / tracker.ticks,
     longestIdleTicks: tracker.longestIdleTicks,
     decisions: tracker.decisions,

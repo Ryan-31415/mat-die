@@ -44,7 +44,11 @@ export async function writeOutputs(out, results, summary, metadata, config, matc
     }
   })()), createWriteStream(join(out, 'matches.jsonl'), { flags: 'wx' }));
   await pipeline(Readable.from((function* () {
-    const keys = Object.keys(matchCsvRow(results[0]));
+    const columns = new Set();
+    for (const match of results) {
+      for (const key of Object.keys(matchCsvRow(match))) columns.add(key);
+    }
+    const keys = [...columns];
     const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
     yield keys.map(cell).join(',') + '\n';
     for (const match of results) {

@@ -312,16 +312,15 @@ export function updatePlayer(
     updatedPlayer.napalmDuration = NAPALM_DURATION_MS;
   }
   const launchRocket = (type: 'rocket' | 'homing-rocket', speed: number, damage: number) => {
-    const rocket = createProjectile(type, player.id, updatedPlayer.x + PLAYER_SIZE / 2,
-      updatedPlayer.y + PLAYER_SIZE / 2, (updatedPlayer.facingRight ? 1 : -1) * speed, 0, damage);
-    if (updatedPlayer.napalmDuration > 0) {
+    const configureNapalm = updatedPlayer.napalmDuration > 0 ? (rocket: Projectile) => {
       rocket.isNapalm = true;
       rocket.createsFirePool = true;
       rocket.firePoolDuration = NAPALM_POOL_DURATION_MS;
       rocket.firePoolDamage = damage * 0.075;
       rocket.burnDamage = damage * 0.075;
-    }
-    newProjectiles.push(rocket);
+    } : undefined;
+    newProjectiles.push(createProjectile(type, player.id, updatedPlayer.x + PLAYER_SIZE / 2,
+      updatedPlayer.y + PLAYER_SIZE / 2, (updatedPlayer.facingRight ? 1 : -1) * speed, 0, damage, configureNapalm));
   };
 
   // Give a ready archer ultimate priority over a simultaneous basic attack.

@@ -90,6 +90,24 @@ describe('attack outcome ledger', () => {
     game.unmount();
   });
 
+  it.each([false, true])('classifies both rocket types at launch with napalm active=%s', napalm => {
+    const game = renderMatch(CHARACTERS.rocketeer, CHARACTERS.gladiator);
+    const state = game.result.current.gameState;
+    Object.assign(state.players[0], { x: 100, y: 440, mana: 100, napalmDuration: napalm ? 5000 : 0, facingRight: true });
+    Object.assign(state.players[1], { x: 500, y: 440 });
+    act(() => game.result.current.setKeysRef({ current: { ...emptyAIKeys(), f: true, g: true } }));
+    act(() => { vi.advanceTimersByTime(17); });
+    const { diagnostics, projectiles } = game.result.current.gameState;
+    expect(projectiles.map(projectile => projectile.type).sort()).toEqual(['homing-rocket', 'rocket']);
+    const delivery = napalm ? 'sustained' : 'single';
+    for (const projectile of projectiles) {
+      expect(diagnostics!.pendingAttacks[projectile.id].delivery).toBe(delivery);
+    }
+    expect(diagnostics!.attackDeliveries[0][delivery].emitted).toBe(2);
+    expect(diagnostics!.attackDeliveries[0][napalm ? 'single' : 'sustained'].emitted).toBe(0);
+    game.unmount();
+  });
+
   it('records a gladiator shield block of a deflected arrow in a live match', () => {
     vi.useFakeTimers(); vi.setSystemTime(10000);
     const game = renderHook(() => useGameEngine(CHARACTERS.ninja, CHARACTERS.gladiator, 60, () => {}, 'multi', false, 1,

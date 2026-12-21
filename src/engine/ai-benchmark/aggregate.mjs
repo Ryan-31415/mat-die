@@ -45,14 +45,24 @@ export function mcnemarSeats(results) {
     else currentOnlySwapped++;
   }
   const discordant = currentOnlyUnswapped + currentOnlySwapped;
-  const choose = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
-  const tail = i => {
-    let sum = 0;
-    for (let k = i; k <= discordant; k++) sum += choose(discordant, k) * 2 ** -discordant;
-    return sum;
-  };
-  const pValue = discordant
-    ? Math.min(1, 2 * Math.min(tail(currentOnlyUnswapped), tail(currentOnlySwapped + 1))) : null;
+  let pValue = null;
+  if (discordant) {
+    const smallerCount = Math.min(currentOnlyUnswapped, currentOnlySwapped);
+    if (discordant - 2 * smallerCount <= 1) pValue = 1;
+    else {
+      // Start at the observed count to avoid overflow in the coefficient
+      // and underflow at k=0 when the pair count is large.
+      let logMass = -discordant * Math.LN2;
+      for (let k = 1; k <= smallerCount; k++) logMass += Math.log((discordant - k + 1) / k);
+      let relativeMass = 1;
+      let relativeTail = 1;
+      for (let k = smallerCount; k > 0; k--) {
+        relativeMass *= k / (discordant - k + 1);
+        relativeTail += relativeMass;
+      }
+      pValue = Math.min(1, Math.exp(logMass + Math.log(2 * relativeTail)));
+    }
+  }
   return {
     usablePairs, tiedPairs, discordant,
     currentWinsBothSeats, baselineWinsBothSeats,
@@ -124,9 +134,11 @@ function summarize(results, matchups) {
         add('balanceMatchup', own.difficulty + '/' + own.character + '/' + opponent.character, win, player, match);
       }
       if (matchups === 'versus') {
-        add('versusCharacter', own.difficulty + '/' + own.character, win, player, match);
         add('versusVersion', (own.version ?? 'current') + '/' + own.difficulty, win, player, match);
-        if (!own.version) add('versusMap', match.map, win, player, match);
+        if (!own.version) {
+          add('versusCharacter', own.difficulty + '/' + own.character, win, player, match);
+          add('versusMap', match.map, win, player, match);
+        }
       }
       add('pair', own.difficulty + '/' + opponent.difficulty, win, player, match);
     }
