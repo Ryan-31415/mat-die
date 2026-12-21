@@ -10,6 +10,7 @@ recordHealthChange,
 recordAction,
 diagnosticPlayerKey,
 recordEntityAction,
+recordAttackEmission,
 recordMeleeCreation,
 type CombatDiagnostics,
 type CombatAction,
@@ -72,11 +73,12 @@ export function updatePlayer(
     diagnostics ? (entity, kind) => {
       recordEntityAction(diagnostics, entity, activeAction,
         diagnostics.activeActionIds[playerKey + ':' + activeAction] ?? playerKey + ':' + now + ':' + activeAction, player.isClone);
+      recordAttackEmission(diagnostics, entity, kind, activeAction, player.isClone);
       if (kind === 'melee' && activeAction === 'attack' && !player.isClone) recordMeleeCreation(diagnostics, entity);
     } : undefined);
   const applyDamage = (target: Player, damage: number, isHazard = false, source: DamageSource = { kind: 'self', ownerId: player.id, action: 'skill' }) => {
     const result = applyDamageRaw(target, damage, isHazard);
-    recordHealthChange(diagnostics, target, target.health, result.player.health, source);
+    recordHealthChange(diagnostics, target, target.health, result.player.health, source, result);
     return result;
   };
   const setHealth = (target: Player, health: number, source: DamageSource) => {
@@ -310,16 +312,15 @@ export function updatePlayer(
     updatedPlayer.napalmDuration = NAPALM_DURATION_MS;
   }
   const launchRocket = (type: 'rocket' | 'homing-rocket', speed: number, damage: number) => {
-    const rocket = createProjectile(type, player.id, updatedPlayer.x + PLAYER_SIZE / 2,
-      updatedPlayer.y + PLAYER_SIZE / 2, (updatedPlayer.facingRight ? 1 : -1) * speed, 0, damage);
-    if (updatedPlayer.napalmDuration > 0) {
+    const configureNapalm = updatedPlayer.napalmDuration > 0 ? (rocket: Projectile) => {
       rocket.isNapalm = true;
       rocket.createsFirePool = true;
       rocket.firePoolDuration = NAPALM_POOL_DURATION_MS;
       rocket.firePoolDamage = damage * 0.075;
       rocket.burnDamage = damage * 0.075;
-    }
-    newProjectiles.push(rocket);
+    } : undefined;
+    newProjectiles.push(createProjectile(type, player.id, updatedPlayer.x + PLAYER_SIZE / 2,
+      updatedPlayer.y + PLAYER_SIZE / 2, (updatedPlayer.facingRight ? 1 : -1) * speed, 0, damage, configureNapalm));
   };
 
   // Give a ready archer ultimate priority over a simultaneous basic attack.

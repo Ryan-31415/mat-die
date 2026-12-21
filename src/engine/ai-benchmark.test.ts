@@ -1,13 +1,17 @@
 // @vitest-environment node
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assess } from './ai-benchmark-paired.mjs';
-import { makeJobs } from './ai-benchmark.mjs';
+import { bundleEngine, loadEngine, makeJobs } from './ai-benchmark.mjs';
+import { mcnemarSeats, summarize } from './ai-benchmark/aggregate.mjs';
+import { behaviorSummary, createBehaviorTracker, recordBehavior } from './ai-benchmark/behavior.mjs';
+import { writeOutputs } from './ai-benchmark/report.mjs';
+import { resimulateMatch } from './ai-benchmark/replay.mjs';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
 const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], {
@@ -26,12 +30,74 @@ describe('headless AI benchmark', () => {
     expect(assessCosts(Array(8).fill(100)).status).toBe('pass');
   });
 
+  it('calculates symmetric, inclusive McNemar tails for swapped seats', () => {
+    const seatPairs = (unswappedWins: number, swappedWins: number) =>
+      Array.from({ length: unswappedWins + swappedWins }, (_, pair) => {
+        const winner = pair < unswappedWins ? 1 : 2;
+        return [{ pair, swap: false, winner }, { pair, swap: true, winner }];
+      }).flat();
+    expect(mcnemarSeats([]).pValue).toBeNull();
+    expect(mcnemarSeats(seatPairs(1, 0)).pValue).toBe(1);
+    expect(mcnemarSeats(seatPairs(0, 1)).pValue).toBe(1);
+    expect(mcnemarSeats(seatPairs(6, 2)).pValue).toBeCloseTo(74 / 256, 12);
+    expect(mcnemarSeats(seatPairs(2, 6)).pValue).toBeCloseTo(74 / 256, 12);
+    const largeSample = mcnemarSeats(seatPairs(2100, 2000)).pValue!;
+    expect(largeSample).toBeGreaterThan(0);
+    expect(largeSample).toBeLessThan(1);
+    expect(mcnemarSeats(seatPairs(2000, 2100)).pValue).toBe(largeSample);
+  });
+
+  it('uses world time for progress stalls and counts only stalled decisions', () => {
+    const tracker = createBehaviorTracker();
+    const state = {
+      activeTime: 0, decisionsMade: 1, observationsTaken: 1,
+      memory: { progressAt: 10_000, goalSignature: 'goal', strategy: 'approach' },
+    };
+    recordBehavior(tracker, state, {}, 10_000);
+    recordBehavior(tracker, { ...state, activeTime: 3000, decisionsMade: 2 }, { a: true }, 13_000);
+    recordBehavior(tracker, { ...state, activeTime: 3100, decisionsMade: 2 }, { a: true }, 13_100);
+    expect(behaviorSummary(tracker)).toMatchObject({
+      idleTicks: 1, idleRate: 1 / 3, maxProgressStallMs: 3100, stalledDecisions: 1,
+    });
+  });
+
+  it('keeps current-version character results and exports sparse CSV columns', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'mat-die-versus-report-'));
+    try {
+      const current = { character: 'rocketeer', difficulty: 'perfect', seed: 1 };
+      const baseline = { ...current, version: 'baseline' };
+      const player = {
+        health: 100, healthRatio: 1, mana: 0, decisions: 1, observations: 1, attempts: 0,
+      };
+      const results = [
+        { id: 0, pair: 0, swap: false, winner: 1, p1: current, p2: baseline, players: [player, player] },
+        { id: 1, pair: 0, swap: true, winner: 2, p1: baseline, p2: current,
+          players: [player, { ...player, abilityTicks: { napalm: 125 } }] },
+      ].map(row => ({ ...row, map: 'default', simulatedMs: 150, termination: 'timeout' }));
+      const summary = summarize(results, 'versus');
+      expect(summary.filter(row => row.group === 'versusCharacter')).toEqual([
+        expect.objectContaining({ key: 'perfect/rocketeer', games: 2, wins: 2, losses: 0, winRate: 1 }),
+      ]);
+      await writeOutputs(out, results, summary, {}, { replay: false }, 'versus');
+      const [header, first, second] = readFileSync(join(out, 'matches.csv'), 'utf8').trim().split('\n')
+        .map(line => line.split(','));
+      expect(first[header.indexOf('"p2Version"')]).toBe('"baseline"');
+      expect(first[header.indexOf('"p1Version"')]).toBe('""');
+      expect(second[header.indexOf('"p1Version"')]).toBe('"baseline"');
+      expect(second[header.indexOf('"p2_abilityTicks_napalm"')]).toBe('"125"');
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
   it('produces identical outcomes with one and two workers', () => {
     expect(run('--self-test')).toContain('AI benchmark self-test passed');
   }, 125_000);
 
   it.each([
     ['standard', 1, 12_750],
+    ['extended', 3, 38_250],
+    ['quick', 1, 2_550],
     ['balance-quick', 1, 2_250],
     ['balance', 2, 4_500],
     ['balance-deep', 5, 11_250],
@@ -41,6 +107,40 @@ describe('headless AI benchmark', () => {
     expect(plan.config.seconds).toBe(60);
     expect(plan.config.seed).toBe(731);
     expect(plan.plannedMatches).toBe(games);
+  }, 125_000);
+
+  it('plans the versus matrices against a full roster on every map', () => {
+    const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
+    expect(plan.config.matchups).toBe('versus');
+    expect(plan.config.seeds).toBe(5);
+    expect(plan.plannedMatches).toBe(2_500);
+    const deep = JSON.parse(run('--preset', 'versus-deep', '--dry-run'));
+    expect(deep.config.seeds).toBe(20);
+    expect(deep.plannedMatches).toBe(10_000);
+  }, 125_000);
+
+  it('requires --ai-version for versus runs but plans without one in dry runs', () => {
+    expect(() => run('--preset', 'versus', '--maps', 'default', '--characters', 'archer', '--difficulties', 'perfect', '--dry-run')).not.toThrow();
+    expect(() => run('--preset', 'versus', '--maps', 'default', '--characters', 'archer', '--difficulties', 'perfect'))
+      .toThrow('Versus presets compare the current AI against --ai-version');
+  }, 125_000);
+
+  it('seats both versions on the same character and difficulty with swapped seats', () => {
+    const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
+    const jobs = makeJobs(plan.config);
+    expect(jobs).toHaveLength(plan.plannedMatches);
+    for (let i = 0; i < jobs.length; i += 2) {
+      const a = jobs[i], b = jobs[i + 1];
+      expect(a.swap).toBe(false);
+      expect(b.swap).toBe(true);
+      expect(a.p1.version).toBeUndefined();
+      expect(a.p2.version).toBe('baseline');
+      expect(a.p1.character).toBe(a.p2.character);
+      expect(a.p1.difficulty).toBe(a.p2.difficulty);
+      expect(a.environmentSeed).toBe(b.environmentSeed);
+      expect(a.p1).toEqual(b.p2);
+      expect(a.p2).toEqual(b.p1);
+    }
   }, 125_000);
 
   it('preserves the seeds and order of the filtered two-seed Standard schedule', () => {
@@ -105,7 +205,7 @@ describe('headless AI benchmark', () => {
       const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
       const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
       expect(metadata.matches).toBe(6);
-      expect(metadata.schemaVersion).toBe(4);
+      expect(metadata.schemaVersion).toBe(5);
       expect(metadata.aiTiming.enabled).toBe(false);
       expect(metadata.completedMatches).toBe(6);
       expect(metadata.unfinishedMatches).toBe(0);
@@ -117,10 +217,28 @@ describe('headless AI benchmark', () => {
       expect(csv[0]).toContain('p1_environmentDamage');
       expect(csv[0]).toContain('p1_actions_attack_uses');
       expect(csv[0]).toContain('p2_damageByOrigin_opponent');
+      const behaviorRows = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
+      for (const row of behaviorRows.filter(row => row.group === 'all')) {
+        const players = rows.flatMap(match => match.players.filter((_, i) =>
+          (i === 0 ? match.p1 : match.p2).difficulty === row.key));
+        const totals = players.reduce((total, { behavior }) => ({
+          idleTicks: total.idleTicks + behavior.idleTicks,
+          ticks: total.ticks + behavior.ticks,
+        }), { idleTicks: 0, ticks: 0 });
+        expect(row.meanIdleRate).toBeCloseTo(totals.idleTicks / totals.ticks, 12);
+      }
       for (const row of rows) {
         for (const p of row.players) {
           expect(p.environmentDamage).toBeCloseTo(p.damageByKind.environment + p.environmentBurnDamage, 8);
           expect(Object.values(p.damageByOrigin as Record<string, number>).reduce((a, b) => a + b, 0)).toBeCloseTo(p.receivedDamage, 8);
+          expect(p.behavior.ticks).toBeGreaterThan(0);
+          expect(p.behavior.idleRate).toBeGreaterThanOrEqual(0);
+        }
+        const emitted = row.players.flatMap((p: { attackDeliveries?: Record<string, { emitted: number; finished: number; outcomes: Record<string, number> }> }) =>
+          Object.values(p.attackDeliveries ?? {}));
+        for (const delivery of emitted) {
+          expect(delivery.finished).toBeLessThanOrEqual(delivery.emitted);
+          expect(Object.values(delivery.outcomes).reduce((a: number, b: number) => a + b, 0)).toBe(delivery.finished);
         }
       }
       const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
@@ -211,7 +329,7 @@ describe('headless AI benchmark', () => {
         }
       }
       const metadata = JSON.parse(readFileSync(join(profiled, 'metadata.json'), 'utf8'));
-      expect(metadata.schemaVersion).toBe(4);
+      expect(metadata.schemaVersion).toBe(5);
       expect(metadata.aiTiming.enabled).toBe(true);
       expect(metadata.aiTiming.internalEnabled).toBe(false);
       expect(metadata.aiTiming.histogramBucketUpperMs).toHaveLength(64);
@@ -283,11 +401,89 @@ describe('headless AI benchmark', () => {
         if (!row.completedGames) {
           expect(row.winRate).toBeNull();
           expect(row.scoreRate).toBeNull();
+        } else {
+          expect(row.winRateCI.low).toBeLessThanOrEqual(row.winRate);
+          expect(row.winRateCI.high).toBeGreaterThanOrEqual(row.winRate);
         }
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 125_000);
+
+  it('records replay input logs that reproduce identical re-simulated matches', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mat-die-replay-'));
+    const out = join(dir, 'results');
+    try {
+      run('--preset', 'smoke', '--characters', 'archer,gladiator', '--seconds', '2',
+        '--workers', '1', '--replay', '--out', out);
+      const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+      expect(rows.every((row: { replayFile?: string }) => typeof row.replayFile === 'string')).toBe(true);
+      expect(readFileSync(join(out, 'replays', '0.json'), 'utf8')).toContain('"p1Inputs"');
+      const engine = loadEngine(await bundleEngine());
+      for (const row of rows) {
+        const replay = JSON.parse(readFileSync(join(out, 'replays', row.id + '.json'), 'utf8'));
+        const result = resimulateMatch(engine, replay);
+        expect(result.ticks).toBe(replay.ticks);
+        expect(result.winner).toBe(replay.winner);
+        expect(result.finalHealth).toEqual(replay.finalHealth);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 125_000);
+
+  it('seats the loaded version AI against the current AI in one versus match', () => {
+    // Self-duel: the checkout's own AI as version B exercises the cross-version
+    // loading path; frozen baseline fixtures slot into the same path.
+    const versionSource = fileURLToPath(new URL('../..', import.meta.url));
+    const dir = mkdtempSync(join(tmpdir(), 'mat-die-versus-'));
+    const out = join(dir, 'results');
+    try {
+      run('--preset', 'versus', '--characters', 'gladiator', '--difficulties', 'perfect',
+        '--maps', 'default', '--seeds', '1', '--seconds', '2', '--workers', '1',
+        '--ai-version', versionSource, '--out', out);
+      const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        const versions = [row.p1.version ?? 'current', row.p2.version ?? 'current'].sort();
+        expect(versions).toEqual(['baseline', 'current']);
+        expect(row.p1.character).toBe(row.p2.character);
+        expect(row.p1.difficulty).toBe(row.p2.difficulty);
+        for (const player of row.players) {
+          expect(player.decisions).toBeGreaterThan(0);
+          expect(player.behavior.ticks).toBeGreaterThan(0);
+        }
+      }
+      const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
+      expect(metadata.aiVersionSha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(metadata.versusSeats).toBeDefined();
+      const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
+      expect(summary.some((row: { group: string }) => row.group === 'versusVersion')).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 125_000);
+
+  it('loads frozen AI bundle files and rejects bundles with missing exports', async () => {
+    const { loadAIVersion } = await import('./ai-benchmark/bundle.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'mat-die-version-'));
+    try {
+      const stub = join(dir, 'stub.cjs');
+      writeFileSync(stub, Object.entries({
+        createDifficultySession: '() => ({})', createDifficultyRuntime: '() => ({})',
+        stepDifficulty: '() => ({})', decideAI: '() => ({})', prepareAIFrame: '() => ({})',
+        createOpponentModel: '() => ({})', observeOpponent: '(m) => m', resetObservation: '(m) => m',
+      }).map(([name, body]) => `exports.${name} = ${body};`).join('\n'));
+      const version = await loadAIVersion(stub);
+      expect(typeof version.api.stepDifficulty).toBe('function');
+      expect(version.bundleSha256).toMatch(/^[0-9a-f]{64}$/);
+      const incomplete = join(dir, 'incomplete.cjs');
+      writeFileSync(incomplete, 'exports.decideAI = () => ({});');
+      await expect(loadAIVersion(incomplete)).rejects.toThrow('missing exports');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
 });

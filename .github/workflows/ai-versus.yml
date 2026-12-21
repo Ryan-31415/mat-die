@@ -1,0 +1,92 @@
+name: AI Versus Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_ref:
+        description: 'Baseline commit SHA, branch or tag in this repository'
+        required: true
+        type: string
+      preset:
+        description: 'Benchmark size'
+        required: true
+        default: versus
+        type: choice
+        options:
+          - versus
+          - versus-deep
+      difficulties:
+        description: 'Comma-separated difficulty IDs (blank = all)'
+        required: false
+        type: string
+      characters:
+        description: 'Comma-separated character IDs (blank = all)'
+        required: false
+        type: string
+      maps:
+        description: 'Comma-separated map IDs (blank = all)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  versus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Checkout baseline
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.baseline_ref }}
+          path: baseline
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            candidate/package-lock.json
+            baseline/package-lock.json
+      - name: Install candidate dependencies
+        working-directory: candidate
+        run: npm ci
+      - name: Install baseline dependencies
+        working-directory: baseline
+        run: npm ci
+      - name: Run AI versus benchmark
+        working-directory: candidate
+        shell: bash
+        env:
+          PRESET: ${{ inputs.preset }}
+          DIFFICULTIES: ${{ inputs.difficulties }}
+          CHARACTERS: ${{ inputs.characters }}
+          MAPS: ${{ inputs.maps }}
+          OUT_DIR: ${{ runner.temp }}/ai-versus-results
+        run: |
+          set -euo pipefail
+          case "$PRESET" in
+            versus|versus-deep) ;;
+            *) echo "Invalid versus preset" >&2; exit 1 ;;
+          esac
+          args=(--preset "$PRESET" --ai-version ../baseline)
+          if [[ -n "$DIFFICULTIES" ]]; then args+=(--difficulties "$DIFFICULTIES"); fi
+          if [[ -n "$CHARACTERS" ]]; then args+=(--characters "$CHARACTERS"); fi
+          if [[ -n "$MAPS" ]]; then args+=(--maps "$MAPS"); fi
+          npm run bench:ai -- "${args[@]}" --dry-run
+          npm run bench:ai -- "${args[@]}" --out "$OUT_DIR"
+          node -e 'const fs = require("node:fs"); const cp = require("node:child_process"); const sha = path => cp.execFileSync("git", ["-C", path, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(); fs.writeFileSync(process.env.OUT_DIR + "/comparison-refs.json", JSON.stringify({ candidate: sha("."), baseline: sha("../baseline") }, null, 2) + "\n");'
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-versus-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ai-versus-results/
+          if-no-files-found: error
+          retention-days: 14
