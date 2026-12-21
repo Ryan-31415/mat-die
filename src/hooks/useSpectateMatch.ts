@@ -12,6 +12,7 @@ export function useSpectateMatch(speed: number) {
   const session = useRef<Session | null>(null);
   const [generation, setGeneration] = useState(0);
   const [phase, setPhase] = useState<SpectatePhase>('ready');
+  const [actualSpeed, setActualSpeed] = useState(0);
   const [state, setState] = useState<GameEngineState | null>(null);
   const [progress, setProgress] = useState<MatchProgress>(initialMatchProgress);
   const [statistics, setStatistics] = useState<{ round: SideStats; total: SideStats }>({ round: [{}, {}], total: [{}, {}] });
@@ -49,6 +50,7 @@ export function useSpectateMatch(speed: number) {
     const s = session.current;
     if (!s) return;
     let frameId = 0, last = performance.now(), carry = 0, lastStats = last;
+    let sampleStart = last, sampleTicks = 0;
     const frame = (now: number) => {
       if (session.current !== s) return;
       const elapsed = Math.max(0, now - last);
@@ -68,6 +70,12 @@ export function useSpectateMatch(speed: number) {
         carry -= LOGIC_TICK_MS;
         count++;
       }
+      sampleTicks += count;
+      if (now - sampleStart >= 500) {
+        setActualSpeed(sampleTicks * LOGIC_TICK_MS / (now - sampleStart));
+        sampleStart = now;
+        sampleTicks = 0;
+      }
       if (count) {
         const refresh = now - lastStats >= 200 || s.finished || round !== s.state.combatVisual.roundId || winner !== s.state.roundWinner;
         publish(s, refresh);
@@ -76,6 +84,7 @@ export function useSpectateMatch(speed: number) {
       if (!s.finished) frameId = requestAnimationFrame(frame);
     };
     const visibility = () => { if (document.hidden) { publish(s, true); setPhase('paused'); } };
+    setActualSpeed(0);
     frameId = requestAnimationFrame(frame);
     document.addEventListener('visibilitychange', visibility);
     return () => {
@@ -83,5 +92,5 @@ export function useSpectateMatch(speed: number) {
       document.removeEventListener('visibilitychange', visibility);
     };
   }, [phase, speed, publish, generation]);
-  return { session, phase, state, progress, statistics, start, reset, pause, singleStep };
+  return { session, phase, state, progress, statistics, actualSpeed: phase === 'running' ? actualSpeed : 0, start, reset, pause, singleStep };
 }

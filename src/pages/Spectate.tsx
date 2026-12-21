@@ -187,6 +187,7 @@ const Spectate = () => {
           <label className="flex items-center gap-1 text-sm">배속
             <select className="h-9 rounded-md border bg-background px-2" value={config.speed} onChange={e => patch({ speed: Number(e.target.value) })}>{SPEEDS.map(n => <option key={n} value={n}>{n}x</option>)}</select>
           </label>
+          {!ready && !finished && <span className="text-xs text-muted-foreground" title="최근 0.5초간 실제 진행된 시뮬레이션 틱 기준">실제 {game.actualSpeed.toFixed(2)}x</span>}
           <Button variant="outline" onClick={toggleFocus}>{focus ? <Minimize className="w-4 h-4 mr-1"/> : <Maximize className="w-4 h-4 mr-1"/>}{focus ? '전체 화면 종료' : '전체 화면'}</Button>
           {!ready && !finished && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
           {ready && <Button variant="ghost" onClick={() => { const c = defaultConfig(); setConfig(c); setSeedText(String(c.seed)); }}><RotateCcw className="w-4 h-4 mr-1"/>기본값</Button>}

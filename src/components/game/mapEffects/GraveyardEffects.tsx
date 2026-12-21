@@ -31,7 +31,8 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime 
                   background: `rgba(255, 255, 100, ${0.1 + (elapsed / 1500) * 0.2})`,
                   borderLeft: '2px dashed rgba(255, 255, 0, 0.5)',
                   borderRight: '2px dashed rgba(255, 255, 0, 0.5)',
-                  animation: elapsed > 1000 ? 'pulse 0.2s infinite' : undefined,
+                  animationName: elapsed > 1000 ? 'pulse' : 'none',
+                  animationDuration: '0.2s', animationIterationCount: 'infinite',
                   ...sampleAnimation(elapsed - 1000),
                 }}
               />
