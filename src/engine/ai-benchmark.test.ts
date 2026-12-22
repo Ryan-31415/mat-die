@@ -112,12 +112,12 @@ describe('headless AI benchmark', () => {
   it('plans the versus matrices against a full roster on every map', () => {
     const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
     expect(plan.config.matchups).toBe('versus');
-    expect(plan.config.seeds).toBe(5);
+    expect(plan.config.seeds).toBe(3);
     expect(plan.config.versusSeedDesign).toBe('crossed-v1');
-    expect(plan.plannedMatches).toBe(5_000);
+    expect(plan.plannedMatches).toBe(3_000);
     const deep = JSON.parse(run('--preset', 'versus-deep', '--dry-run'));
-    expect(deep.config.seeds).toBe(20);
-    expect(deep.plannedMatches).toBe(20_000);
+    expect(deep.config.seeds).toBe(10);
+    expect(deep.plannedMatches).toBe(10_000);
   }, 125_000);
 
   it('requires --ai-version for versus runs but plans without one in dry runs', () => {
