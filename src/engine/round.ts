@@ -248,8 +248,10 @@ export function createRound(config: RoundConfig) {
     else if (players[0].health <= 0) roundWinner = 2;
     else if (players[1].health <= 0) roundWinner = 1;
     else if (timeLimit > 0 && newTimeRemaining <= 0) {
-      if (players[0].health === players[1].health) roundWinner = 'draw';
-      else roundWinner = players[0].health > players[1].health ? 1 : 2;
+      const p1Ratio = players[0].health / players[0].maxHealth;
+      const p2Ratio = players[1].health / players[1].maxHealth;
+      if (Math.abs(p1Ratio - p2Ratio) <= Number.EPSILON) roundWinner = 'draw';
+      else roundWinner = p1Ratio > p2Ratio ? 1 : 2;
     }
     if (roundWinner && diagnostics) {
       // Unresolved attacks are finalized; entities still in flight are censored.
