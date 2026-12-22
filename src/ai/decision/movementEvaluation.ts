@@ -219,7 +219,7 @@ export function createMovementEvaluator({
         if (wind !== null) kx += wind;
       }
       trajectory?.push({ ...point });
-      if (archerTactics && !firePoint && fireAtMs <= (archerPreparation ? Math.max(world.deltaTime * 2, Math.min(120, forecastHorizon * 500)) : world.deltaTime * 2) && elapsed * 1000 >= Math.max(0, fireAtMs)) {
+      if (archerTactics && !firePoint && fireAtMs <= (archerPreparation ? Math.max(world.deltaTime * 2, Math.min(300, forecastHorizon * 500)) : world.deltaTime * 2) && elapsed * 1000 >= Math.max(0, fireAtMs)) {
         firePoint = { x: point.x, y: point.y, facingRight: step === 1 ? start.facingRight
           : action.direction ? action.direction > 0 : start.facingRight, leadMs: Math.max(0, elapsed * 1000 - world.deltaTime) };
       }
@@ -388,7 +388,7 @@ export function createMovementEvaluator({
             benefit += player.character!.attackDamage * 1.3 * traits.aggression;
           }
         }
-      } else if ((!archerPreparation || fireAtMs > Math.max(world.deltaTime * 2, Math.min(120, forecastHorizon * 500))) && opponentInRange && !opponent.isInvulnerable && !opponent.isEvading && !shieldFront && player.attackCooldownRemaining <= elapsed * 1000 && Math.abs(point.y - targets[step].y) < 30 && Math.abs(point.x - targets[step].x) < (id === 'hunter' ? 275 : player.character!.attackRange)) benefit += player.character!.attackDamage * (player.napalmDuration > elapsed * 1000 ? 2.5 : 1.3) * traits.aggression / frame.steps;
+      } else if (!archerPreparation && opponentInRange && !opponent.isInvulnerable && !opponent.isEvading && !shieldFront && player.attackCooldownRemaining <= elapsed * 1000 && Math.abs(point.y - targets[step].y) < 30 && Math.abs(point.x - targets[step].x) < (id === 'hunter' ? 275 : player.character!.attackRange)) benefit += player.character!.attackDamage * (player.napalmDuration > elapsed * 1000 ? 2.5 : 1.3) * traits.aggression / frame.steps;
       if (mapId === 'graveyard') risk += Math.max(0, FLOOR_Y - point.y) / 4000 / frame.steps;
       if (profile) benefitMs += performance.now() - sectionStarted;
     }

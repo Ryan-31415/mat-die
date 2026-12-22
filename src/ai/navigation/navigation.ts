@@ -5,7 +5,7 @@ import { BAT_RETURN_FRACTION,basicMeleeGeometry,clampPlayerX,FLOOR_Y,playerMoveS
 import { overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observation/world';
 import { createAIMemory,type AIMemory,type Strategy } from '@/ai/difficulty/state';
 import type { TacticalAdaptation } from '@/ai/navigation/tacticalAdaptation';
-import { matchupTactics } from '@/ai/navigation/matchup';
+import { matchupTactics,opponentLineRisk } from '@/ai/navigation/matchup';
 import { NEUTRAL_AI_TRAITS,type AITraits } from '@/types/ai';
 
 export interface Point { x: number; y: number }
@@ -99,6 +99,7 @@ function zoneGoal(player: Player, zone: { x: number; y: number; width: number; h
 export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation) {
   const { now, mapId, roundTimeRemaining } = frame.world;
   const memory = { ...(previous ?? createAIMemory(player, now)) };
+  memory.tacticalAdaptation = tactical ? { ...tactical } : undefined;
   const character = player.character!;
   const distance = Math.hypot(player.x - opponent.x, player.y - opponent.y);
   const low = player.health < player.maxHealth * 0.35 * traits.recovery;
@@ -205,28 +206,63 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const escapeDanger = memory.goal && (zoneRisk(memory.goal) > 0 || frame.world.lightningStrikes.some(s => !s.struck &&
     now - s.warningStart > 800 && Math.abs(memory.goal!.x + PLAYER_SIZE / 2 - s.x) < 60));
   if (escapeDanger) { memory.escapeUntil = now; memory.goalUntil = 0; }
-  // A temporary ranged alternative must be supported by a real platform and
-  // cannot override escape, recovery, flank, flight or an urgent finish.
+  // The tactical destination survives a jump and small enemy height changes.
+  // It is not a commitment to an input: ordinary risk evaluation remains active.
   let tacticalGoal: Point | undefined;
-  if (tactical?.mode && now < tactical.holdUntil && now >= memory.escapeUntil &&
+  const adaptation = memory.tacticalAdaptation;
+  if (adaptation?.mode && now < adaptation.holdUntil && now >= memory.escapeUntil &&
       target === opponent && !danger && !direct && !isMelee(character.id) &&
       strategy === 'pressure' && !needsDamageSoon && !finishWindow && !player.rootDuration &&
       !player.isFlying && Math.abs(player.x - opponent.x) >= 180) {
-    const platform = support(player, frame.world.platforms);
-    if (platform && platform.id !== memory.failedPlatform && (mapId !== 'volcano' || platform.id !== 'ground') &&
-        platform.width >= PLAYER_SIZE + 8) {
-      const side = Math.sign(player.x - opponent.x) || 1;
-      const spacing = tactical.mode === 'reposition' ? Math.min(character.attackRange * 0.8, preferred + 90) : preferred;
-      const x = clampPlayerX(Math.max(platform.x + 4,
-        Math.min(platform.x + platform.width - PLAYER_SIZE - 4, opponent.x + side * spacing)));
-      const alternative = { x, y: platform.y - PLAYER_SIZE };
-      if (Math.abs(alternative.x - opponent.x) <= character.attackRange &&
-          Math.abs(alternative.y - opponent.y) <= 120 && zoneRisk(alternative) === 0 &&
-          !frame.world.lightningStrikes.some(s => !s.struck && Math.abs(s.x - alternative.x - PLAYER_SIZE / 2) < 60))
-        tacticalGoal = alternative;
+    const { platforms } = frame.world;
+    const current = support(player, platforms);
+    const eligiblePlatform = (p: Platform) => p.id !== memory.failedPlatform &&
+      (mapId !== 'volcano' || p.id !== 'ground') && p.width >= PLAYER_SIZE + 8;
+    const safePosition = (p: Point) => Math.abs(p.x - opponent.x) >= 120 &&
+      Math.abs(p.x - opponent.x) <= character.attackRange &&
+      Math.abs(p.y - opponent.y) <= 160 && zoneRisk(p) === 0 &&
+      !frame.world.lightningStrikes.some(s => !s.struck && Math.abs(s.x - p.x - PLAYER_SIZE / 2) < 60);
+    const cached = adaptation.position;
+    if (cached && platforms.some(p => p.id === cached.platformId && eligiblePlatform(p) &&
+      cached.x >= p.x && cached.x + PLAYER_SIZE <= p.x + p.width && cached.y === p.y - PLAYER_SIZE) &&
+      safePosition(cached)) {
+      tacticalGoal = cached;
+    } else {
+      delete adaptation.position;
+      if (current) {
+        const side = Math.sign(player.x - opponent.x) || 1;
+        const spacing = adaptation.mode === 'reposition' ? Math.min(character.attackRange * 0.8, preferred + 90) : preferred;
+        let lowest = Infinity;
+        // Use the existing navigation reachability test. Only immediate
+        // neighbors are considered, not arbitrary/unreachable firing positions.
+        for (const platform of platforms) {
+          if (!eligiblePlatform(platform) || platform !== current &&
+              (adaptation.mode !== 'reposition' || minimumSpeed(player, platform) > playerMoveSpeed(player, now))) continue;
+          const x = clampPlayerX(Math.max(platform.x + 4,
+            Math.min(platform.x + platform.width - PLAYER_SIZE - 4, opponent.x + side * spacing)));
+          const candidate = { x, y: platform.y - PLAYER_SIZE, platformId: platform.id };
+          if (!safePosition(candidate) || Math.sign(candidate.x - opponent.x) !== side) continue;
+          const change = Math.abs(candidate.y - player.y);
+          // This long-range goal heuristic is intentionally separate from the
+          // actual projectile opportunity evaluated for short-horizon actions.
+          const score = Math.abs(Math.abs(candidate.x - opponent.x) - spacing) * 0.5 +
+            Math.hypot(candidate.x - player.x, candidate.y - player.y) * 0.22 +
+            Math.abs(candidate.y - opponent.y) * 0.10 +
+            opponentLineRisk(opponent, candidate, opponent, 0, now) -
+            (adaptation.mode === 'reposition' && change >= PLAYER_SIZE ? 35 : 0);
+          if (score < lowest) { lowest = score; adaptation.position = candidate; }
+        }
+        tacticalGoal = adaptation.position;
+      }
     }
+    // Follow the established pathfinder until the destination's ledge is
+    // reached. Once there, keep the exact supported position, not enemy y.
+    if (tacticalGoal && current?.id !== adaptation.position?.platformId)
+      tacticalGoal = navigationGoal(player, tacticalGoal, frame, 0, memory.failedPlatform);
+  } else if (adaptation) {
+    delete adaptation.position;
   }
-  const signature = `${frame.signature}:${strategy}:${Math.round(target.x / 50)}:${tacticalGoal ? 'independent:' + tacticalGoal.y : Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
+  const signature = `${frame.signature}:${strategy}:${tacticalGoal ? Math.round(tacticalGoal.x / 50) : Math.round(target.x / 50)}:${tacticalGoal ? 'independent:' + adaptation?.mode + ':' + adaptation?.position?.platformId + ':' + tacticalGoal.y : Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
   const reuse = memory.goal && now < memory.goalUntil && memory.goalSignature === signature && !danger;
   let goal = reuse ? memory.goal! :
     tacticalGoal ?? (direct ? target : navigationGoal(player, target, frame, preferred, memory.failedPlatform));

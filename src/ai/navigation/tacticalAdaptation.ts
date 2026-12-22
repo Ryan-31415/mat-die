@@ -8,6 +8,7 @@ export interface TacticalAdaptation {
   holdUntil: number;
   retryAt: number;
   mode?: 'hold-height' | 'reposition';
+  position?: { x: number; y: number; platformId: string };
 }
 
 export const advancedTactics = (p: AIParameters) =>
@@ -18,8 +19,11 @@ export const advancedTactics = (p: AIParameters) =>
 export function verticalReversals(samples: readonly Observation[], now: number): number {
   let anchor: Observation | undefined, last: Observation | undefined;
   let direction = 0, reversals = 0;
-  for (const sample of samples) {
-    if (sample.time < now - 1600 || sample.time > now) continue;
+  let first = samples.length;
+  while (first > 0 && samples[first - 1].time >= now - 1600) first--;
+  for (let i = first; i < samples.length; i++) {
+    const sample = samples[i];
+    if (sample.time > now) continue;
     if (sample.disabled || last && (sample.time - last.time > 250 || sample.time <= last.time ||
       Math.abs(sample.y - last.y) > 100)) {
       anchor = undefined; direction = 0; reversals = 0; last = undefined;
@@ -50,9 +54,10 @@ export function updateTacticalAdaptation(previous: TacticalAdaptation | undefine
     previous.selfHealth - selfHealth - (previous.enemyHealth - enemyHealth) >= 5;
   if (now - previous.sampledAt >= 1500)
     next = { ...next, sampledAt: now, selfHealth, enemyHealth };
-  if (now >= next.holdUntil) delete next.mode;
+  if (now >= next.holdUntil) { delete next.mode; delete next.position; }
   if (now >= next.retryAt && (losing || repetitive)) {
     next.mode = losing ? 'reposition' : 'hold-height';
+    delete next.position;
     next.holdUntil = now + 500;
     next.retryAt = now + 1400;
   }

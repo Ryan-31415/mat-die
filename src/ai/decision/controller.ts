@@ -36,6 +36,9 @@ export interface PositionDecision {
   /** Final controller intent before difficulty input precision and delay are applied. */
   executed: { action: Action; attack: boolean; skill: boolean; risk: number };
   movementCandidates: { action: Action; risk: number; benefit: number; score: number }[];
+  /** Optional decision-level evidence, not actual engine hit/emission counts. */
+  tactical?: { verticalReversals: number; mode?: 'hold-height' | 'reposition'; destination?: { x: number; y: number };
+    shotForecasts: number; automaticFireDue: boolean; facingCorrection: boolean; shotOutcome?: ArcherShotOutcome['kind'] };
   /** Historical stage-three sidecars only; the restored policy does not emit this field. */
   rangedWork?: { movementEvaluations: number; scatterCalls: number; rocketCalls: number };
 }
@@ -73,7 +76,6 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const tactical = adaptive ? updateTacticalAdaptation(previous?.tacticalAdaptation, now, player.health, opponent.health,
     reversals >= 2, mapId === 'default', true) : undefined;
   const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical);
-  memory.tacticalAdaptation = tactical;
   if (profile) profile('goal', performance.now() - goalStarted);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
@@ -87,7 +89,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   for (const direction of [0, -1, 1] as Direction[]) {
     candidates.push({ direction, jump: false, drop: false });
     if (canJump || player.isFlying) candidates.push({ direction, jump: true, drop: false });
-    if (player.isFlying || (currentPlatform?.type === 'one-way' && (goal.y > player.y + 40 || strategy === 'escape' || advanced && id === 'archer') && !player.isJumping)) candidates.push({ direction, jump: false, drop: true });
+    if (player.isFlying || (currentPlatform?.type === 'one-way' && (goal.y > player.y + 40 || strategy === 'escape' || advanced && id === 'archer' &&
+        (player.attackCooldownRemaining <= 300 || (player.archerBurstRemaining ?? 0) > 0 || !!tactical?.mode)) && !player.isJumping)) candidates.push({ direction, jump: false, drop: true });
   }
   const evaluated = candidates.map(action => evaluate(action));
   let best = evaluated.reduce((a, b) => a.score <= b.score ? a : b);
@@ -153,12 +156,13 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   // facing candidate only if it does not increase predicted danger.
   const burstDue = archerTactics && player.archerBurstRemaining > 0 && !player.isSilenced &&
     (player.archerBurstCooldown ?? 0) <= world.deltaTime;
-  if (burstDue) {
+  const beforeBurstFacing = best;
+  if (burstDue && strategy !== 'escape') {
     const target = targetAt(frame.times[1]);
     best = saferFacingCandidate(best, evaluated, candidate => {
       const origin = candidate.firePoint;
-      return !!origin && Math.abs(target.x - origin.x) < PLAYER_SIZE / 2 ||
-        !!origin && (target.x >= origin.x) === origin.facingRight;
+      return !!origin && (Math.abs(target.x - origin.x) < PLAYER_SIZE / 2 ||
+        (target.x >= origin.x) === origin.facingRight);
     });
   }
   if (best.firePoint && best.firePoint.leadMs <= world.deltaTime)
@@ -178,11 +182,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         ? advanced ? shotFor(turn) : archerShots.get(actionKey(turn.action)) : undefined;
     }
   }
-  if (profile) profile('movementSelection', performance.now() - movementStarted);
   if (advanced && archerTactics && !selectedArcherShot && !burstDue && player.attackCooldownRemaining <= 0 && strategy !== 'escape') {
     const candidate = evaluated.find(c => actionKey(c.action) === actionKey(chosen));
     if (candidate?.firePoint && candidate.firePoint.leadMs <= world.deltaTime) selectedArcherShot = shotFor(candidate);
   }
+  if (profile) profile('movementSelection', performance.now() - movementStarted);
   const combatStarted = profile ? performance.now() : 0;
   const proposedCombat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, options,
     selectedArcherShot);
@@ -228,6 +232,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       goal: { ...goal, platformId: support(goal, platforms)?.id }, forecastLanding,
       patterns: { samples: model.samples.length, jumps: model.jumpCount, jumpCadences: model.jumpCadenceCount,
         reactions: model.reactionCount, reactionJumps: model.reactionJump, turns: model.turnCount },
+      ...(advanced || burstDue ? { tactical: { verticalReversals: reversals,
+        mode: memory.tacticalAdaptation?.mode,
+        destination: memory.tacticalAdaptation?.position ? { x: memory.tacticalAdaptation.position.x, y: memory.tacticalAdaptation.position.y } : undefined,
+        shotForecasts: archerShots.size, automaticFireDue: burstDue, facingCorrection: beforeBurstFacing !== best,
+        shotOutcome: selectedArcherShot?.kind } } : {}),
       executed: { action: { ...finalAction }, attack: combat.attack, skill: combat.skill, risk: finalRisk },
       movementCandidates: evaluated.map(candidate => ({ action: { ...candidate.action }, risk: candidate.risk,
         benefit: candidate.benefit, score: candidate.score })),
