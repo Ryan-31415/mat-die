@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { trackStagnation } from './tracker';
+import { confirmStagnationInput, trackStagnation } from './tracker';
 import { canAdoptStagnationPlan, stagnationGoal, stagnationScore } from './policy';
-import { decideAI, type PositionDecision } from '@/ai/decision/controller';
+import { decideAI, emptyAIKeys, type PositionDecision } from '@/ai/decision/controller';
 import { createInitialPlayer, CHARACTERS } from '@/types/game';
 import { MAPS } from '@/types/map';
 import { createAISettings, NEUTRAL_AI_TRAITS } from '@/types/ai';
@@ -112,5 +112,28 @@ describe('stagnation intervention safeguards', () => {
       expect(current.rng).toBe(baseline.rng);
     }
     expect(run(true)).toEqual(current);
+  });
+});
+
+describe('stagnation input accounting', () => {
+  it('counts only matching applied movement, ignores expired intent and prevents double counting', () => {
+    const pending: StagnationMemory = { ...simulate(() => ({})), last: sample(10000), attempts: 1, attemptAt: 10000,
+      pendingAttempt: { selectedAt: 10000, movement: [false, true, false, false] } };
+    const idle = emptyAIKeys();
+    expect(confirmStagnationInput(pending, idle, 1, 10100)).toBe(pending);
+    expect(confirmStagnationInput(pending, { ...idle, arrowRight: true }, 1, 10100)).toBe(pending);
+    const expired = confirmStagnationInput(pending, idle, 1, 11201);
+    expect(expired.pendingAttempt).toBeUndefined();
+    expect(expired.appliedAttempts).toBe(0);
+    const applied = confirmStagnationInput(pending, { ...idle, d: true }, 1, 10400);
+    expect(applied.appliedAttempts).toBe(1);
+    expect(confirmStagnationInput(applied, { ...idle, d: true }, 1, 10500)).toBe(applied);
+    expect(pending.appliedAttempts).toBe(0);
+    const oldContact = trackStagnation(applied, sample(10200, { enemyHealth: 90, ownThreat: true }));
+    expect(oldContact.appliedResolved).toBe(0);
+    const newContact = trackStagnation(oldContact, sample(10500, { enemyHealth: 80, ownThreat: true }));
+    expect(newContact.appliedResolved).toBe(1);
+    expect(trackStagnation(newContact, sample(10600, { enemyHealth: 70, ownThreat: true })).appliedResolved).toBe(1);
+    expect(confirmStagnationInput(pending, { ...idle, arrowRight: true }, 2, 10400).appliedAttempts).toBe(1);
   });
 });

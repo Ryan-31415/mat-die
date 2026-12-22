@@ -35,7 +35,9 @@ export default function SpectateStats({ stats }: { stats: Stats }) {
           {rows([['stagnation.count', '발생 횟수'], ['stagnation.seconds', '누적 시간(초)'],
             ['stagnation.longestSeconds', '최대 지속(초)'], ['stagnation.staticSeconds', '정적 교착(초)'],
             ['stagnation.dynamicSeconds', '동적 교착(초)'], ['stagnation.strategicSeconds', '전략적 대기(초)'],
-            ['stagnation.attempts', '해소 시도'], ['stagnation.resolved', '유효 교전 재개']])}
+            ['stagnation.attempts', '해소 의도 선택'], ['stagnation.resolved', '의도 선택 후 교전 재개']])}
+          {stats['stagnation.appliedAttempts'] !== undefined && rows([['stagnation.appliedAttempts', '해소 입력 적용'],
+            ['stagnation.appliedResolved', '입력 적용 후 교전 재개']])}
         </>}
         <h4 className="text-xs font-semibold">행동 단위 피해 및 명중</h4>
         {rows(Object.entries(actions).flatMap(([k, name]) => [['action.' + k + '.damage', name + ' 피해'], ['action.' + k + '.hits', name + ' 명중 행동']] as [string, string][]))}

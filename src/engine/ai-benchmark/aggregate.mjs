@@ -123,6 +123,11 @@ function summarize(results, matchups) {
       summary.count += p.stagnationCount; summary.longest = Math.max(summary.longest, p.longestStagnationMs);
       summary.staticMs += p.staticStagnationMs; summary.dynamicMs += p.dynamicStagnationMs;
       summary.strategicMs += p.strategicWaitMs; summary.attempts += p.resolutionAttempts; summary.resolved += p.resolvedStagnations;
+      if (p.appliedResolutionAttempts !== undefined) {
+        summary.appliedGames = (summary.appliedGames ?? 0) + 1;
+        summary.appliedAttempts = (summary.appliedAttempts ?? 0) + p.appliedResolutionAttempts;
+        summary.appliedResolved = (summary.appliedResolved ?? 0) + p.appliedResolvedStagnations;
+      }
     }
     groups.set(id, row);
   };
@@ -198,7 +203,9 @@ function summarizeRow({ _aiTiming, _decisionSamples, _behavior, _stagnation, ...
       longestStagnationMs: t.longest, meanStaticStagnationMs: t.staticMs / t.games,
       meanDynamicStagnationMs: t.dynamicMs / t.games, meanStrategicWaitMs: t.strategicMs / t.games,
       resolutionAttempts: t.attempts, resolvedStagnations: t.resolved,
-      resolutionRate: t.attempts ? t.resolved / t.attempts : null });
+      resolutionRate: t.attempts ? t.resolved / t.attempts : null,
+      ...(t.appliedGames ? { appliedStagnationGames: t.appliedGames, appliedResolutionAttempts: t.appliedAttempts,
+        appliedResolvedStagnations: t.appliedResolved, appliedResolutionRate: t.appliedAttempts ? t.appliedResolved / t.appliedAttempts : null } : {}) });
   }
   void matchups;
   return result;

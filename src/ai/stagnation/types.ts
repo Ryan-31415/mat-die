@@ -17,6 +17,11 @@ export interface StagnationMemory {
   count: number; totalMs: number; staticMs: number; dynamicMs: number; strategicMs: number;
   longestMs: number; episodeMs: number;
   attempts: number; resolved: number;
+  /** Applied inputs are measured separately from selected intentions. */
+  appliedAttempts?: number;
+  appliedResolved?: number;
+  appliedAt?: number;
+  pendingAttempt?: { selectedAt: number; movement: [boolean, boolean, boolean, boolean] };
   proposals?: number;
   pressure?: number;
   attemptAt?: number;

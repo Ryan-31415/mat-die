@@ -12,7 +12,7 @@ import { AI_PRESETS,NEUTRAL_AI_TRAITS,type AIDecisionOptions } from '@/types/ai'
 import { archerShotOutcome,type ArcherShotOutcome } from '@/ai/tactics/archerShot';
 
 import { canAdoptStagnationPlan, observeStagnation, stagnationGoal, stagnationPressure } from '@/ai/stagnation/policy';
-import { trackStagnation } from '@/ai/stagnation/tracker';
+import { movementKeys, trackStagnation } from '@/ai/stagnation/tracker';
 import type { StagnationKind } from '@/ai/stagnation/types';
 
 export type Action = { direction: Direction; jump: boolean; drop: boolean };
@@ -78,6 +78,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const pressure = stagnationPressure(memory.stagnation, frame, player, parameters, traits);
   if (memory.stagnation) memory.stagnation.pressure = pressure;
   const proposal = memory.stagnation && stagnationGoal(memory.stagnation, pressure, frame, player, opponent, selectedGoal.goal, preferred, strategy, ninjaSpacing, protectedGoal);
+  if (!proposal && memory.stagnation) memory.stagnation.pendingAttempt = undefined;
   if (profile) profile('goal', performance.now() - goalStarted);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
@@ -189,10 +190,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (!alternative && memory.stagnation) {
       memory.stagnation.target = undefined;
       memory.stagnation.targetUntil = undefined;
+      memory.stagnation.pendingAttempt = undefined;
       memory.stagnation.retryAt = now + 600;
     }
   } else chosenPlan = plan(goal, false);
-  const { forecastHorizon, targetAt, currentPlatform, evaluated, best, priorMovement, sameMovementGoal, forcedMovement,
+  const { evaluate, forecastHorizon, targetAt, currentPlatform, evaluated, best, priorMovement, sameMovementGoal, forcedMovement,
     allowLongRange, combat, finalAction, changedSkillMotion, finalRisk, coilDecision } = chosenPlan;
   memory.rangedHold = allowLongRange;
   const finalizationStarted = profile ? performance.now() : 0;
@@ -208,11 +210,24 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     keys.a = direction < 0; keys.d = direction > 0; keys.w = jump; keys.s = drop;
     keys.f = combat.attack; keys.g = combat.skill; keys.h = combat.ultimate;
   }
-  if (alternative && memory.stagnation && (finalAction.direction !== 0 || finalAction.jump || finalAction.drop) && finalRisk < 35 &&
-      memory.stagnation.attemptAt === undefined && !memory.stagnation.targetAttempted) {
-    memory.stagnation.targetAttempted = true;
-    memory.stagnation.attempts++;
-    memory.stagnation.attemptAt = now;
+  if (memory.stagnation) {
+    const state = memory.stagnation;
+    const movement = movementKeys(keys, player.id === 1 ? 1 : 2);
+    const usable = alternative && (!player.isHacked || compensate);
+    if (state.pendingAttempt && (!usable || !movement.every((key, i) => key === state.pendingAttempt!.movement[i]))) {
+      state.pendingAttempt = undefined;
+    }
+    if (usable && (finalAction.direction !== 0 || finalAction.jump || finalAction.drop) && finalRisk < 35 &&
+        state.attemptAt === undefined && state.appliedAt === undefined && !state.targetAttempted) {
+      const { endPoint } = evaluate(finalAction, combat.skill, false);
+      const progress = Math.hypot(player.x - goal.x, player.y - goal.y) - Math.hypot(endPoint.x - goal.x, endPoint.y - goal.y);
+      if (progress >= 4) {
+        state.targetAttempted = true;
+        state.attempts++;
+        state.attemptAt = now;
+        state.pendingAttempt = { selectedAt: now, movement };
+      }
+    }
   }
   memory.lastKeys = keys;
   // Combat turns/teleports take precedence and invalidate movement retention.

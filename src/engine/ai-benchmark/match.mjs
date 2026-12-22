@@ -153,6 +153,11 @@ function runMatch(engine, job, versions) {
         strategicWaitMs: ai.memory.stagnation.strategicMs, resolutionAttempts: ai.memory.stagnation.attempts,
         resolvedStagnations: ai.memory.stagnation.resolved,
         resolutionRate: ai.memory.stagnation.resolved / Math.max(1, ai.memory.stagnation.attempts),
+        ...(ai.memory.stagnation.appliedAttempts !== undefined ? {
+          appliedResolutionAttempts: ai.memory.stagnation.appliedAttempts,
+          appliedResolvedStagnations: ai.memory.stagnation.appliedResolved ?? 0,
+          appliedResolutionRate: ai.memory.stagnation.appliedAttempts ? (ai.memory.stagnation.appliedResolved ?? 0) / ai.memory.stagnation.appliedAttempts : null,
+        } : {}),
       } } : {}),
       ...(timing ? { aiTiming: timing[i].snapshot() } : {}),
       ...(samples ? { decisionSamplesMs: samples[i]() } : {}),

@@ -16,6 +16,8 @@ export function readStats(state: GameEngineState): SideStats {
       'stagnation.staticSeconds': stagnation.staticMs / 1000, 'stagnation.dynamicSeconds': stagnation.dynamicMs / 1000,
       'stagnation.strategicSeconds': stagnation.strategicMs / 1000,
       'stagnation.attempts': stagnation.attempts, 'stagnation.resolved': stagnation.resolved,
+      ...(stagnation.appliedAttempts !== undefined ? { 'stagnation.appliedAttempts': stagnation.appliedAttempts,
+        'stagnation.appliedResolved': stagnation.appliedResolved ?? 0 } : {}),
     });
     if (!d) return stats;
     Object.assign(stats, { damage: d.effectiveDamage[i], received: d.receivedDamage[i], healing: d.healing[i],

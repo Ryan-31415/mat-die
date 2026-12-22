@@ -14,6 +14,7 @@ import { createPerceptionMemory,perceiveWorld,type PerceptionMemory } from '@/ai
 import { gaussian,seededRandom } from '@/ai/difficulty/random';
 import type { AIMemory } from '@/ai/difficulty/state';
 import { prepareAIFrame,type AIWorld } from '@/ai/observation/world';
+import { confirmStagnationInput } from '@/ai/stagnation/tracker';
 
 export type AITimingObserver = (phase: 'perception' | 'learning' | 'frame' | 'decision' | 'input', durationMs: number) => void;
 
@@ -139,6 +140,10 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     });
     inputs = flushInputs(inputs, keys, activeTime);
     if (profile) profile('input', performance.now() - inputStarted);
+  }
+  if (memory?.stagnation?.pendingAttempt) {
+    const confirmed = confirmStagnationInput(memory.stagnation, keys, observerId, world.now);
+    if (confirmed !== memory.stagnation) memory = { ...memory, stagnation: confirmed };
   }
   return {
     session: { ...previous.session, model, randomState: rng.state() }, activeTime, lastObservedAt,

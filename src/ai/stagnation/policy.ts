@@ -76,6 +76,7 @@ export function stagnationGoal(memory: StagnationMemory, pressure: number, frame
   }
   if (!viable(candidate)) { memory.retryAt = now + 600; return undefined; }
   memory.target = candidate; memory.targetUntil = now + 600; memory.targetAttempted = false;
+  memory.pendingAttempt = undefined;
   memory.retryAt = now + 2000;
   return candidate;
 }
