@@ -4,6 +4,7 @@ import { hazardProperties,type HazardZone } from '@/types/projectile';
 import { BAT_RETURN_FRACTION,basicMeleeGeometry,clampPlayerX,FLOOR_Y,playerMoveSpeed,shieldFacesX } from '@/types/combatPhysics';
 import { overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observation/world';
 import { createAIMemory,type AIMemory,type Strategy } from '@/ai/difficulty/state';
+import type { TacticalAdaptation } from '@/ai/navigation/tacticalAdaptation';
 import { matchupTactics } from '@/ai/navigation/matchup';
 import { NEUTRAL_AI_TRAITS,type AITraits } from '@/types/ai';
 
@@ -95,7 +96,7 @@ function zoneGoal(player: Player, zone: { x: number; y: number; width: number; h
   return { x: clampPlayerX(Math.max(platform.x, Math.min(platform.x + platform.width - PLAYER_SIZE, zone.x + zone.width / 2 - PLAYER_SIZE / 2))), y: platform.y - PLAYER_SIZE };
 }
 
-export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS) {
+export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation) {
   const { now, mapId, roundTimeRemaining } = frame.world;
   const memory = { ...(previous ?? createAIMemory(player, now)) };
   const character = player.character!;
@@ -204,10 +205,31 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const escapeDanger = memory.goal && (zoneRisk(memory.goal) > 0 || frame.world.lightningStrikes.some(s => !s.struck &&
     now - s.warningStart > 800 && Math.abs(memory.goal!.x + PLAYER_SIZE / 2 - s.x) < 60));
   if (escapeDanger) { memory.escapeUntil = now; memory.goalUntil = 0; }
-  const signature = `${frame.signature}:${strategy}:${Math.round(target.x / 50)}:${Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
+  // A temporary ranged alternative must be supported by a real platform and
+  // cannot override escape, recovery, flank, flight or an urgent finish.
+  let tacticalGoal: Point | undefined;
+  if (tactical?.mode && now < tactical.holdUntil && now >= memory.escapeUntil &&
+      target === opponent && !danger && !direct && !isMelee(character.id) &&
+      strategy === 'pressure' && !needsDamageSoon && !finishWindow && !player.rootDuration &&
+      !player.isFlying && Math.abs(player.x - opponent.x) >= 180) {
+    const platform = support(player, frame.world.platforms);
+    if (platform && platform.id !== memory.failedPlatform && (mapId !== 'volcano' || platform.id !== 'ground') &&
+        platform.width >= PLAYER_SIZE + 8) {
+      const side = Math.sign(player.x - opponent.x) || 1;
+      const spacing = tactical.mode === 'reposition' ? Math.min(character.attackRange * 0.8, preferred + 90) : preferred;
+      const x = clampPlayerX(Math.max(platform.x + 4,
+        Math.min(platform.x + platform.width - PLAYER_SIZE - 4, opponent.x + side * spacing)));
+      const alternative = { x, y: platform.y - PLAYER_SIZE };
+      if (Math.abs(alternative.x - opponent.x) <= character.attackRange &&
+          Math.abs(alternative.y - opponent.y) <= 120 && zoneRisk(alternative) === 0 &&
+          !frame.world.lightningStrikes.some(s => !s.struck && Math.abs(s.x - alternative.x - PLAYER_SIZE / 2) < 60))
+        tacticalGoal = alternative;
+    }
+  }
+  const signature = `${frame.signature}:${strategy}:${Math.round(target.x / 50)}:${tacticalGoal ? 'independent:' + tacticalGoal.y : Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
   const reuse = memory.goal && now < memory.goalUntil && memory.goalSignature === signature && !danger;
   let goal = reuse ? memory.goal! :
-    direct ? target : navigationGoal(player, target, frame, preferred, memory.failedPlatform);
+    tacticalGoal ?? (direct ? target : navigationGoal(player, target, frame, preferred, memory.failedPlatform));
   const remaining = Math.hypot(player.x - goal.x, player.y - goal.y);
   const immobilized = player.isStunned || player.isFrozen || player.rootDuration > 0;
   if (immobilized || remaining < 35 || memory.goalSignature !== signature || remaining < memory.bestDistance - 24) {
