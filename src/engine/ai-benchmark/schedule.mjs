@@ -88,8 +88,8 @@ export function parseConfig(engine, args) {
     balance: { ...all, seeds: 2, seconds: 60, matchups: 'balance' },
     'balance-deep': { ...all, seeds: 5, seconds: 60, matchups: 'balance' },
     // Direct cross-version duels between the current AI and --ai-version.
-    versus: { ...all, seeds: 5, seconds: 60, matchups: 'versus' },
-    'versus-deep': { ...all, seeds: 20, seconds: 60, matchups: 'versus' },
+    versus: { ...all, seeds: 3, seconds: 60, matchups: 'versus' },
+    'versus-deep': { ...all, seeds: 10, seconds: 60, matchups: 'versus' },
   };
   const preset = args.preset ?? 'quick';
   assert(Object.hasOwn(presets, preset), 'Unknown preset: ' + preset);
