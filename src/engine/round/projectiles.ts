@@ -29,6 +29,7 @@ import { createTickRandom,createEngineEntities } from '@/types/engineRuntime';
 import {
 advanceProjectile,
 BAT_RETURN_FRACTION,
+BAT_CATCH_HEAL,
 circleIntersectsRect,
 findProjectileCoilContact,
 } from '@/types/combatPhysics';
@@ -321,7 +322,7 @@ export function updateProjectiles({
           // For bat: heal base 67% of damage + bonus from hits
           if (proj.type === 'bat') {
             const baseHeal = 0;
-            const bonusHeal = (proj.damageAccumulated || 0) * 0.67;
+            const bonusHeal = (proj.damageAccumulated || 0) * BAT_CATCH_HEAL;
             const totalHeal = baseHeal + bonusHeal;
             if (totalHeal > 0) {
               setHealth(players[proj.ownerId - 1], Math.min(

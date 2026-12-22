@@ -1,10 +1,11 @@
+import { motionKey } from '@/rendering/arena/playback';
 import { ARENA } from '@/types/game';
 import type { MapEffectsRendererProps } from './props';
 import { sampleAnimation } from '../visualClock';
 
-export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime = 0 }: Pick<MapEffectsRendererProps, 'now' | 'lightningStrikes' | 'soulZones' | 'visualTime'>) {
+export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime }: Pick<MapEffectsRendererProps, 'now' | 'lightningStrikes' | 'soulZones' | 'visualTime'>) {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div className="absolute inset-0 pointer-events-none overflow-hidden" data-arena-motion="ambient">
       {/* Fog */}
       <div
         className="absolute bottom-0 left-0 right-0 h-24 opacity-30"
@@ -18,7 +19,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime 
         const isStriking = elapsed >= 1500 && elapsed < 1700;
 
         return (
-          <div key={strike.id}>
+          <div key={strike.id} data-arena-motion={motionKey.warning(strike.id)}>
             {/* Warning indicator */}
             {isWarning && (
               <div
@@ -33,7 +34,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime 
                   borderRight: '2px dashed rgba(255, 255, 0, 0.5)',
                   animationName: elapsed > 1000 ? 'pulse' : 'none',
                   animationDuration: '0.2s', animationIterationCount: 'infinite',
-                  ...sampleAnimation(elapsed - 1000),
+                  ...(visualTime === undefined ? {} : sampleAnimation(elapsed - 1000)),
                 }}
               />
             )}
@@ -59,7 +60,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime 
       {/* Soul zones */}
       {soulZones.map(zone => (
         <div
-          key={zone.id}
+          key={zone.id} data-arena-motion={motionKey.soul(zone.id)}
           className="absolute rounded-full"
           style={{
             left: zone.x,
@@ -70,7 +71,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime 
             border: '1px solid rgba(150, 200, 255, 0.3)',
             boxShadow: '0 0 15px rgba(150, 200, 255, 0.2)',
             animation: 'pulse 2s ease-in-out infinite',
-            ...sampleAnimation(now - zone.createdAt),
+            ...(visualTime === undefined ? {} : sampleAnimation(now - zone.createdAt)),
           }}
         >
           <div className="absolute inset-0 flex items-center justify-center text-lg opacity-40">
@@ -89,7 +90,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime 
             top: `${25 + (i % 3) * 20}%`,
             background: 'rgba(180, 180, 255, 0.5)',
             animation: `float ${3 + i * 0.5}s ease-in-out infinite alternate`,
-            ...sampleAnimation(visualTime, i * 700),
+            ...(visualTime === undefined ? { animationDelay: `${i * 700}ms` } : sampleAnimation(visualTime, i * 700)),
           }}
         />
       ))}

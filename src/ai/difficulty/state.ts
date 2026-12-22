@@ -1,3 +1,4 @@
+import type { TacticalAdaptation } from '@/ai/navigation/tacticalAdaptation';
 import type { Player } from '@/types/game';
 import type { KeyboardState } from '@/engine/input';
 import { createOpponentModel,resetObservation,type OpponentModel } from '@/ai/difficulty/learning';
@@ -23,6 +24,7 @@ export interface AIMemory {
   failedPlatform?: string;
   lastKeys?: KeyboardState;
   rangedHold?: boolean;
+  tacticalAdaptation?: TacticalAdaptation;
   ninjaBaitSince?: number;
   movement?: { direction: -1 | 0 | 1; selectedAt: number; score: number; goalSignature: string };
 }

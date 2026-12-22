@@ -1,7 +1,8 @@
+import { motionKey } from '@/rendering/arena/playback';
 import type { MapEffectsRendererProps } from './props';
 import { sampleAnimation } from '../visualClock';
 
-export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffectsRendererProps, 'now' | 'vineShields' | 'fallingLeaves'>) {
+export function JungleEffects({ now, vineShields, fallingLeaves, visualTime }: Pick<MapEffectsRendererProps, 'now' | 'vineShields' | 'fallingLeaves' | 'visualTime'>) {
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
       {/* Canopy shadow */}
@@ -24,6 +25,7 @@ export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffec
       {vineShields.filter(v => v.hp > 0 || v.destroyedAt !== undefined).map(vine => (
         <svg
           key={vine.id}
+          data-arena-motion={motionKey.vine(vine.id, vine.destroyedAt)}
           className="absolute jungle-vine"
           viewBox={`0 0 48 ${vine.height}`}
           aria-hidden="true"
@@ -41,8 +43,10 @@ export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffec
               ? 'cubic-bezier(0.4, 0, 0.85, 0.35)' : 'cubic-bezier(0.2, 0.72, 0.28, 1), ease-in-out',
             animationIterationCount: vine.destroyedAt !== undefined ? '1' : '1, infinite',
             animationFillMode: vine.destroyedAt !== undefined ? 'forwards' : 'both, none',
-            ...(vine.destroyedAt !== undefined
-              ? sampleAnimation(now - vine.destroyedAt)
+            ...(visualTime === undefined
+              ? { animationDelay: vine.destroyedAt !== undefined ? '0ms' : '0ms, 1250ms' }
+              : vine.destroyedAt !== undefined
+                ? sampleAnimation(now - vine.destroyedAt)
               : {
                 animationPlayState: 'paused',
                 animationDelay: `${-Math.max(0, now - vine.createdAt)}ms, ${1250 - Math.max(0, now - vine.createdAt)}ms`,

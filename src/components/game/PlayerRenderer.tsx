@@ -1,6 +1,7 @@
-import { SCIENTIST_FULL_CHARGE_MS, SCIENTIST_OVERCHARGE_MS } from '@/game/rules/projectileLaunch';
+import { motionKey } from '@/rendering/arena/playback';
+import { CloneHealthBar, PlayerIndicators } from './arena/PlayerIndicators';
 import { Player, Character, PLAYER_SIZE } from '@/types/game';
-import type { BasicAttackVisual } from '@/types/combatVisual';
+import { visualActorId, type BasicAttackVisual } from '@/types/combatVisual';
 import WeaponVisual from './weapons/WeaponVisual';
 import { weaponPose } from './weapons/weaponPose';
 
@@ -10,31 +11,10 @@ interface PlayerRendererProps {
   character: Character;
   attack?: BasicAttackVisual;
   visualTime?: number;
+  cloneIndex?: number;
 }
 
-const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTime = 0 }: PlayerRendererProps) => {
-  const statusEffects = [];
-  if (player.isPoisoned) statusEffects.push('☠️');
-  if (player.isSlowed) statusEffects.push('🐌');
-  if (player.isStunned) statusEffects.push('💫');
-  if (player.isShielding) statusEffects.push('🛡️');
-  if (player.isSilenced) statusEffects.push('🔇');
-  if (player.isHacked) statusEffects.push('💻');
-  if (player.dodgesRemaining > 0) statusEffects.push(`💨x${player.dodgesRemaining}`);
-  if (player.buffDuration > 0) statusEffects.push('⬆️');
-  if (player.rootDuration > 0) statusEffects.push('🕸️');
-  if (player.regenDuration > 0) statusEffects.push('♥️');
-  if (player.poisonArrowsRemaining > 0) statusEffects.push(`🟢x${player.poisonArrowsRemaining}`);
-  if (player.invisibleDuration > 0) statusEffects.push('👻');
-  if (player.freezeGauge > 0 && !player.isFrozen) statusEffects.push(`❄️x${player.freezeGauge}`);
-  if (player.isFrozen) statusEffects.push('🧊');
-  if (player.isBurning) statusEffects.push('🔥');
-  if (player.mageUltimateDuration > 0) statusEffects.push('🌟');
-  if (player.napalmDuration > 0) statusEffects.push('🚀');
-  if (character.id === 'archer' && player.archerBurstRemaining > 0) statusEffects.push(`🏹x${player.archerBurstRemaining}`);
-  if (player.isMarked) statusEffects.push('🎯');
-  if (player.hunterFocusedDuration > 0) statusEffects.push('🔭');
-
+const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTime = 0, cloneIndex }: PlayerRendererProps) => {
   const pose = weaponPose(character.id, attack ? visualTime - attack.startedAt : null, player);
   const trailPositions = player.trailPositions || [];
 
@@ -110,17 +90,10 @@ const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTim
           opacity: player.isClone ? 0.4 : (player.isInvisible ? 0.3 : (player.isFlying ? 0.6 : 1)),
         }}
       >
-        {/* Mini Health Bar for Clones */}
-        {player.isClone && (
-          <div style={{ zIndex: 8 }} className="absolute -top-8 left-0 right-0 h-1.5 bg-muted rounded-full overflow-hidden border border-background">
-            <div
-              className="h-full bg-red-500 transition-all duration-200"
-              style={{ width: `${(player.health / player.maxHealth) * 100}%` }}
-            />
-          </div>
-        )}
+        <CloneHealthBar player={player} />
         {/* Character body */}
         <div
+          data-arena-motion={motionKey.actor(visualActorId(player, cloneIndex))}
           className={`w-full h-full border-2 border-foreground/50 ${player.isUsingSkill || player.isChargingSkill || player.isUsingUltimate
             ? 'animate-pulse'
             : ''
@@ -193,76 +166,7 @@ const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTim
           </svg>
         )}
 
-        {/* Scientist Charge Bar */}
-        {character.id === 'scientist' && player.isChargingSkill && player.skillChargeStartTime != null && (
-          <div style={{ zIndex: 8 }} className="absolute -top-10 left-1/2 -translate-x-1/2 w-12 h-2 bg-gray-700/80 rounded-full overflow-hidden border border-white/30">
-            {(() => {
-              const chargeTime = now - player.skillChargeStartTime;
-              const chargeRatio = Math.max(0, Math.min(1, chargeTime / SCIENTIST_FULL_CHARGE_MS));
-              const overchargeWindow = SCIENTIST_OVERCHARGE_MS - SCIENTIST_FULL_CHARGE_MS;
-              const overchargeRatio = Math.max(0, Math.min(1, (chargeTime - SCIENTIST_FULL_CHARGE_MS) / overchargeWindow));
-
-              // Color: Yellow -> Red as it overcharges
-              let barColor = '#fbbf24'; // Amber-400
-              if (chargeRatio >= 1) {
-                // Flash red when near explosion
-                if (overchargeRatio > 0.85 && Math.floor(now / 100) % 2 === 0) {
-                  barColor = '#ef4444'; // Red-500
-                } else if (overchargeRatio > 0.4) {
-                  // Interpolate from Yellow to Red
-                  barColor = `rgb(${251 + (239 - 251) * overchargeRatio}, ${191 + (68 - 191) * overchargeRatio}, ${36 + (68 - 36) * overchargeRatio})`;
-                }
-                else if (overchargeRatio > 0) {
-                  // Interpolate from blue to yellow  
-                  barColor = `rgb(${59 + (251 - 59) * overchargeRatio}, ${130 + (191 - 130) * overchargeRatio}, ${246 + (36 - 246) * overchargeRatio})`;
-                } else {
-                  barColor = '#3b82f6'; // Blue
-                }
-              } else {
-                // Charging phase
-                barColor = '#22c55e'; // Green
-              }
-
-              return (
-                <div
-                  className="h-full transition-all duration-75"
-                  role="progressbar"
-                  aria-label="전자총 충전"
-                  aria-valuenow={chargeRatio * 100}
-                  style={{
-                    width: `${chargeRatio * 100}%`,
-                    backgroundColor: barColor,
-                  }}
-                />
-              );
-            })()}
-          </div>
-        )}
-
-        {/* Player indicator */}
-        {!player.isClone && (
-          <div
-            className={`absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold px-2 py-0.5 rounded ${player.id === 1
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-destructive text-destructive-foreground'
-              }`}
-            style={{ zIndex: 8 }}
-          >
-            P{player.id}
-          </div>
-        )}
-
-        {/* Status effects */}
-        {statusEffects.length > 0 && (
-          <div
-            className="absolute -bottom-5 left-1/2 -translate-x-1/2 flex gap-0.5 text-xs"
-            style={{ zIndex: 8 }}
-          >
-            {statusEffects.map((effect, i) => (
-              <span key={i} className="whitespace-nowrap">{effect}</span>
-            ))}
-          </div>
-        )}
+        <PlayerIndicators player={player} character={character} now={now} />
       </div>
       <WeaponVisual player={player} attack={attack} visualTime={visualTime} />
     </>
