@@ -5,8 +5,9 @@ import { availableParallelism } from 'node:os';
 
 export const VERSUS_VERSION = 'baseline';
 
-// Separate streams for environment and each agent role. Roles and their seeds
-// travel together on a seat swap; scheduling never affects these values.
+// Separate streams for environment and each agent role. Standard/balance
+// preserve role seeds across seat swaps; versus also crosses seed assignment.
+// Scheduling never affects these values.
 export function seedFor(base, index, stream) {
   let value = (base ^ Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(stream + 1, 0x85ebca6b)) >>> 0;
   value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
@@ -38,7 +39,7 @@ function* agentPairs(config) {
 export function countMatches(config) {
   let pairs = 0;
   for (const _pair of agentPairs(config)) pairs++;
-  return pairs * config.maps.length * config.seeds * 2;
+  return pairs * config.maps.length * config.seeds * (config.matchups === 'versus' ? 4 : 2);
 }
 
 export function makeJobs(config) {
@@ -46,18 +47,27 @@ export function makeJobs(config) {
   for (const [agentA, agentB] of agentPairs(config)) {
     for (const map of config.maps) {
       for (let index = 0; index < config.seeds; index++) {
-        const A = { ...agentA, seed: seedFor(config.seed, index, 1) };
-        const B = { ...agentB, seed: seedFor(config.seed, index, 2) };
+        const versus = config.matchups === 'versus';
+        const seedA = seedFor(config.seed, index, 1);
+        const seedB = seedFor(config.seed, index, 2);
         const environmentSeed = seedFor(config.seed, index, 0);
-        const pair = jobs.length / 2;
-        for (const swap of [false, true]) {
-          jobs.push({
-            id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
-            p1: swap ? B : A, p2: swap ? A : B,
-            seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics,
-            profileAI: config.profileAI, profileAIInternal: config.profileAIInternal, rawDecision: config.rawDecision,
-            replay: config.replay,
-          });
+        const seedBlock = jobs.length / 4;
+        // Each versus block crosses version x seat x AI seed assignment.
+        // Keep pair IDs unique for the existing two-seat statistics.
+        for (const seedSwap of versus ? [false, true] : [false]) {
+          const A = { ...agentA, seed: seedSwap ? seedB : seedA };
+          const B = { ...agentB, seed: seedSwap ? seedA : seedB };
+          const pair = jobs.length / 2;
+          for (const swap of [false, true]) {
+            jobs.push({
+              id: jobs.length, pair, seedIndex: index, swap, map, environmentSeed,
+              ...(versus && { seedBlock, seedSwap }),
+              p1: swap ? B : A, p2: swap ? A : B,
+              seconds: config.seconds, maxTicks: config.maxTicks, diagnostics: config.diagnostics,
+              profileAI: config.profileAI, profileAIInternal: config.profileAIInternal, rawDecision: config.rawDecision,
+              replay: config.replay,
+            });
+          }
         }
       }
     }
@@ -110,7 +120,7 @@ export function parseConfig(engine, args) {
   return {
     preset,
     ...(defaults.matchups && { matchups: defaults.matchups }),
-    ...(versus && { aiVersion: args['ai-version'] ?? null }),
+    ...(versus && { aiVersion: args['ai-version'] ?? null, versusSeedDesign: 'crossed-v1' }),
     difficulties: selected(args.difficulties, defaults.difficulties, all.difficulties, 'difficulties'),
     characters,
     maps: selected(args.maps, defaults.maps, all.maps, 'maps'),
