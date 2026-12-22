@@ -1,10 +1,11 @@
+import { memo } from 'react';
+import ArenaScene, { type ArenaPreview } from './arena/ArenaScene';
 import type { MatchProgress } from '@/engine/match';
-import { Character } from '@/types/game';
-import { MapId } from '@/types/map';
+import { Character, ARENA } from '@/types/game';
+import { MapId, MAPS } from '@/types/map';
 import { useGameMatch } from '@/hooks/useGameEngine';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import GameUI from './GameUI';
-import ArenaView from './ArenaView';
 import type { AILearningSession } from '@/ai/difficulty/state';
 import type { AISettings } from '@/types/ai';
 
@@ -22,7 +23,13 @@ interface GameArenaProps {
   gameMode: 'single' | 'multi';
   mapId: MapId;
   aiSessionRef?: React.MutableRefObject<AILearningSession>;
+  renderPreview?: ArenaPreview;
 }
+
+const developmentPreview: ArenaPreview | undefined =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).get('renderer') === 'dom'
+    ? { backend: 'dom' }
+    : undefined;
 
 const GameArena = ({
   player1Character,
@@ -33,7 +40,9 @@ const GameArena = ({
   gameMode,
   mapId,
   aiSessionRef,
+  renderPreview,
 }: GameArenaProps) => {
+  const map = MAPS[mapId];
   const input = useKeyboard();
   const { gameState, togglePause, matchProgress } = useGameMatch({
     players: [player1Character, player2Character],
@@ -63,7 +72,18 @@ const GameArena = ({
         isOvertime={gameState.isOvertime}
       />
 
-      <ArenaView state={gameState} mapId={mapId} player1Character={player1Character} player2Character={player2Character}>
+      {/* Arena */}
+      <div
+        className={`arena-frame relative border-4 border-primary/50 rounded-lg overflow-hidden bg-gradient-to-b ${map.bgGradient}`}
+        style={{
+          width: ARENA.width,
+          height: ARENA.height,
+          ...map.arenaStyle,
+        }}
+      >
+        <ArenaScene preview={renderPreview ?? developmentPreview} gameState={gameState} mapId={mapId}
+          player1Character={player1Character} player2Character={player2Character} />
+
         {/* Round winner overlay */}
         {gameState.roundWinner && (
           <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
@@ -92,26 +112,31 @@ const GameArena = ({
             </div>
           </div>
         )}
-      </ArenaView>
-
-      {/* Controls reminder */}
-      <div className="mt-4 flex gap-8 text-sm text-muted-foreground">
-        <div>
-          <span className="font-semibold text-primary">P1:</span> WASD 이동, F 공격, G 스킬, H 궁극기
-        </div>
-        {gameMode === 'multi' && (
-          <div>
-            <span className="font-semibold text-destructive">P2:</span> 화살표키 이동, Shift 평타, Enter 스킬, \ 궁극기
-          </div>
-        )}
-        {gameMode === 'single' && (
-          <div>
-            <span className="font-semibold text-destructive">P2 (AI):</span> 컴퓨터 자동 조작
-          </div>
-        )}
       </div>
+
+      <ControlReminder gameMode={gameMode} />
     </div>
   );
 };
+
+const ControlReminder = memo(function ControlReminder({ gameMode }: Pick<GameArenaProps, 'gameMode'>) {
+  return (
+    <div className="mt-4 flex gap-8 text-sm text-muted-foreground">
+      <div>
+        <span className="font-semibold text-primary">P1:</span> WASD 이동, F 공격, G 스킬, H 궁극기
+      </div>
+      {gameMode === 'multi' && (
+        <div>
+          <span className="font-semibold text-destructive">P2:</span> 화살표키 이동, Shift 평타, Enter 스킬, \ 궁극기
+        </div>
+      )}
+      {gameMode === 'single' && (
+        <div>
+          <span className="font-semibold text-destructive">P2 (AI):</span> 컴퓨터 자동 조작
+        </div>
+      )}
+    </div>
+  );
+});
 
 export default GameArena;
