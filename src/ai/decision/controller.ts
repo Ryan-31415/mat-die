@@ -77,7 +77,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const adaptive = advanced && !isMelee(player.character.id) && !player.isClone &&
     !player.isStunned && !player.isFrozen && !player.rootDuration && !player.isFlying &&
     Math.abs(player.x - opponent.x) >= 180 && player.health >= player.maxHealth * 0.35 &&
-    (world.roundTimeRemaining >= 12 || player.health <= opponent.health);
+    (world.roundTimeRemaining >= 12 || player.health / player.maxHealth - opponent.health / opponent.maxHealth <= Number.EPSILON);
   const tactical = adaptive ? updateTacticalAdaptation(previous?.tacticalAdaptation, now, player.health, opponent.health,
     reversals >= 2, mapId === 'default', true) : undefined;
   const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical);
