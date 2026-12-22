@@ -30,6 +30,34 @@ function ui(players: [Player, Player]) {
 }
 
 describe('status effect display', () => {
+  it('updates reused player objects, clock and controls after movement-only ticks', () => {
+    const players: [Player, Player] = [
+      createInitialPlayer(1, CHARACTERS.gladiator),
+      createInitialPlayer(2, CHARACTERS.mage),
+    ];
+    const pause = vi.fn();
+    const home = vi.fn();
+    const hud = (time: number, onPause = pause) => <GameUI players={players} currentRound={1}
+      maxRounds={3} scores={[0, 0]} timeRemaining={time} isPaused={false} onPause={onPause} onReturnToMenu={home} />;
+    const { rerender } = render(hud(60.9));
+    players[0].x += 5;
+    rerender(hud(60.6));
+    expect(screen.getByText('1:00')).toBeInTheDocument();
+    players[0].health = 77;
+    players[1].isMarked = true;
+    players[1].markDuration = 750;
+    rerender(hud(60.5));
+    expect(screen.getByText('77 / 120')).toBeInTheDocument();
+    expect(screen.getByText('표식 0.8s')).toBeInTheDocument();
+    rerender(hud(59.9));
+    expect(screen.getByText('0:59')).toBeInTheDocument();
+    const nextPause = vi.fn();
+    rerender(hud(59.8, nextPause));
+    screen.getAllByRole('button')[1].click();
+    expect(nextPause).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
+  });
+
   it.each([1, 2] as const)('keeps the P%i effect region mounted through application and expiry', id => {
     const players: [Player, Player] = [
       createInitialPlayer(1, CHARACTERS.gladiator),

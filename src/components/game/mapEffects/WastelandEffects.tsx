@@ -1,8 +1,13 @@
+import { stormArrow, stormLabel } from '@/rendering/arena/indicators';
+import { memo } from 'react';
+import { makeSandParticles } from '@/rendering/arena/particles';
 import type { MapEffectsRendererProps } from './props';
 
-export function WastelandEffects({ sandstormActive, sandstormDirection }: Pick<MapEffectsRendererProps, 'sandstormActive' | 'sandstormDirection'>) {
+const sand = makeSandParticles(731);
+
+export const WastelandEffects = memo(function WastelandEffects({ sandstormActive, sandstormDirection }: Pick<MapEffectsRendererProps, 'sandstormActive' | 'sandstormDirection'>) {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div className="absolute inset-0 pointer-events-none overflow-hidden" data-arena-motion="storm">
       {/* Ambient dust - always present but stronger when active */}
       <div
         className="absolute inset-0 transition-opacity duration-1000"
@@ -35,30 +40,27 @@ export function WastelandEffects({ sandstormActive, sandstormDirection }: Pick<M
           />
 
           {/* Sand particles - increased count */}
-          {Array.from({ length: 40 }).map((_, i) => (
+          {sand.map((particle, i) => (
             <div
               key={`sand-${i}`}
               className="absolute rounded-full"
               style={{
-                width: 2 + Math.random() * 4,
-                height: 1 + Math.random() * 2,
-                background: `rgba(${200 + Math.random() * 55}, ${160 + Math.random() * 40}, ${100 + Math.random() * 40}, ${0.5 + Math.random() * 0.5})`,
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
+                width: particle.width,
+                height: particle.height,
+                background: `rgba(${particle.red}, ${particle.green}, ${particle.blue}, ${particle.opacity})`,
+                left: `${particle.x * 100}%`,
+                top: `${particle.y * 100}%`,
                 boxShadow: '0 0 4px rgba(180, 140, 80, 0.4)',
-                animation: `sandParticle${sandstormDirection === 'right' ? 'R' : 'L'} ${0.3 + Math.random() * 0.7}s linear infinite`,
-                animationDelay: `${Math.random() * 1}s`,
+                animationName: sandstormDirection === 'right' ? 'sandParticleR' : 'sandParticleL',
+                animationDuration: `${particle.duration}ms`,
+                animationTimingFunction: 'linear',
+                animationIterationCount: 'infinite',
+                animationDelay: `${particle.delay}ms`,
               }}
             />
           ))}
 
-          {/* Direction Indicator Icon */}
-          <div className={`absolute top-24 ${sandstormDirection === 'right' ? 'left-8' : 'right-8'} animate-bounce bg-amber-600/60 p-2 rounded-full border border-amber-400/50 shadow-lg`}>
-            <span className="text-2xl">{sandstormDirection === 'right' ? '➡️' : '⬅️'}</span>
-          </div>
-          <div className="absolute top-24 left-1/2 -translate-x-1/2 bg-amber-900/40 px-4 py-1 rounded-full border border-amber-500/30 backdrop-blur-sm">
-            <span className="text-amber-200 font-bold text-sm tracking-widest uppercase">Sandstorm Active</span>
-          </div>
+          <SandstormIndicators sandstormDirection={sandstormDirection} />
         </>
       )}
       <style>{`
@@ -84,5 +86,19 @@ export function WastelandEffects({ sandstormActive, sandstormDirection }: Pick<M
         }
       `}</style>
     </div>
+  );
+});
+
+function SandstormIndicators({ sandstormDirection }: Pick<MapEffectsRendererProps, 'sandstormDirection'>) {
+  return (
+    <>
+      {/* Direction Indicator Icon */}
+      <div className={`absolute top-24 ${sandstormDirection === 'right' ? 'left-8' : 'right-8'} animate-bounce bg-amber-600/60 p-2 rounded-full border border-amber-400/50 shadow-lg`}>
+        <span className="text-2xl">{stormArrow(sandstormDirection)}</span>
+      </div>
+      <div className="absolute top-24 left-1/2 -translate-x-1/2 bg-amber-900/40 px-4 py-1 rounded-full border border-amber-500/30 backdrop-blur-sm">
+        <span className="text-amber-200 font-bold text-sm tracking-widest uppercase">{stormLabel}</span>
+      </div>
+    </>
   );
 }

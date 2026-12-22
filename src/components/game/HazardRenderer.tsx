@@ -1,13 +1,16 @@
+import { forEachPacketGlyph, packetPeriod } from '@/rendering/arena/particles';
+import { motionKey } from '@/rendering/arena/playback';
 import { HazardZone } from '@/types/projectile';
 
 interface HazardRendererProps {
   now?: number;
   zone: HazardZone;
+  resumeMs?: number;
 }
 
 import { useRef, useEffect, type CSSProperties } from 'react';
 
-const HazardRenderer = ({ now = Date.now(), zone }: HazardRendererProps) => {
+const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Matrix effect for packet block zone
@@ -41,10 +44,26 @@ const HazardRenderer = ({ now = Date.now(), zone }: HazardRendererProps) => {
       animationFrameId = requestAnimationFrame(draw);
     };
 
-    draw();
+    if (resumeMs === undefined) {
+      draw();
+    } else {
+      const step = Math.floor(resumeMs * .06);
+      const rows = Math.floor(canvas.height / 10);
+      ctx.fillStyle = 'rgba(0,0,0,' + (1 - .9 ** (step + 1)) + ')';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#84cc16';
+      ctx.font = '10px monospace';
+      forEachPacketGlyph(step, rows, columns, (col, row, glyph, alpha) => {
+        ctx.globalAlpha = alpha;
+        ctx.fillText(String.fromCharCode(0x30a0 + glyph), col * 10, (row + 1) * 10);
+      });
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < columns; i++) drops[i] = (step + 1) % packetPeriod(rows, i) + 1;
+      animationFrameId = requestAnimationFrame(draw);
+    }
 
     return () => cancelAnimationFrame(animationFrameId);
-  }, [zone.type, zone.width, zone.height]);
+  }, [zone.type, zone.width, zone.height, resumeMs]);
 
   const getHazardStyle = (): CSSProperties => {
     switch (zone.type) {
@@ -127,6 +146,7 @@ const HazardRenderer = ({ now = Date.now(), zone }: HazardRendererProps) => {
   return (
     <div
       className="absolute pointer-events-none"
+      data-arena-motion={motionKey.zone(zone.id)}
       style={{
         left: zone.x,
         top: zone.y,

@@ -3,9 +3,10 @@ import type { ExplosionEffect } from '@/types/projectile';
 interface ExplosionRendererProps {
   effect: ExplosionEffect;
   isPaused: boolean;
+  resumeAt?: number;
 }
 
-const ExplosionRenderer = ({ effect, isPaused }: ExplosionRendererProps) => {
+const ExplosionRenderer = ({ effect, isPaused, resumeAt }: ExplosionRendererProps) => {
   const color = effect.isMageUltimateEnhanced
     ? 'hsl(270 100% 70%)'
     : effect.type === 'electric-orb'
@@ -15,6 +16,7 @@ const ExplosionRenderer = ({ effect, isPaused }: ExplosionRendererProps) => {
         : 'hsl(25 100% 55%)';
   const animationStyle = {
     animationDuration: `${effect.duration}ms`,
+    animationDelay: resumeAt !== undefined && resumeAt > effect.createdAt ? '-' + (resumeAt - effect.createdAt) + 'ms' : undefined,
     animationPlayState: isPaused ? 'paused' as const : 'running' as const,
   };
 

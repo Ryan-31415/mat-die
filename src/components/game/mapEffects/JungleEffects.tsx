@@ -1,3 +1,4 @@
+import { motionKey } from '@/rendering/arena/playback';
 import type { MapEffectsRendererProps } from './props';
 
 export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffectsRendererProps, 'now' | 'vineShields' | 'fallingLeaves'>) {
@@ -23,6 +24,7 @@ export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffec
       {vineShields.filter(v => v.hp > 0 || v.destroyedAt !== undefined).map(vine => (
         <svg
           key={vine.id}
+          data-arena-motion={motionKey.vine(vine.id, vine.destroyedAt)}
           className="absolute jungle-vine"
           viewBox={`0 0 48 ${vine.height}`}
           aria-hidden="true"

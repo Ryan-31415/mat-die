@@ -6,8 +6,6 @@ import type { MapEffectsRendererProps } from './mapEffects/props';
 
 const MapEffectsRenderer = ({ now = Date.now(),
   mapId,
-  players,
-  isRoundActive,
   sandstormActive,
   sandstormDirection,
   lightningStrikes = [],
@@ -19,7 +17,7 @@ const MapEffectsRenderer = ({ now = Date.now(),
     case 'wasteland': return <WastelandEffects sandstormActive={sandstormActive} sandstormDirection={sandstormDirection} />;
     case 'graveyard': return <GraveyardEffects now={now} lightningStrikes={lightningStrikes} soulZones={soulZones} />;
     case 'jungle': return <JungleEffects now={now} vineShields={vineShields} fallingLeaves={fallingLeaves} />;
-    case 'volcano': return <VolcanoEffects players={players} isRoundActive={isRoundActive} />;
+    case 'volcano': return <VolcanoEffects />;
     case 'default': return null;
   }
 };

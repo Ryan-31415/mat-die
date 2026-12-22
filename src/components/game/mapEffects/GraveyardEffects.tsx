@@ -1,9 +1,10 @@
+import { motionKey } from '@/rendering/arena/playback';
 import { ARENA } from '@/types/game';
 import type { MapEffectsRendererProps } from './props';
 
 export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapEffectsRendererProps, 'now' | 'lightningStrikes' | 'soulZones'>) {
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div className="absolute inset-0 pointer-events-none overflow-hidden" data-arena-motion="ambient">
       {/* Fog */}
       <div
         className="absolute bottom-0 left-0 right-0 h-24 opacity-30"
@@ -17,7 +18,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapE
         const isStriking = elapsed >= 1500 && elapsed < 1700;
 
         return (
-          <div key={strike.id}>
+          <div key={strike.id} data-arena-motion={motionKey.warning(strike.id)}>
             {/* Warning indicator */}
             {isWarning && (
               <div
@@ -56,7 +57,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapE
       {/* Soul zones */}
       {soulZones.map(zone => (
         <div
-          key={zone.id}
+          key={zone.id} data-arena-motion={motionKey.soul(zone.id)}
           className="absolute rounded-full"
           style={{
             left: zone.x,

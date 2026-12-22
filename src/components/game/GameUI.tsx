@@ -1,6 +1,10 @@
+import { memo } from 'react';
 import { Player } from '@/types/game';
 import { Button } from '@/components/ui/button';
 import { Pause, Home } from 'lucide-react';
+
+// Restrict the HUD to its visible inputs. Movement alone should never rebuild the status panels.
+type DisplayStats = ReturnType<typeof snapshot>;
 
 interface GameUIProps {
   players: [Player, Player];
@@ -14,17 +18,21 @@ interface GameUIProps {
   isOvertime?: boolean;
 }
 
-const GameUI = ({
-  players,
+type RoundInfoProps = Omit<GameUIProps, 'players' | 'scores' | 'isPaused'> & {
+  firstScore: number;
+  secondScore: number;
+};
+
+const RoundInfo = memo(function RoundInfo({
   currentRound,
   maxRounds,
-  scores,
+  firstScore,
+  secondScore,
   timeRemaining,
-  isPaused,
   onPause,
   onReturnToMenu,
   isOvertime,
-}: GameUIProps) => {
+}: RoundInfoProps) {
   const formatTime = (seconds: number) => {
     if (seconds >= 999) return '∞';
     const mins = Math.floor(seconds / 60);
@@ -33,7 +41,7 @@ const GameUI = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mb-4 space-y-2 min-h-fit">
+    <>
       {/* Top bar: Round info and timer */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="icon" onClick={onReturnToMenu}>
@@ -60,29 +68,35 @@ const GameUI = ({
 
       {/* Score display */}
       <div className="flex justify-center gap-4 text-xl font-bold">
-        <span className="text-primary">P1: {scores[0]}</span>
+        <span className="text-primary">P1: {firstScore}</span>
         <span className="text-muted-foreground">-</span>
-        <span className="text-destructive">P2: {scores[1]}</span>
+        <span className="text-destructive">P2: {secondScore}</span>
       </div>
+    </>
+  );
+});
 
-      {/* Player stats */}
+export default function GameUI({ players, scores, currentRound, maxRounds, timeRemaining, isOvertime,
+  onPause, onReturnToMenu }: GameUIProps) {
+  // Engine objects can be mutated between ticks. Compare independent snapshots of visible fields.
+  return (
+    <div className="w-full max-w-4xl mb-4 space-y-2 min-h-fit">
+      <RoundInfo currentRound={currentRound} maxRounds={maxRounds} firstScore={scores[0]} secondScore={scores[1]}
+        timeRemaining={Math.floor(timeRemaining)} isOvertime={isOvertime} onPause={onPause} onReturnToMenu={onReturnToMenu} />
       <div className="flex justify-between gap-4">
-        {/* Player 1 */}
-        <PlayerStats player={players[0]} isPlayer1 />
-
-        {/* Player 2 */}
-        <PlayerStats player={players[1]} isPlayer1={false} />
+        <PlayerStats player={snapshot(players[0])} isPlayer1 />
+        <PlayerStats player={snapshot(players[1])} isPlayer1={false} />
       </div>
     </div>
   );
-};
+}
 
 interface PlayerStatsProps {
-  player: Player;
+  player: DisplayStats;
   isPlayer1: boolean;
 }
 
-const PlayerStats = ({ player, isPlayer1 }: PlayerStatsProps) => {
+const PlayerStats = memo(function PlayerStats({ player, isPlayer1 }: PlayerStatsProps) {
   const character = player.character;
   if (!character) return null;
 
@@ -92,7 +106,6 @@ const PlayerStats = ({ player, isPlayer1 }: PlayerStatsProps) => {
     ? ((character.skill.cooldown - player.skillCooldownRemaining) / character.skill.cooldown) * 100
     : 100;
   const skillUnavailable = player.skillCooldownRemaining > 0 || player.mana < character.skill.manaCost;
-  const attackCooldownPercent = ((character.attackCooldown - player.attackCooldownRemaining) / character.attackCooldown) * 100;
 
   return (
     <div className={`flex-1 min-w-0 p-3 rounded-lg border ${isPlayer1 ? 'border-primary/50' : 'border-destructive/50'}`}>
@@ -261,6 +274,50 @@ const PlayerStats = ({ player, isPlayer1 }: PlayerStatsProps) => {
       </div>
     </div>
   );
-};
+}, (previous, next) => {
+  if (previous.isPlayer1 !== next.isPlayer1) return false;
+  for (const field in previous.player) {
+    const key = field as keyof DisplayStats;
+    if (previous.player[key] !== next.player[key]) return false;
+  }
+  return true;
+});
 
-export default GameUI;
+function snapshot(player: Player) {
+  return {
+    character: player.character,
+    health: player.health,
+    maxHealth: player.maxHealth,
+    mana: player.mana,
+    maxMana: player.maxMana,
+    skillCooldownRemaining: player.skillCooldownRemaining,
+    id: player.id,
+    isSilenced: player.isSilenced,
+    silenceDuration: player.silenceDuration,
+    isHacked: player.isHacked,
+    hackedDuration: player.hackedDuration,
+    isFrozen: player.isFrozen,
+    frozenDuration: player.frozenDuration,
+    freezeGauge: player.freezeGauge,
+    buffDuration: player.buffDuration,
+    isPoisoned: player.isPoisoned,
+    poisonDuration: player.poisonDuration,
+    isSlowed: player.isSlowed,
+    slowDuration: player.slowDuration,
+    isStunned: player.isStunned,
+    stunDuration: player.stunDuration,
+    isInvisible: player.isInvisible,
+    invisibleDuration: player.invisibleDuration,
+    regenDuration: player.regenDuration,
+    isBurning: player.isBurning,
+    burnDuration: player.burnDuration,
+    napalmDuration: player.napalmDuration,
+    mageUltimateDuration: player.mageUltimateDuration,
+    isMarked: player.isMarked,
+    markDuration: player.markDuration,
+    hunterFocusedDuration: player.hunterFocusedDuration,
+    dodgesRemaining: player.dodgesRemaining,
+    invulnerableDuration: player.invulnerableDuration,
+    poisonArrowsRemaining: player.poisonArrowsRemaining,
+  };
+}

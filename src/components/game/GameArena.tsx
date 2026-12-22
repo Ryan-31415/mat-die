@@ -1,16 +1,11 @@
+import { memo } from 'react';
+import ArenaScene, { type ArenaPreview } from './arena/ArenaScene';
 import type { MatchProgress } from '@/engine/match';
 import { Character,ARENA } from '@/types/game';
-import { visualActorId } from '@/types/combatVisual';
 import { MapId,MAPS } from '@/types/map';
 import { useGameMatch } from '@/hooks/useGameEngine';
 import { useKeyboard } from '@/hooks/useKeyboard';
-import PlayerRenderer from './PlayerRenderer';
-import ProjectileRenderer from './ProjectileRenderer';
-import ExplosionRenderer from './ExplosionRenderer';
-import HazardRenderer from './HazardRenderer';
-import PlatformRenderer from './PlatformRenderer';
 import GameUI from './GameUI';
-import MapEffectsRenderer from './MapEffectsRenderer';
 import type { AILearningSession } from '@/ai/difficulty/state';
 import type { AISettings } from '@/types/ai';
 
@@ -28,7 +23,13 @@ interface GameArenaProps {
   gameMode: 'single' | 'multi';
   mapId: MapId;
   aiSessionRef?: React.MutableRefObject<AILearningSession>;
+  renderPreview?: ArenaPreview;
 }
+
+const developmentPreview: ArenaPreview | undefined =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).get('renderer') === 'dom'
+    ? { backend: 'dom' }
+    : undefined;
 
 const GameArena = ({
   player1Character,
@@ -39,6 +40,7 @@ const GameArena = ({
   gameMode,
   mapId,
   aiSessionRef,
+  renderPreview,
 }: GameArenaProps) => {
   const map = MAPS[mapId];
   const input = useKeyboard();
@@ -72,103 +74,15 @@ const GameArena = ({
 
       {/* Arena */}
       <div
-        className={`relative border-4 border-primary/50 rounded-lg overflow-hidden bg-gradient-to-b ${map.bgGradient}`}
+        className={`arena-frame relative border-4 border-primary/50 rounded-lg overflow-hidden bg-gradient-to-b ${map.bgGradient}`}
         style={{
           width: ARENA.width,
           height: ARENA.height,
           ...map.arenaStyle,
         }}
       >
-        {/* Arena boundary markers */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div
-            className="absolute border-2 border-dashed border-primary/20"
-            style={{
-              left: ARENA.padding,
-              top: ARENA.padding,
-              right: ARENA.padding,
-              bottom: ARENA.padding,
-            }}
-          />
-        </div>
-
-        {/* Ground line */}
-        <div
-          className="absolute left-0 right-0 h-1"
-          style={{
-            bottom: ARENA.padding,
-            background: map.groundStyle?.background || undefined,
-            boxShadow: map.groundStyle?.boxShadow as string || undefined,
-            ...(map.hasLavaFloor ? {
-              height: '20px',
-              bottom: 0,
-              background: map.groundStyle?.background,
-              boxShadow: map.groundStyle?.boxShadow as string,
-              animation: 'pulse 1s infinite',
-            } : {}),
-          }}
-        />
-
-        {/* Map environment effects */}
-        <MapEffectsRenderer now={gameState.now}
-          mapId={mapId}
-          players={gameState.players}
-          isRoundActive={gameState.isRoundActive}
-          sandstormActive={gameState.sandstormActive}
-          sandstormDirection={gameState.sandstormDirection}
-          lightningStrikes={gameState.lightningStrikes}
-          soulZones={gameState.soulZones}
-          vineShields={gameState.vineShields}
-          fallingLeaves={gameState.fallingLeaves}
-        />
-
-        {/* Platforms */}
-        {gameState.platforms.map(platform => (
-          <PlatformRenderer key={platform.id} platform={platform} mapId={mapId} />
-        ))}
-
-        {/* Hazard zones */}
-        {gameState.hazardZones.map(zone => (
-          <HazardRenderer now={gameState.now} key={zone.id} zone={zone} />
-        ))}
-
-        {/* Projectiles */}
-        {gameState.projectiles.map(projectile => (
-          <ProjectileRenderer now={gameState.now} key={projectile.id} projectile={projectile} />
-        ))}
-
-        {/* Players */}
-        <PlayerRenderer
-            now={gameState.now}
-          player={gameState.players[0]}
-          character={player1Character}
-          attack={gameState.combatVisual.attacks[visualActorId(gameState.players[0])]}
-          visualTime={gameState.combatVisual.time}
-        />
-        <PlayerRenderer
-            now={gameState.now}
-          player={gameState.players[1]}
-          character={player2Character}
-          attack={gameState.combatVisual.attacks[visualActorId(gameState.players[1])]}
-          visualTime={gameState.combatVisual.time}
-        />
-
-        {/* Clones */}
-        {gameState.clones.map((clone, index) => (
-          <PlayerRenderer
-            now={gameState.now}
-            key={visualActorId(clone, index)}
-            player={clone}
-            character={clone.character!}
-            attack={gameState.combatVisual.attacks[visualActorId(clone, index)]}
-            visualTime={gameState.combatVisual.time}
-          />
-        ))}
-
-        {/* Projectile impact effects */}
-        {gameState.explosionEffects.map(effect => (
-          <ExplosionRenderer key={effect.id} effect={effect} isPaused={gameState.isPaused} />
-        ))}
+        <ArenaScene preview={renderPreview ?? developmentPreview} gameState={gameState} mapId={mapId}
+          player1Character={player1Character} player2Character={player2Character} />
 
         {/* Round winner overlay */}
         {gameState.roundWinner && (
@@ -200,24 +114,29 @@ const GameArena = ({
         )}
       </div>
 
-      {/* Controls reminder */}
-      <div className="mt-4 flex gap-8 text-sm text-muted-foreground">
-        <div>
-          <span className="font-semibold text-primary">P1:</span> WASD 이동, F 공격, G 스킬, H 궁극기
-        </div>
-        {gameMode === 'multi' && (
-          <div>
-            <span className="font-semibold text-destructive">P2:</span> 화살표키 이동, Shift 평타, Enter 스킬, \ 궁극기
-          </div>
-        )}
-        {gameMode === 'single' && (
-          <div>
-            <span className="font-semibold text-destructive">P2 (AI):</span> 컴퓨터 자동 조작
-          </div>
-        )}
-      </div>
+      <ControlReminder gameMode={gameMode} />
     </div>
   );
 };
+
+const ControlReminder = memo(function ControlReminder({ gameMode }: Pick<GameArenaProps, 'gameMode'>) {
+  return (
+    <div className="mt-4 flex gap-8 text-sm text-muted-foreground">
+      <div>
+        <span className="font-semibold text-primary">P1:</span> WASD 이동, F 공격, G 스킬, H 궁극기
+      </div>
+      {gameMode === 'multi' && (
+        <div>
+          <span className="font-semibold text-destructive">P2:</span> 화살표키 이동, Shift 평타, Enter 스킬, \ 궁극기
+        </div>
+      )}
+      {gameMode === 'single' && (
+        <div>
+          <span className="font-semibold text-destructive">P2 (AI):</span> 컴퓨터 자동 조작
+        </div>
+      )}
+    </div>
+  );
+});
 
 export default GameArena;
