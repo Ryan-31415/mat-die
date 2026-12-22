@@ -32,7 +32,10 @@ import { type CoilClearOutcome } from '@/ai/tactics/coilClear';
 
 import type { Action,AIInternalTimingObserver } from '@/ai/decision/controller';
 
+import { stagnationScore } from '@/ai/stagnation/policy';
+
 interface MovementEvaluation {
+  stagnationPressure?: number;
   frame: AIFrame;
   player: Player;
   opponent: Player;
@@ -49,7 +52,7 @@ interface MovementEvaluation {
 }
 
 export function createMovementEvaluator({
-  frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile,
+  frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile, stagnationPressure = 0,
 }: MovementEvaluation) {
   const { world } = frame;
   const { platforms, now, mapId, isOvertime } = world;
@@ -392,7 +395,7 @@ export function createMovementEvaluator({
     }
     if (mapId === 'volcano' && !player.isFlying && vy > 0 && !platforms.some(p => p.id !== 'ground' && p.y >= point.y + PLAYER_SIZE && point.x + PLAYER_SIZE > p.x && point.x < p.x + p.width)) risk += 130;
     const noise = sampleNoise && parameters.noise > 0 && options ? gaussian(options.random) * parameters.noise : 0;
-    const result = { action, risk, benefit, noise, trajectory, firePoint, score: risk * (lowHealth ? 1.4 : 1) * traits.defense + travelCost * (strategy === 'escape' || strategy === 'flank' ? 0.28 : 0.16) - benefit + (action.jump ? 7 : 0) + (action.drop ? 3 : 0) + (action.direction ? 0.5 : 0) + noise };
+    const result = { action, risk, benefit, noise, trajectory, firePoint, score: risk * (lowHealth ? 1.4 : 1) * traits.defense + travelCost * (strategy === 'escape' || strategy === 'flank' ? 0.28 : 0.16) - benefit + (action.jump ? 7 : 0) + (action.drop ? 3 : 0) + (action.direction ? 0.5 : 0) + noise + stagnationScore(stagnationPressure, risk, player, point, goal) };
     if (profile) {
       profile('candidateEvaluation', performance.now() - candidateStarted);
       profile('candidateMotion', motionMs);

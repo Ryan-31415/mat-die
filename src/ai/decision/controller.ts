@@ -11,6 +11,10 @@ import { chooseCombat } from '@/ai/decision/combat';
 import { AI_PRESETS,NEUTRAL_AI_TRAITS,type AIDecisionOptions } from '@/types/ai';
 import { archerShotOutcome,type ArcherShotOutcome } from '@/ai/tactics/archerShot';
 
+import { observeStagnation, stagnationGoal, stagnationPressure } from '@/ai/stagnation/policy';
+import { trackStagnation } from '@/ai/stagnation/tracker';
+import type { StagnationKind } from '@/ai/stagnation/types';
+
 export type Action = { direction: Direction; jump: boolean; drop: boolean };
 export const emptyAIKeys = (): KeyboardState => ({
   a: false, d: false, w: false, s: false, space: false, f: false, g: false, h: false,
@@ -26,6 +30,7 @@ export interface AIDecision {
  */
 export interface PositionDecision {
   now: number; strategy: AIMemory['strategy'];
+  stagnation?: { kind: StagnationKind; ageMs: number; pressure: number; alternateGoal: boolean };
   self: { x: number; y: number; platformId?: string };
   opponent: { x: number; y: number; platformId?: string };
   goal: { x: number; y: number; platformId?: string };
@@ -63,7 +68,17 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const keys = emptyAIKeys();
   if (!player.character || !opponent.character || player.health <= 0 || opponent.health <= 0) return { keys, memory: previous ?? createAIMemory(player, now), risk: 0 };
   const goalStarted = profile ? performance.now() : 0;
-  const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits);
+  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits);
+  const { memory, strategy, ninjaSpacing, preferred } = selectedGoal;
+  let goal = selectedGoal.goal;
+  const stagnation = options?.stagnationEnabled !== false && !player.isClone
+    ? trackStagnation(previous?.stagnation, observeStagnation(frame, player, opponent, parameters)) : undefined;
+  // Copy before recording policy decisions, including duplicate observation timestamps.
+  if (stagnation) memory.stagnation = { ...stagnation };
+  else delete memory.stagnation;
+  const pressure = stagnationPressure(memory.stagnation, frame, player, parameters, traits);
+  const alternative = memory.stagnation && stagnationGoal(memory.stagnation, pressure, frame, player, opponent, goal, preferred, strategy, ninjaSpacing);
+  if (alternative) goal = alternative;
   if (profile) profile('goal', performance.now() - goalStarted);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
@@ -71,6 +86,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
   const { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
     frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile,
+    stagnationPressure: alternative ? pressure : 0,
   });
   const movementStarted = profile ? performance.now() : 0;
   const candidates: Action[] = [];
@@ -86,7 +102,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     Math.hypot(previous.goal.x - memory.goal.x, previous.goal.y - memory.goal.y) < 20;
   const forcedMovement = player.rootDuration > 0 || player.isEvading || player.isDashing || player.isFlying ||
     Math.abs(player.knockbackVelocityX) > 1 || Math.abs(player.knockbackVelocityY) > 1;
-  if (priorMovement && priorMovement.direction && best.action.direction === -priorMovement.direction &&
+  if (!alternative && priorMovement && priorMovement.direction && best.action.direction === -priorMovement.direction &&
       now >= priorMovement.selectedAt && now - priorMovement.selectedAt < 100 && !forcedMovement &&
       sameMovementGoal) {
     const retained = evaluated.find(c => c.action.direction === priorMovement.direction &&
@@ -152,9 +168,14 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     keys.a = direction < 0; keys.d = direction > 0; keys.w = jump; keys.s = drop;
     keys.f = combat.attack; keys.g = combat.skill; keys.h = combat.ultimate;
   }
+  if (alternative && memory.stagnation && (finalAction.direction !== 0 || finalAction.jump || finalAction.drop) && finalRisk < 35 &&
+      memory.stagnation.attemptAt === undefined && now === (memory.stagnation.targetUntil ?? 0) - 600) {
+    memory.stagnation.attempts++;
+    memory.stagnation.attemptAt = now;
+  }
   memory.lastKeys = keys;
   // Combat turns/teleports take precedence and invalidate movement retention.
-  memory.movement = !forcedMovement && finalAction.direction === best.action.direction && !changedSkillMotion
+  memory.movement = !alternative && !forcedMovement && finalAction.direction === best.action.direction && !changedSkillMotion
     ? { direction: best.action.direction, score: best.score, goalSignature: memory.goalSignature,
       selectedAt: priorMovement?.direction === best.action.direction && sameMovementGoal
         ? priorMovement.selectedAt : now }
@@ -172,6 +193,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       }
     }
     diagnosePosition({ now, strategy,
+      ...(memory.stagnation ? { stagnation: { kind: memory.stagnation.kind, ageMs: memory.stagnation.ageMs, pressure, alternateGoal: !!alternative } } : {}),
       self: { x: player.x, y: player.y, platformId: currentPlatform?.id },
       opponent: { x: opponent.x, y: opponent.y, platformId: support(opponent, platforms)?.id },
       goal: { ...goal, platformId: support(goal, platforms)?.id }, forecastLanding,

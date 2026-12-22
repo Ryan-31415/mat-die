@@ -50,7 +50,7 @@ export interface AISettings {
   difficulty: AIPreset | 'custom'; lastPreset: AIPreset; parameters: AIParameters;
   traits: Record<AITrait, { automatic: boolean; value: number }>;
 }
-export interface AIDecisionOptions { parameters: AIParameters; traits: AITraits; random: () => number }
+export interface AIDecisionOptions { parameters: AIParameters; traits: AITraits; random: () => number; stagnationEnabled?: boolean }
 const information: Record<AIInfoKey, boolean> = {
   health: true, mana: true, attackCooldowns: true, skillCooldowns: true, statuses: true, statusTimers: true,
   projectiles: true, meleeHitboxes: true, hazards: true, wind: true, lightning: true, recoveryZones: true, vines: true,
