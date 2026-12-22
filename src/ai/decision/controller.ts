@@ -176,7 +176,9 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   if (!burstDue && !facingTarget && chosen.direction === 0 && !threatened && strategy !== 'escape' &&
       (strategy !== 'flank' || !shieldFacesX(opponent, player.x + PLAYER_SIZE / 2))) {
     const turn = evaluated.find(c => c.action.direction === toward && c.action.jump === chosen.jump && c.action.drop === chosen.drop)!;
-    if (turn.risk <= best.risk + 1) {
+    const steeringBat = id === 'reaper' && parameters.character >= 50 && !player.isFlying &&
+      frame.paths.some(path => path.projectile.ownerId === player.id && path.projectile.type === 'bat');
+    if (turn.risk <= best.risk + 1 && (!steeringBat || turn.score <= best.score + 1)) {
       chosen.direction = toward; facingTarget = true;
       if (archerTactics) selectedArcherShot = turn.firePoint && turn.firePoint.leadMs <= world.deltaTime
         ? advanced ? shotFor(turn) : archerShots.get(actionKey(turn.action)) : undefined;

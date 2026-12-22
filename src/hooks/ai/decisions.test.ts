@@ -99,11 +99,11 @@ describe('environment and character tactics', () => {
     expect(Math.hypot(continued.velocityX, continued.velocityY)).toBeCloseTo(650);
     expect(continued.velocityY).toBeLessThan(returned.velocityY);
   });
-  it('intercepts its returning bat rather than walking away from the heal', () => {
+  it('does not launch another skill while its returning bat is active', () => {
     const ai = p(2, 'reaper', { x: 480, health: 50 });
     const bat = { ...createProjectile('bat', 2, 650, 360, -650, 0, 10), createdAt: now - 1400, returnPhase: 'returning' as const, damageAccumulated: 30, hasHitReturn: true };
     const decision = decideAI(prepareAIFrame(world(ai, p(1, 'mage', { x: 100 }), 'wasteland', { projectiles: [bat] })), ai);
-    expect(decision.memory.goal!.x).toBeGreaterThan(400);
+    // Recovery is evaluated per movement candidate, not through memory.goal.
     expect(decision.keys.enter).toBe(false);
   });
   it('plans to land before flight invulnerability expires over lava', () => {

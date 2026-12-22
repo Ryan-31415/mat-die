@@ -1,9 +1,10 @@
 import { CHARACTERS,PLAYER_SIZE,createInitialPlayer,type Player } from '@/types/game';
 import type { AIParameters } from '@/types/ai';
 import type { Projectile,HazardZone,AttackHitbox } from '@/types/projectile';
-import { hazardProperties,REAPER_BAT_SPEED,SCIENTIST_ORB_SPEED } from '@/types/projectile';
+import { hazardProperties,projectileProperties,reaperBatLaunch,REAPER_BAT_SPEED,SCIENTIST_ORB_SPEED } from '@/types/projectile';
 import type { AIWorld } from '@/ai/observation/world';
 import { estimateNumber } from '@/ai/observation/estimation';
+import { inferBatContacts } from '@/ai/observation/batContacts';
 import { basicMeleeGeometry,playerMoveSpeed,GLADIATOR_ENRAGE,NINJA_STEALTH,ROCKET_EXPLOSION_RADIUS,ROCKET_SPEED,HOMING_ROCKET_SPEED,ROCKET_ACCELERATION_MS,ROCKET_MAX_SPEED_FACTOR } from '@/types/combatPhysics';
 import { GRAVITY,MAX_FALL_SPEED } from '@/types/platform';
 
@@ -153,7 +154,7 @@ function visibleProjectile(p: Projectile, world: AIWorld, previous: AIWorld | un
   const velocityX = estimate ? old && dt > 0 ? (p.x - old.x) / dt : Math.cos(angle) * speeds[p.type] : 0;
   const velocityY = estimate ? old && dt > 0 ? (p.y - old.y) / dt : Math.sin(angle) * speeds[p.type] : 0;
   const gravity = estimate ? p.type === 'arrow' || p.type === 'poison-arrow' ? 190 : p.type === 'flask' ? 220 : p.type === 'net' ? 325 : p.type === 'blizzard-stone' ? 600 : 0 : 0;
-  const lifetime = p.type === 'bullet' || p.type === 'super-bullet' ? 240 : p.type === 'bat' ? 3600 : p.type === 'large-snowball' ? 1400 : p.type === 'net' ? 3500 : 3000;
+  const lifetime = p.type === 'bullet' || p.type === 'super-bullet' ? 240 : p.type === 'bat' ? projectileProperties('bat').lifetime : p.type === 'large-snowball' ? 1400 : p.type === 'net' ? 3500 : 3000;
   const observed: Projectile = {
     id: p.id, type: p.type, ownerId: p.ownerId, x: p.x, y: p.y, width: p.width, height: p.height,
     velocityX, velocityY, gravity, hasGravity: gravity > 0,
@@ -169,6 +170,7 @@ function visibleProjectile(p: Projectile, world: AIWorld, previous: AIWorld | un
     isHackUltimate: p.type === 'hacking',
     isNapalm: p.isNapalm === true,
   };
+  if (p.type === 'bat') observed.damage = reaperBatLaunch(world.players[p.ownerId - 1], observed.damage).damage;
   if (p.type === 'rocket' || p.type === 'homing-rocket') {
     observed.initialSpeed = speeds[p.type];
     observed.flightTimeMs = Math.min(ROCKET_ACCELERATION_MS, Math.max(0,
@@ -189,6 +191,7 @@ function visibleProjectile(p: Projectile, world: AIWorld, previous: AIWorld | un
     observed.hasGravity = p.hasGravity; observed.isExplosive = p.isExplosive; observed.isPoisonous = p.isPoisonous;
     observed.createsFirePool = p.createsFirePool; observed.canBeDeflected = p.canBeDeflected;
     observed.isReturning = p.isReturning; observed.returnPhase = p.returnPhase; observed.hasHitForward = p.hasHitForward;
+    observed.hasLeftForwardTarget = p.hasLeftForwardTarget;
     observed.hasHitReturn = p.hasHitReturn; observed.isSwapMissile = p.isSwapMissile; observed.lastHitTime = { ...p.lastHitTime };
     observed.hitCoilIds = p.hitCoilIds && [...p.hitCoilIds];
   }
@@ -304,5 +307,6 @@ export function perceiveWorld(world: AIWorld, parameters: AIParameters, memory: 
       createdAt: duration.mode === 'exact' ? v.createdAt : memory.last?.vineShields.find(s => s.id === v.id)?.createdAt ?? world.now, duration: time(12000, v.duration),
     })) : [],
   };
+  if (parameters.estimation.properties.mode === 'estimated') inferBatContacts(observed, memory.last, parameters, observerId);
   return { world: observed, memory: { last: { ...observed, players: [inferred[0], inferred[1]] }, traps } };
 }
