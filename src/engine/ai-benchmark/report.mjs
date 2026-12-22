@@ -82,7 +82,28 @@ export async function writeOutputs(out, results, summary, metadata, config, matc
   await writeFile(join(out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   const stagnation = aggregateMatchStagnation(results);
   if (stagnation) metadata.stagnation = stagnation;
-  if (matchups === 'versus') metadata.versusSeats = mcnemarSeats(results);
+  if (matchups === 'versus') {
+    metadata.versusSeats = mcnemarSeats(results);
+    if (config.versusSeedDesign === 'crossed-v1') {
+      // Two seat pairs in each seed block are correlated, not independent.
+      metadata.versusSeats.pValueInterpretation = 'descriptive only; crossed pairs share seeds and environment';
+      metadata.versusSeedBlocks = new Set(results.map(row => row.seedBlock)).size;
+      const counts = new Map();
+      for (const row of results) {
+        const key = row.seedIndex + ':' + row.seedSwap;
+        const group = counts.get(key) ?? { seedIndex: row.seedIndex, seedSwap: row.seedSwap,
+          games: 0, currentWins: 0, baselineWins: 0, draws: 0, unfinished: 0 };
+        group.games++;
+        if (row.winner === null) group.unfinished++;
+        else if (row.winner === 'draw') group.draws++;
+        else if ((row.winner === 1) === (row.swap === false)) group.currentWins++;
+        else group.baselineWins++;
+        counts.set(key, group);
+      }
+      metadata.versusSeedAssignments = [...counts.values()].sort((a, b) =>
+        a.seedIndex - b.seedIndex || Number(a.seedSwap) - Number(b.seedSwap));
+    }
+  }
   // Written last: its presence marks a complete run.
   await writeFile(join(out, 'metadata.json'), JSON.stringify(metadata, null, 2) + '\n');
 }

@@ -159,6 +159,7 @@ describe('Spectate', () => {
     for (let frame = 0; frame < 240; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
     // Four simulated seconds: the round is still live and no error surfaced.
     expect(screen.queryByText('경기 종료')).toBeNull();
-    expect(screen.getByText('일시 정지') || screen.getByText('계속')).toBeTruthy();
-  });
+    expect(screen.getByText('일시 정지')).toBeTruthy();
+  // Simulates 240 frames with real engine and DOM work; allow CI contention.
+  }, 20_000);
 });

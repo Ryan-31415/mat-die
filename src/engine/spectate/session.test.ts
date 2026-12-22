@@ -55,7 +55,7 @@ describe('spectate engine', () => {
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
   }, 30000);
-  it('reproduces the reported ice-mage / hacker round with the policy disabled', () => {
+  it('reduces stagnation on the reported ice-mage / hacker seed against the current baseline', () => {
     const config = defaultConfig();
     config.seed = 152023400;
     config.characters = ['ice-mage', 'hacker'];
@@ -67,10 +67,14 @@ describe('spectate engine', () => {
     for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
     const round = baseline.replay().rounds[0];
     expect(round.ticks).toBe(3600);
-    expect(round.winner).toBe(1);
+    // Baseline independently reproduced on main (5b06825), after tactical adaptation.
+    expect(round.winner).toBe(2);
     expect(round.finalHealth[0]).toBeCloseTo(19.75, 6);
-    expect(round.finalHealth[1]).toBeCloseTo(2.825, 6);
+    expect(round.finalHealth[1]).toBeCloseTo(74.8775, 6);
     expect(round.stagnationEvents).toBeUndefined();
+    const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
+    while (!baselinePlayback.ended) baselinePlayback.step();
+    expect(baselinePlayback.verify()).toBe(true);
     for (const ai of config.ai) ai.stagnationEnabled = true;
     const current = createSpectateSession(config);
     const currentTracker = createMatchStagnation(current.state);

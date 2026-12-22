@@ -94,6 +94,8 @@ export async function regenerateReplay({ from, matchId, sourceRoot, aiVersion, o
   assert.equal(result.replay.ticks, row.ticks, 'Incomplete replay input log');
   const file = {
     schemaVersion: 1, matchId: row.id, map: row.map, swap: row.swap, seedIndex: row.seedIndex,
+    ...(row.seedBlock !== undefined && { seedBlock: row.seedBlock }),
+    ...(row.seedSwap !== undefined && { seedSwap: row.seedSwap }),
     environmentSeed: row.environmentSeed, seconds: row.seconds, maxTicks: row.maxTicks,
     startTime: MATCH_START_TIME, engineBundleSha256: metadata.engineBundleSha256,
     p1: { ...row.p1, version: row.p1.version ?? 'current' },

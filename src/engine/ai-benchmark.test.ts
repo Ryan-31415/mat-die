@@ -12,6 +12,7 @@ import { mcnemarSeats, summarize } from './ai-benchmark/aggregate.mjs';
 import { behaviorSummary, createBehaviorTracker, recordBehavior } from './ai-benchmark/behavior.mjs';
 import { writeOutputs } from './ai-benchmark/report.mjs';
 import { resimulateMatch } from './ai-benchmark/replay.mjs';
+import { regenerateReplay } from './ai-replay.mjs';
 
 const cli = fileURLToPath(new URL('./ai-benchmark.mjs', import.meta.url));
 const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], {
@@ -90,6 +91,41 @@ describe('headless AI benchmark', () => {
     }
   });
 
+  it('cancels decisive A/A wins across seed assignments and accounts for draws and unfinished games', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'mat-die-crossed-report-'));
+    try {
+      const config = { matchups: 'versus', versusSeedDesign: 'crossed-v1', replay: false,
+        difficulties: ['perfect'], characters: ['gladiator'], maps: ['default'], seeds: 2,
+        seed: 731, seconds: 60 };
+      const jobs = makeJobs(config);
+      // Seed A wins regardless of seat in block 0; block 1 mirrors a draw
+      // and an unfinished game. These outcomes do not depend on engine tactics.
+      const winners = [1, 2, 2, 1, 'draw', null, null, 'draw'];
+      const player = { health: 100, healthRatio: 1, mana: 0, decisions: 1, observations: 1 };
+      const results = jobs.map((job, i) => ({ ...job, winner: winners[i],
+        termination: winners[i] === null ? 'tick_limit' : 'timeout',
+        players: [player, player], simulatedMs: 100 }));
+      const summary = summarize(results, 'versus');
+      for (const version of ['current', 'baseline']) {
+        expect(summary).toContainEqual(expect.objectContaining({
+          group: 'versusVersion', key: version + '/perfect', games: 8,
+          wins: 2, losses: 2, draws: 2, unfinished: 2, completedGames: 6, scoreRate: 0.5,
+        }));
+      }
+      await writeOutputs(out, results, summary, {}, config, 'versus');
+      const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
+      expect(metadata.versusSeedBlocks).toBe(2);
+      expect(metadata.versusSeedAssignments).toEqual([
+        { seedIndex: 0, seedSwap: false, games: 2, currentWins: 2, baselineWins: 0, draws: 0, unfinished: 0 },
+        { seedIndex: 0, seedSwap: true, games: 2, currentWins: 0, baselineWins: 2, draws: 0, unfinished: 0 },
+        { seedIndex: 1, seedSwap: false, games: 2, currentWins: 0, baselineWins: 0, draws: 1, unfinished: 1 },
+        { seedIndex: 1, seedSwap: true, games: 2, currentWins: 0, baselineWins: 0, draws: 1, unfinished: 1 },
+      ]);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
   it('produces identical outcomes with one and two workers', () => {
     expect(run('--self-test')).toContain('AI benchmark self-test passed');
   }, 125_000);
@@ -112,10 +148,11 @@ describe('headless AI benchmark', () => {
   it('plans the versus matrices against a full roster on every map', () => {
     const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
     expect(plan.config.matchups).toBe('versus');
-    expect(plan.config.seeds).toBe(5);
-    expect(plan.plannedMatches).toBe(2_500);
+    expect(plan.config.seeds).toBe(3);
+    expect(plan.config.versusSeedDesign).toBe('crossed-v1');
+    expect(plan.plannedMatches).toBe(3_000);
     const deep = JSON.parse(run('--preset', 'versus-deep', '--dry-run'));
-    expect(deep.config.seeds).toBe(20);
+    expect(deep.config.seeds).toBe(10);
     expect(deep.plannedMatches).toBe(10_000);
   }, 125_000);
 
@@ -129,6 +166,21 @@ describe('headless AI benchmark', () => {
     const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
     const jobs = makeJobs(plan.config);
     expect(jobs).toHaveLength(plan.plannedMatches);
+    expect(makeJobs(plan.config)).toEqual(jobs);
+    for (let i = 0; i < jobs.length; i += 4) {
+      const [a, b, c, d] = jobs.slice(i, i + 4);
+      expect([a, b, c, d].map(job => job.id)).toEqual([i, i + 1, i + 2, i + 3]);
+      expect([a, b, c, d].map(job => job.seedBlock)).toEqual(Array(4).fill(i / 4));
+      expect([a, b, c, d].map(job => job.seedSwap)).toEqual([false, false, true, true]);
+      expect([a, b, c, d].map(job => job.pair)).toEqual([i / 2, i / 2, i / 2 + 1, i / 2 + 1]);
+      expect([a, b, c, d].every(job => job.environmentSeed === a.environmentSeed &&
+        job.seedIndex === a.seedIndex && job.map === a.map)).toBe(true);
+      expect(a.p1.seed).not.toBe(a.p2.seed);
+      expect(c.p1).toEqual({ ...a.p1, seed: a.p2.seed });
+      expect(c.p2).toEqual({ ...a.p2, seed: a.p1.seed });
+      expect(c.p1).toEqual(d.p2);
+      expect(c.p2).toEqual(d.p1);
+    }
     for (let i = 0; i < jobs.length; i += 2) {
       const a = jobs[i], b = jobs[i + 1];
       expect(a.swap).toBe(false);
@@ -433,7 +485,7 @@ describe('headless AI benchmark', () => {
     }
   }, 125_000);
 
-  it('seats the loaded version AI against the current AI in one versus match', () => {
+  it('cancels version bias in an identical-code A/A versus block', async () => {
     // Self-duel: the checkout's own AI as version B exercises the cross-version
     // loading path; frozen baseline fixtures slot into the same path.
     const versionSource = fileURLToPath(new URL('../..', import.meta.url));
@@ -444,7 +496,16 @@ describe('headless AI benchmark', () => {
         '--maps', 'default', '--seeds', '1', '--seconds', '2', '--workers', '1',
         '--ai-version', versionSource, '--out', out);
       const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(4);
+      // Same seat-specific seeds and world, with version labels reversed.
+      for (const [a, b] of [[rows[0], rows[3]], [rows[1], rows[2]]]) {
+        expect(a.p1.seed).toBe(b.p1.seed);
+        expect(a.p2.seed).toBe(b.p2.seed);
+        expect(a.winner).toBe(b.winner);
+        expect(a.ticks).toBe(b.ticks);
+        expect(a.termination).toBe(b.termination);
+        expect(a.players.map(p => p.health)).toEqual(b.players.map(p => p.health));
+      }
       for (const row of rows) {
         const versions = [row.p1.version ?? 'current', row.p2.version ?? 'current'].sort();
         expect(versions).toEqual(['baseline', 'current']);
@@ -457,9 +518,32 @@ describe('headless AI benchmark', () => {
       }
       const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
       expect(metadata.aiVersionSha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(metadata.versusSeats).toBeDefined();
+      expect(metadata.versusSeats.pValueInterpretation).toContain('descriptive only');
+      expect(metadata.versusSeedBlocks).toBe(1);
+      expect(metadata.versusSeedAssignments).toEqual([false, true].map(seedSwap =>
+        expect.objectContaining({ seedIndex: 0, seedSwap, games: 2, unfinished: 0 })));
+      expect(metadata.versusSeedAssignments.reduce((n, row) => n + row.currentWins, 0)).toBe(
+        metadata.versusSeedAssignments.reduce((n, row) => n + row.baselineWins, 0));
       const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
-      expect(summary.some((row: { group: string }) => row.group === 'versusVersion')).toBe(true);
+      const current = summary.find(row => row.group === 'versusVersion' && row.key === 'current/perfect');
+      const baseline = summary.find(row => row.group === 'versusVersion' && row.key === 'baseline/perfect');
+      expect(current.games).toBe(4);
+      expect(current.wins).toBe(baseline.wins);
+      expect(current.draws).toBe(baseline.draws);
+      expect(current.scoreRate).toBe(0.5);
+
+      // Regenerate from matches.jsonl without having recorded inputs during
+      // the benchmark. Both false and true seedSwap values must survive.
+      for (const row of [rows[0], rows[2]]) {
+        const regenerated = await regenerateReplay({ from: out, matchId: row.id, aiVersion: versionSource });
+        expect(regenerated.verified).toBe(true);
+        const replay = JSON.parse(readFileSync(regenerated.output, 'utf8'));
+        expect(replay).toMatchObject({
+          matchId: row.id, seedBlock: row.seedBlock, seedSwap: row.seedSwap,
+          seedIndex: row.seedIndex, environmentSeed: row.environmentSeed,
+          winner: row.winner, ticks: row.ticks,
+        });
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
