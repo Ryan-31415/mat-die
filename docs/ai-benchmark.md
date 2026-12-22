@@ -311,3 +311,23 @@ versus 좌석·시드 교차와 동일 코드 A/A 결과 일치, 리플레이 �
 유지한다. 체크포인트/재개는 없다. 프로파일링은 경기당 컴팩트 히스토그램을
 저장하지만 워커 CPU 작업과 출력 크기를 늘린다. 지연 측정은 짧은 단일 워커
 실행을 권장한다.
+
+
+### Tactical stagnation (experimental)
+
+The controller tracks observation-only contact and unique approach progress, with 1.5s suspicion / 3s confirmation / 5s deep thresholds. It can try shorter reachable spacing goals without issuing forced inputs. Strategic waiting, special movement, defensive and recovery goals remain protected. Controller-side `players[].stagnation` measures perceived episodes and attempts; absent on older controllers. It is a proxy: HP changes with recent visible offensive activity are not authoritative damage attribution. A selected attempt now requires predicted progress toward the alternative goal. `resolutionAttempts` / `resolvedStagnations` count selected intentions and subsequent observed contact within 1.2s. New `appliedResolutionAttempts` / `appliedResolvedStagnations` count matching movement input emitted by the difficulty controller and contact within 1.2s of application. Older controllers do not measure the latter; missing is not zero. Neither measure proves physical displacement or causation. A full ordinary movement/combat decision is compared with the alternative before adoption: both must have predicted risk below 35 and the alternative must be within 5 risk points of the ordinary decision. Cooldown spacing and explicitly selected tactical destinations are protected. The extra counterfactual evaluation occurs only when an alternative is proposed; its CPU cost must be profiled.
+
+With combat diagnostics enabled, `matches.jsonl` includes a separate match-level `stagnation` object. It measures time **beyond three seconds without opponent-attributed HP damage**, split by recent movement, regardless of intent (including legitimate waits). Environmental damage does not reset this clock. It is collected by the benchmark harness, never supplied to either AI. CSV uses `match_stagnation*` for these fields and `p1_stagnation*` / `p2_stagnation*` for subjective counters. Metadata contains a once-per-match aggregation. Summary rows include controller metrics only when measured. Missing values are not zero. Compare using the same harness for baseline and current versions; the objective proxy is not a direct measurement of nonproductive tactical intent.
+
+The `AISettings.stagnationEnabled = false` internal switch disables the controller policy. Gameplay previews both plans from the same seeded RNG state and advances the real stream only for the selected plan; it is not a persisted UI setting. Compare full runs using identical seeds and diagnostics, including `versus` / `versus-deep` for version comparisons. Thresholds and performance goals remain experimental until benchmarked.
+
+To compare self-play against the original engine with the **same objective measurement harness**, run the current benchmark program with an original checkout (and installed dependencies), then run the current engine. Example, fixed seed and identical options:
+
+```bash
+npm run bench:ai -- --preset standard --seed 152023400 --source-root ../baseline --profile-ai --out benchmark-results/stagnation-baseline
+npm run bench:ai -- --preset standard --seed 152023400 --profile-ai --out benchmark-results/stagnation-current
+npm run bench:ai -- --preset versus --ai-version ../baseline --seed 152023400 --profile-ai --out benchmark-results/stagnation-versus
+npm run bench:ai -- --preset versus-deep --ai-version ../baseline --seed 152023400 --profile-ai --out benchmark-results/stagnation-versus-deep
+```
+
+Spectate replay schema 2 optionally includes per-round `stagnationEvents` (two seat-specific lists of observed state transitions, indexed by completed tick), and `stagnationTruncated` if the bounded event log reaches its limit. Older recordings remain playable; absence of the event log means unavailable rather than zero. Spectator statistics are observation-based, and maximum duration is aggregated by maximum, not sum.

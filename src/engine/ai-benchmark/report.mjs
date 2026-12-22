@@ -9,6 +9,8 @@ import { availableParallelism, cpus } from 'node:os';
 import { AI_TIMING_BUCKET_UPPER_MS, AI_TIMING_PHASES, AI_INTERNAL_TIMING_PHASES } from './profile.mjs';
 import { csv, matchCsvRow, mcnemarSeats } from './aggregate.mjs';
 
+import { aggregateMatchStagnation } from './stagnation.mjs';
+
 export function buildMetadata(config, engine, run, sources) {
   const ticks = run.results.reduce((n, row) => n + row.ticks, 0);
   return {
@@ -78,6 +80,8 @@ export async function writeOutputs(out, results, summary, metadata, config, matc
   }
   await writeFile(join(out, 'summary.csv'), csv(summary));
   await writeFile(join(out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
+  const stagnation = aggregateMatchStagnation(results);
+  if (stagnation) metadata.stagnation = stagnation;
   if (matchups === 'versus') {
     metadata.versusSeats = mcnemarSeats(results);
     if (config.versusSeedDesign === 'crossed-v1') {

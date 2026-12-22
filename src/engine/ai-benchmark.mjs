@@ -50,8 +50,14 @@ async function selfTest(source, engine) {
     Object.values(p.attackDeliveries ?? {}).some(delivery => delivery.emitted > 0))), 'No attack deliveries recorded');
   // Diagnostics must not change simulation outcomes.
   const plain = await runPool(source, makeJobs({ ...config, diagnostics: false }), 2, { workerUrl });
-  assert.deepEqual(strip(plain.results).map(({ players, diagnostics, ...row }) => row),
-    strip(parallel.results).map(({ players, diagnostics, ...row }) => row), 'Diagnostics changed simulation results');
+  assert(plain.results.every(row => row.stagnation === undefined), 'Missing diagnostics must not report zero stagnation');
+  assert(parallel.results.every(row => row.stagnation !== undefined), 'Missing objective stagnation counters');
+  const outcomes = rows => strip(rows).map(({ players, diagnostics, stagnation, ...row }) => {
+    void stagnation;
+    return { ...row, players: players.map(({ health, mana, decisions, observations, behavior, stagnation }) =>
+      ({ health, mana, decisions, observations, behavior, stagnation })) };
+  });
+  assert.deepEqual(outcomes(plain.results), outcomes(parallel.results), 'Diagnostics changed simulation results');
   const profiledJobs = jobs.map(job => ({ ...job, profileAI: true, profileAIInternal: true }));
   const profiled = await runPool(source, profiledJobs, 2, { workerUrl });
   assert.deepEqual(strip(serial.results), strip(profiled.results), 'Profiling changed simulation results');

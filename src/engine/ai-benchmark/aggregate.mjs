@@ -104,7 +104,8 @@ function summarize(results, matchups) {
     if (player.attempts !== undefined) {
       row.diagnosticGames++;
       const { health, maxHealth, healthRatio, mana, decisions, observations, aiTiming, decisionSamplesMs,
-        behavior, version, ...metrics } = player;
+        behavior, version, stagnation, ...metrics } = player;
+      void stagnation;
       for (const [name, value] of Object.entries(flattenNumbers(metrics))) row[name] = (row[name] ?? 0) + value;
     }
     if (player.behavior && group === 'all') {
@@ -114,6 +115,19 @@ function summarize(results, matchups) {
       summary.games++;
       for (const key of ['idleTicks', 'longestIdleTicks', 'goalChanges', 'goalRepeats', 'strategyChanges',
         'maxProgressStallMs', 'stalledDecisions', 'failedJumps']) summary[key] = (summary[key] ?? 0) + player.behavior[key];
+    }
+    if (player.stagnation) {
+      const summary = row._stagnation ??= { games: 0, ms: 0, time: 0, count: 0, longest: 0, staticMs: 0, dynamicMs: 0, strategicMs: 0, attempts: 0, resolved: 0 };
+      const p = player.stagnation;
+      summary.games++; summary.ms += p.stagnationMs; summary.time += match.simulatedMs;
+      summary.count += p.stagnationCount; summary.longest = Math.max(summary.longest, p.longestStagnationMs);
+      summary.staticMs += p.staticStagnationMs; summary.dynamicMs += p.dynamicStagnationMs;
+      summary.strategicMs += p.strategicWaitMs; summary.attempts += p.resolutionAttempts; summary.resolved += p.resolvedStagnations;
+      if (p.appliedResolutionAttempts !== undefined) {
+        summary.appliedGames = (summary.appliedGames ?? 0) + 1;
+        summary.appliedAttempts = (summary.appliedAttempts ?? 0) + p.appliedResolutionAttempts;
+        summary.appliedResolved = (summary.appliedResolved ?? 0) + p.appliedResolvedStagnations;
+      }
     }
     groups.set(id, row);
   };
@@ -146,7 +160,7 @@ function summarize(results, matchups) {
   return [...groups.values()].map(row => summarizeRow(row, matchups));
 }
 
-function summarizeRow({ _aiTiming, _decisionSamples, _behavior, ...row }, matchups) {
+function summarizeRow({ _aiTiming, _decisionSamples, _behavior, _stagnation, ...row }, matchups) {
   const completed = row.games - row.unfinished;
   const result = {
     ...row,
@@ -182,6 +196,17 @@ function summarizeRow({ _aiTiming, _decisionSamples, _behavior, ...row }, matchu
     result.meanStalledDecisions = _behavior.stalledDecisions / games;
     result.meanFailedJumps = _behavior.failedJumps / games;
   }
+  if (_stagnation) {
+    const t = _stagnation;
+    Object.assign(result, { stagnationGames: t.games, meanStagnationCount: t.count / t.games,
+      meanStagnationMs: t.ms / t.games, stagnationRate: t.ms / Math.max(1, t.time),
+      longestStagnationMs: t.longest, meanStaticStagnationMs: t.staticMs / t.games,
+      meanDynamicStagnationMs: t.dynamicMs / t.games, meanStrategicWaitMs: t.strategicMs / t.games,
+      resolutionAttempts: t.attempts, resolvedStagnations: t.resolved,
+      resolutionRate: t.attempts ? t.resolved / t.attempts : null,
+      ...(t.appliedGames ? { appliedStagnationGames: t.appliedGames, appliedResolutionAttempts: t.appliedAttempts,
+        appliedResolvedStagnations: t.appliedResolved, appliedResolutionRate: t.appliedAttempts ? t.appliedResolved / t.appliedAttempts : null } : {}) });
+  }
   void matchups;
   return result;
 }
@@ -190,15 +215,16 @@ export { summarize };
 
 const csv = rows => {
   if (!rows.length) return '';
-  const keys = Object.keys(rows[0]);
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row)))];
   const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
   return [keys.map(cell).join(','), ...rows.map(row => keys.map(key => cell(row[key])).join(','))].join('\n') + '\n';
 };
 
 function matchCsvRow(match) {
-  const { p1, p2, players, replay, ...base } = match;
+  const { p1, p2, players, replay, stagnation, ...base } = match;
   const row = { ...base, p1Difficulty: p1.difficulty, p1Character: p1.character, p1Seed: p1.seed,
     p2Difficulty: p2.difficulty, p2Character: p2.character, p2Seed: p2.seed };
+  if (stagnation) Object.assign(row, flattenNumbers(stagnation, 'match'));
   if (p1.version) row.p1Version = p1.version;
   if (p2.version) row.p2Version = p2.version;
   for (let i = 0; i < 2; i++) {

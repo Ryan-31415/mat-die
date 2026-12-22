@@ -8,6 +8,7 @@ import { maskKeys, unpackMasks } from './codec';
 import { parseConfig, validSeed } from './config';
 import { ENGINE_VERSION, MAX_RECORD_TICKS } from './session';
 import type { SideStats } from './stats';
+import { parseStagnationEvents, type StagnationEvents } from './stagnation';
 
 const owns = (object: object, key: unknown): key is string => typeof key === 'string' && Object.prototype.hasOwnProperty.call(object, key);
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -20,6 +21,7 @@ export interface PlaybackRound {
   number: number; overtime: boolean; startTime: number; ticks: number;
   p1: Uint16Array; p2: Uint16Array; clones?: Record<string, Record<string, number>>;
   winner: Winner | null; finalHealth: [number, number]; statistics?: SideStats;
+  stagnationEvents?: StagnationEvents; stagnationTruncated?: boolean;
 }
 export interface PlaybackFile {
   version: 1 | 2; characters: [CharacterType, CharacterType]; difficulties: [string, string];
@@ -40,9 +42,12 @@ function decodeRound(value: unknown, legacy = false): PlaybackRound {
     if (!/^(0|[1-9]\d*)$/.test(tick) || Number(tick) >= r.ticks || !entries || typeof entries !== 'object' || Array.isArray(entries)) throw invalid();
     for (const mask of Object.values(entries)) if (!Number.isInteger(mask) || mask < 0 || mask > 0x3fff) throw invalid();
   }
+  const stagnationEvents = r.stagnationEvents === undefined ? undefined : parseStagnationEvents(r.stagnationEvents, r.ticks);
+  if (r.stagnationEvents !== undefined && !stagnationEvents || r.stagnationTruncated !== undefined && typeof r.stagnationTruncated !== 'boolean') throw invalid();
   return { number: legacy ? 1 : r.number as number, overtime: !legacy && r.overtime === true, startTime: r.startTime,
     ticks: r.ticks, p1: unpackMasks(r.p1Inputs, r.ticks), p2: unpackMasks(r.p2Inputs, r.ticks),
-    clones, winner: r.winner, finalHealth: r.finalHealth, statistics: legacy ? undefined : r.statistics as SideStats };
+    clones, winner: r.winner, finalHealth: r.finalHealth, statistics: legacy ? undefined : r.statistics as SideStats,
+    ...(stagnationEvents ? { stagnationEvents, stagnationTruncated: r.stagnationTruncated === true } : {}) };
 }
 export function parseReplay(value: unknown): PlaybackFile {
   if (!value || typeof value !== 'object') throw new Error('지원하지 않는 리플레이 형식입니다.');

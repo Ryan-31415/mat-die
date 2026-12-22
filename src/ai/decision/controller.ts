@@ -12,6 +12,10 @@ import { AI_PRESETS,NEUTRAL_AI_TRAITS,type AIDecisionOptions } from '@/types/ai'
 import { advancedTactics,saferFacingCandidate,uncertainShotWeight,updateTacticalAdaptation,verticalReversals } from '@/ai/navigation/tacticalAdaptation';
 import { archerShotOutcome,type ArcherShotOutcome } from '@/ai/tactics/archerShot';
 
+import { canAdoptStagnationPlan, observeStagnation, stagnationGoal, stagnationPressure } from '@/ai/stagnation/policy';
+import { movementKeys, trackStagnation } from '@/ai/stagnation/tracker';
+import type { StagnationKind } from '@/ai/stagnation/types';
+
 export type Action = { direction: Direction; jump: boolean; drop: boolean };
 export const emptyAIKeys = (): KeyboardState => ({
   a: false, d: false, w: false, s: false, space: false, f: false, g: false, h: false,
@@ -27,6 +31,7 @@ export interface AIDecision {
  */
 export interface PositionDecision {
   now: number; strategy: AIMemory['strategy'];
+  stagnation?: { kind: StagnationKind; ageMs: number; pressure: number; alternateGoal: boolean };
   self: { x: number; y: number; platformId?: string };
   opponent: { x: number; y: number; platformId?: string };
   goal: { x: number; y: number; platformId?: string };
@@ -75,127 +80,182 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     (world.roundTimeRemaining >= 12 || player.health <= opponent.health);
   const tactical = adaptive ? updateTacticalAdaptation(previous?.tacticalAdaptation, now, player.health, opponent.health,
     reversals >= 2, mapId === 'default', true) : undefined;
-  const { goal, memory, strategy, ninjaSpacing } = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical);
+  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical);
+  const { memory, strategy, ninjaSpacing, preferred, protectedGoal } = selectedGoal;
+  const stagnation = options?.stagnationEnabled !== false && !player.isClone
+    ? trackStagnation(previous?.stagnation, observeStagnation(frame, player, opponent, parameters)) : undefined;
+  // Copy before recording policy decisions, including duplicate observation timestamps.
+  if (stagnation) memory.stagnation = { ...stagnation };
+  else delete memory.stagnation;
+  const pressure = stagnationPressure(memory.stagnation, frame, player, parameters, traits);
+  if (memory.stagnation) memory.stagnation.pressure = pressure;
+  const proposal = memory.stagnation && stagnationGoal(memory.stagnation, pressure, frame, player, opponent, selectedGoal.goal, preferred, strategy, ninjaSpacing, protectedGoal);
+  if (!proposal && memory.stagnation) memory.stagnation.pendingAttempt = undefined;
   if (profile) profile('goal', performance.now() - goalStarted);
   if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
-  const { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
-    frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile,
-  });
-  const movementStarted = profile ? performance.now() : 0;
-  const candidates: Action[] = [];
-  for (const direction of [0, -1, 1] as Direction[]) {
-    candidates.push({ direction, jump: false, drop: false });
-    if (canJump || player.isFlying) candidates.push({ direction, jump: true, drop: false });
-    if (player.isFlying || (currentPlatform?.type === 'one-way' && (goal.y > player.y + 40 || strategy === 'escape' || advanced && id === 'archer' &&
-        (player.attackCooldownRemaining <= 300 || (player.archerBurstRemaining ?? 0) > 0 || !!tactical?.mode)) && !player.isJumping)) candidates.push({ direction, jump: false, drop: true });
-  }
-  const evaluated = candidates.map(action => evaluate(action));
-  let best = evaluated.reduce((a, b) => a.score <= b.score ? a : b);
-  const priorMovement = previous?.movement;
-  const sameMovementGoal = previous?.goal && memory.goal && previous.strategy === strategy &&
-    Math.hypot(previous.goal.x - memory.goal.x, previous.goal.y - memory.goal.y) < 20;
-  const forcedMovement = player.rootDuration > 0 || player.isEvading || player.isDashing || player.isFlying ||
-    Math.abs(player.knockbackVelocityX) > 1 || Math.abs(player.knockbackVelocityY) > 1;
-  if (priorMovement && priorMovement.direction && best.action.direction === -priorMovement.direction &&
-      now >= priorMovement.selectedAt && now - priorMovement.selectedAt < 100 && !forcedMovement &&
-      sameMovementGoal) {
-    const retained = evaluated.find(c => c.action.direction === priorMovement.direction &&
-      c.action.jump === best.action.jump && c.action.drop === best.action.drop);
-    // Re-score the previous direction in the current world. Old scores and
-    // future enemy inputs never justify delaying an escape or losing a hit.
-    if (retained && retained.score <= best.score + 1 && retained.risk <= best.risk && retained.benefit >= best.benefit) best = retained;
-  }
-  let selectedArcherShot: ArcherShotOutcome | undefined;
-  const archerShots = new Map<string, ArcherShotOutcome>();
-  const actionKey = (action: Action) => `${action.direction}:${action.jump}:${action.drop}`;
-  const shotFor = (candidate: typeof best) => {
-    if (!candidate.firePoint) return undefined;
-    const key = actionKey(candidate.action);
-    const cached = archerShots.get(key);
-    if (cached) return cached;
-    const { leadMs, ...origin } = candidate.firePoint;
-    const shot = archerShotOutcome(frame, player, opponent, origin, leadMs, targetAt, player.archerBurstRemaining > 0);
-    archerShots.set(key, shot);
-    return shot;
-  };
-  if (archerTactics && strategy !== 'escape' && !opponent.isInvulnerable && !opponent.isEvading) {
-    const initial = best;
-    const oldAlternatives = [best,
-      evaluated.find(candidate => candidate.action.direction === 0 && candidate.action.jump === best.action.jump && candidate.action.drop === best.action.drop),
-      evaluated.find(candidate => candidate.action.direction === toward && candidate.action.jump === best.action.jump && candidate.action.drop === best.action.drop)]
-      .filter((candidate): candidate is typeof best => candidate !== undefined);
-    // Compare legal vertical alternatives too; cap extra projectile forecasts.
-    // Anchor the risk limit to the original movement winner, not the last shot.
-    const safe = evaluated.filter(candidate => candidate.firePoint && candidate.risk <= initial.risk + 5);
-    const vertical = safe.filter(candidate => candidate.action.jump !== initial.action.jump || candidate.action.drop !== initial.action.drop)
-      .sort((a, b) => a.score - b.score);
-    const alternatives = advanced
-      ? [...new Set([initial, ...vertical.slice(0, 2), ...oldAlternatives, ...safe.sort((a, b) => a.score - b.score)])].slice(0, 6)
-      : oldAlternatives;
-    const seen = new Set<typeof best>();
-    let selectedScore = best.score;
-    for (const candidate of alternatives) {
-      if (seen.has(candidate) || !candidate.firePoint || candidate.risk > (advanced ? initial.risk : best.risk) + 5) continue;
-      seen.add(candidate);
-      const shot = shotFor(candidate)!;
-      const leadMs = candidate.firePoint.leadMs;
-      const preparation = leadMs > world.deltaTime ? 0.45 : 1;
-      const confidence = advanced ? uncertainShotWeight(reversals, shot.timeMs) : 1;
-      const score = candidate.score - (shot.kind === 'enemy' ? shot.damage * 1.3 * traits.aggression *
-        parameters.character / 100 * preparation * confidence : 0);
-      if (score < selectedScore || candidate === best) {
-        selectedScore = score; best = candidate;
-      }
-      if (!advanced && candidate === alternatives[0] && (shot.kind === 'enemy' || shot.kind === 'vine')) break;
-    }
-  }
-  // A running burst fires automatically after movement. Select a physically
-  // facing candidate only if it does not increase predicted danger.
-  const burstDue = archerTactics && player.archerBurstRemaining > 0 && !player.isSilenced &&
-    (player.archerBurstCooldown ?? 0) <= world.deltaTime;
-  const beforeBurstFacing = best;
-  if (burstDue && strategy !== 'escape') {
-    const target = targetAt(frame.times[1]);
-    best = saferFacingCandidate(best, evaluated, candidate => {
-      const origin = candidate.firePoint;
-      return !!origin && (Math.abs(target.x - origin.x) < PLAYER_SIZE / 2 ||
-        (target.x >= origin.x) === origin.facingRight);
+  function plan(goal: { x: number; y: number }, alternative: boolean, planOptions = options) {
+    const { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
+      frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile,
+      stagnationPressure: alternative ? pressure : 0,
     });
-  }
-  if (best.firePoint && best.firePoint.leadMs <= world.deltaTime)
-    selectedArcherShot = archerShots.get(actionKey(best.action));
-  const chosen = { ...best.action };
-  const threatened = evaluated[0].risk > 35;
-  const advanceRisk = Math.min(...evaluated.filter(c => c.action.direction === toward).map(c => c.risk));
-  const allowLongRange = !isMelee(id) && (mapId === 'volcano' || zones.length > 0 || warnings.length > 0) && advanceRisk > best.risk + 20;
-  memory.rangedHold = allowLongRange;
-  let facingTarget = chosen.direction === toward || (chosen.direction === 0 && player.facingRight === (toward === 1));
-  if (!burstDue && !facingTarget && chosen.direction === 0 && !threatened && strategy !== 'escape' &&
-      (strategy !== 'flank' || !shieldFacesX(opponent, player.x + PLAYER_SIZE / 2))) {
-    const turn = evaluated.find(c => c.action.direction === toward && c.action.jump === chosen.jump && c.action.drop === chosen.drop)!;
-    const steeringBat = id === 'reaper' && parameters.character >= 50 && !player.isFlying &&
-      frame.paths.some(path => path.projectile.ownerId === player.id && path.projectile.type === 'bat');
-    if (turn.risk <= best.risk + 1 && (!steeringBat || turn.score <= best.score + 1)) {
-      chosen.direction = toward; facingTarget = true;
-      if (archerTactics) selectedArcherShot = turn.firePoint && turn.firePoint.leadMs <= world.deltaTime
-        ? advanced ? shotFor(turn) : archerShots.get(actionKey(turn.action)) : undefined;
+    const movementStarted = profile ? performance.now() : 0;
+    const candidates: Action[] = [];
+    for (const direction of [0, -1, 1] as Direction[]) {
+      candidates.push({ direction, jump: false, drop: false });
+      if (canJump || player.isFlying) candidates.push({ direction, jump: true, drop: false });
+      if (player.isFlying || (currentPlatform?.type === 'one-way' && (goal.y > player.y + 40 || strategy === 'escape' || advanced && id === 'archer' &&
+          (player.attackCooldownRemaining <= 300 || (player.archerBurstRemaining ?? 0) > 0 || !!tactical?.mode)) && !player.isJumping)) candidates.push({ direction, jump: false, drop: true });
     }
+    const evaluated = candidates.map(action => evaluate(action));
+    let best = evaluated.reduce((a, b) => a.score <= b.score ? a : b);
+    const priorMovement = previous?.movement;
+    const sameMovementGoal = previous?.goal && memory.goal && previous.strategy === strategy &&
+      Math.hypot(previous.goal.x - memory.goal.x, previous.goal.y - memory.goal.y) < 20;
+    const forcedMovement = player.rootDuration > 0 || player.isEvading || player.isDashing || player.isFlying ||
+      Math.abs(player.knockbackVelocityX) > 1 || Math.abs(player.knockbackVelocityY) > 1;
+    if (!alternative && priorMovement && priorMovement.direction && best.action.direction === -priorMovement.direction &&
+        now >= priorMovement.selectedAt && now - priorMovement.selectedAt < 100 && !forcedMovement &&
+        sameMovementGoal) {
+      const retained = evaluated.find(c => c.action.direction === priorMovement.direction &&
+        c.action.jump === best.action.jump && c.action.drop === best.action.drop);
+      // Re-score the previous direction in the current world. Old scores and
+      // future enemy inputs never justify delaying an escape or losing a hit.
+      if (retained && retained.score <= best.score + 1 && retained.risk <= best.risk && retained.benefit >= best.benefit) best = retained;
+    }
+    let selectedArcherShot: ArcherShotOutcome | undefined;
+    const archerShots = new Map<string, ArcherShotOutcome>();
+    const actionKey = (action: Action) => `${action.direction}:${action.jump}:${action.drop}`;
+    const shotFor = (candidate: typeof best) => {
+      if (!candidate.firePoint) return undefined;
+      const key = actionKey(candidate.action);
+      const cached = archerShots.get(key);
+      if (cached) return cached;
+      const { leadMs, ...origin } = candidate.firePoint;
+      const shot = archerShotOutcome(frame, player, opponent, origin, leadMs, targetAt, player.archerBurstRemaining > 0);
+      archerShots.set(key, shot);
+      return shot;
+    };
+    if (archerTactics && strategy !== 'escape' && !opponent.isInvulnerable && !opponent.isEvading) {
+      const initial = best;
+      const oldAlternatives = [best,
+        evaluated.find(candidate => candidate.action.direction === 0 && candidate.action.jump === best.action.jump && candidate.action.drop === best.action.drop),
+        evaluated.find(candidate => candidate.action.direction === toward && candidate.action.jump === best.action.jump && candidate.action.drop === best.action.drop)]
+        .filter((candidate): candidate is typeof best => candidate !== undefined);
+      // Compare legal vertical alternatives too; cap extra projectile forecasts.
+      // Anchor the risk limit to the original movement winner, not the last shot.
+      const safe = evaluated.filter(candidate => candidate.firePoint && candidate.risk <= initial.risk + 5);
+      const vertical = safe.filter(candidate => candidate.action.jump !== initial.action.jump || candidate.action.drop !== initial.action.drop)
+        .sort((a, b) => a.score - b.score);
+      const alternatives = advanced
+        ? [...new Set([initial, ...vertical.slice(0, 2), ...oldAlternatives, ...safe.sort((a, b) => a.score - b.score)])].slice(0, 6)
+        : oldAlternatives;
+      const seen = new Set<typeof best>();
+      let selectedScore = best.score;
+      for (const candidate of alternatives) {
+        if (seen.has(candidate) || !candidate.firePoint || candidate.risk > (advanced ? initial.risk : best.risk) + 5) continue;
+        seen.add(candidate);
+        const shot = shotFor(candidate)!;
+        const leadMs = candidate.firePoint.leadMs;
+        const preparation = leadMs > world.deltaTime ? 0.45 : 1;
+        const confidence = advanced ? uncertainShotWeight(reversals, shot.timeMs) : 1;
+        const score = candidate.score - (shot.kind === 'enemy' ? shot.damage * 1.3 * traits.aggression *
+          parameters.character / 100 * preparation * confidence : 0);
+        if (score < selectedScore || candidate === best) {
+          selectedScore = score; best = candidate;
+        }
+        if (!advanced && candidate === alternatives[0] && (shot.kind === 'enemy' || shot.kind === 'vine')) break;
+      }
+    }
+    // A running burst fires automatically after movement. Select a physically
+    // facing candidate only if it does not increase predicted danger.
+    const burstDue = archerTactics && player.archerBurstRemaining > 0 && !player.isSilenced &&
+      (player.archerBurstCooldown ?? 0) <= world.deltaTime;
+    const beforeBurstFacing = best;
+    if (burstDue && strategy !== 'escape') {
+      const target = targetAt(frame.times[1]);
+      best = saferFacingCandidate(best, evaluated, candidate => {
+        const origin = candidate.firePoint;
+        return !!origin && (Math.abs(target.x - origin.x) < PLAYER_SIZE / 2 ||
+          (target.x >= origin.x) === origin.facingRight);
+      });
+    }
+    if (best.firePoint && best.firePoint.leadMs <= world.deltaTime)
+      selectedArcherShot = archerShots.get(actionKey(best.action));
+    const chosen = { ...best.action };
+    const threatened = evaluated[0].risk > 35;
+    const advanceRisk = Math.min(...evaluated.filter(c => c.action.direction === toward).map(c => c.risk));
+    const allowLongRange = !isMelee(id) && (mapId === 'volcano' || zones.length > 0 || warnings.length > 0) && advanceRisk > best.risk + 20;
+    let facingTarget = chosen.direction === toward || (chosen.direction === 0 && player.facingRight === (toward === 1));
+    if (!burstDue && !facingTarget && chosen.direction === 0 && !threatened && strategy !== 'escape' &&
+        (strategy !== 'flank' || !shieldFacesX(opponent, player.x + PLAYER_SIZE / 2))) {
+      const turn = evaluated.find(c => c.action.direction === toward && c.action.jump === chosen.jump && c.action.drop === chosen.drop)!;
+      const steeringBat = id === 'reaper' && parameters.character >= 50 && !player.isFlying &&
+        frame.paths.some(path => path.projectile.ownerId === player.id && path.projectile.type === 'bat');
+      if (turn.risk <= best.risk + 1 && (!steeringBat || turn.score <= best.score + 1)) {
+        chosen.direction = toward; facingTarget = true;
+        if (archerTactics) selectedArcherShot = turn.firePoint && turn.firePoint.leadMs <= world.deltaTime
+          ? advanced ? shotFor(turn) : archerShots.get(actionKey(turn.action)) : undefined;
+      }
+    }
+    if (advanced && archerTactics && !selectedArcherShot && !burstDue && player.attackCooldownRemaining <= 0 && strategy !== 'escape') {
+      const candidate = evaluated.find(c => actionKey(c.action) === actionKey(chosen));
+      if (candidate?.firePoint && candidate.firePoint.leadMs <= world.deltaTime) selectedArcherShot = shotFor(candidate);
+    }
+    if (profile) profile('movementSelection', performance.now() - movementStarted);
+    const combatStarted = profile ? performance.now() : 0;
+    const proposedCombat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
+      selectedArcherShot);
+    if (profile) profile('combatSelection', performance.now() - combatStarted);
+    const { combat, finalAction, changedSkillMotion, finalRisk, coilDecision } = resolveCombatMovement({
+      frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,
+    });
+    return { evaluate, forecastHorizon, targetAt, currentPlatform, evaluated, best, priorMovement, sameMovementGoal, forcedMovement,
+      allowLongRange, combat, finalAction, changedSkillMotion, finalRisk, coilDecision,
+      burstDue, beforeBurstFacing, archerShots, selectedArcherShot };
   }
-  if (advanced && archerTactics && !selectedArcherShot && !burstDue && player.attackCooldownRemaining <= 0 && strategy !== 'escape') {
-    const candidate = evaluated.find(c => actionKey(c.action) === actionKey(chosen));
-    if (candidate?.firePoint && candidate.firePoint.leadMs <= world.deltaTime) selectedArcherShot = shotFor(candidate);
-  }
-  if (profile) profile('movementSelection', performance.now() - movementStarted);
-  const combatStarted = profile ? performance.now() : 0;
-  const proposedCombat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, options,
-    selectedArcherShot);
-  if (profile) profile('combatSelection', performance.now() - combatStarted);
-  const { combat, finalAction, changedSkillMotion, finalRisk, coilDecision } = resolveCombatMovement({
-    frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,
-  });
+  let alternative = false;
+  let goal = selectedGoal.goal;
+  let chosenPlan: ReturnType<typeof plan>;
+  if (proposal) {
+    // Both plans see the same initial RNG stream. Gameplay uses a seeded preview;
+    // callers without a preview share a tape and may consume the longer trial.
+    const tape: number[] = [];
+    const preview = options?.randomPreview?.();
+    const trial = (target: typeof goal, alternate: boolean) => {
+      let draws = 0;
+      const trialOptions = options && { ...options, random: () => {
+        if (draws === tape.length) tape.push((preview ?? options.random)());
+        return tape[draws++];
+      } };
+      return { result: plan(target, alternate, trialOptions), draws };
+    };
+    const baseline = trial(goal, false);
+    chosenPlan = baseline.result;
+    let consumed = baseline.draws;
+    if (baseline.result.finalRisk < 35) {
+      const candidate = trial(proposal, true);
+      if (canAdoptStagnationPlan(baseline.result.finalRisk, candidate.result.finalRisk)) {
+        chosenPlan = candidate.result;
+        consumed = candidate.draws;
+        alternative = true;
+        goal = proposal;
+      }
+    }
+    if (preview && options) for (let i = 0; i < consumed; i++) options.random();
+    if (!alternative && memory.stagnation) {
+      memory.stagnation.target = undefined;
+      memory.stagnation.targetUntil = undefined;
+      memory.stagnation.pendingAttempt = undefined;
+      memory.stagnation.retryAt = now + 600;
+    }
+  } else chosenPlan = plan(goal, false);
+  const { evaluate, forecastHorizon, targetAt, currentPlatform, evaluated, best, priorMovement, sameMovementGoal, forcedMovement,
+    allowLongRange, combat, finalAction, changedSkillMotion, finalRisk, coilDecision,
+    burstDue, beforeBurstFacing, archerShots, selectedArcherShot } = chosenPlan;
+  memory.rangedHold = allowLongRange;
   const finalizationStarted = profile ? performance.now() : 0;
   // This status comes from the matured observation. Failed adaptation uses familiar
   // controls again on this decision, allowing lower tiers to make repeated mistakes.
@@ -209,9 +269,28 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     keys.a = direction < 0; keys.d = direction > 0; keys.w = jump; keys.s = drop;
     keys.f = combat.attack; keys.g = combat.skill; keys.h = combat.ultimate;
   }
+  if (memory.stagnation) {
+    const state = memory.stagnation;
+    const movement = movementKeys(keys, player.id === 1 ? 1 : 2);
+    const usable = alternative && (!player.isHacked || compensate);
+    if (state.pendingAttempt && (!usable || !movement.every((key, i) => key === state.pendingAttempt!.movement[i]))) {
+      state.pendingAttempt = undefined;
+    }
+    if (usable && (finalAction.direction !== 0 || finalAction.jump || finalAction.drop) && finalRisk < 35 &&
+        state.attemptAt === undefined && state.appliedAt === undefined && !state.targetAttempted) {
+      const { endPoint } = evaluate(finalAction, combat.skill, false);
+      const progress = Math.hypot(player.x - goal.x, player.y - goal.y) - Math.hypot(endPoint.x - goal.x, endPoint.y - goal.y);
+      if (progress >= 4) {
+        state.targetAttempted = true;
+        state.attempts++;
+        state.attemptAt = now;
+        state.pendingAttempt = { selectedAt: now, movement };
+      }
+    }
+  }
   memory.lastKeys = keys;
   // Combat turns/teleports take precedence and invalidate movement retention.
-  memory.movement = !forcedMovement && finalAction.direction === best.action.direction && !changedSkillMotion
+  memory.movement = !alternative && !forcedMovement && finalAction.direction === best.action.direction && !changedSkillMotion
     ? { direction: best.action.direction, score: best.score, goalSignature: memory.goalSignature,
       selectedAt: priorMovement?.direction === best.action.direction && sameMovementGoal
         ? priorMovement.selectedAt : now }
@@ -229,6 +308,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       }
     }
     diagnosePosition({ now, strategy,
+      ...(memory.stagnation ? { stagnation: { kind: memory.stagnation.kind, ageMs: memory.stagnation.ageMs, pressure, alternateGoal: !!alternative } } : {}),
       self: { x: player.x, y: player.y, platformId: currentPlatform?.id },
       opponent: { x: opponent.x, y: opponent.y, platformId: support(opponent, platforms)?.id },
       goal: { ...goal, platformId: support(goal, platforms)?.id }, forecastLanding,

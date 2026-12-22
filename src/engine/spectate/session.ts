@@ -8,6 +8,7 @@ import type { SpectateConfig } from './config';
 import { keyMask, packMasks } from './codec';
 import { readStats, sumStats, type SideStats } from './stats';
 import type { Winner } from '@/engine/match';
+import { recordStagnationEvent, type StagnationEvents } from './stagnation';
 
 export const ENGINE_VERSION: string = import.meta.env.VITE_ENGINE_VERSION || 'unknown';
 export const MAX_RECORD_TICKS = 1_000_000;
@@ -24,6 +25,8 @@ interface RawRound {
   inputs: [number[], number[]]; clones: Record<string, Record<string, number>>;
   winner: Winner | null; finalHealth: [number, number]; statistics: SideStats;
   termination: 'ko' | 'timeout' | 'partial';
+  stagnationEvents?: StagnationEvents;
+  stagnationTruncated?: boolean;
 }
 export interface SpectateReplayRound extends Omit<RawRound, 'inputs' | 'clones'> {
   ticks: number; p1Inputs: string; p2Inputs: string; cloneInputs: Record<string, Record<string, number>>;
@@ -47,6 +50,10 @@ export function createSpectateSession(input: SpectateConfig) {
     step(world, previous) {
       const state = stepDifficulty(world, config.ai[i], previous, i === 0 ? 1 : 2);
       current.inputs[i].push(keyMask(state.keys));
+      if (state.memory?.stagnation) {
+        current.stagnationEvents ??= [[], []];
+        if (!recordStagnationEvent(current.stagnationEvents[i], current.inputs[i].length, state.memory.stagnation)) current.stagnationTruncated = true;
+      }
       return { keys: state.keys, state };
     },
   });
@@ -111,7 +118,8 @@ export function createSpectateSession(input: SpectateConfig) {
         rounds: rounds.map(r => ({ startTime: r.startTime, overtime: r.overtime, number: r.number,
           ticks: r.inputs[0].length, p1Inputs: packMasks(r.inputs[0]), p2Inputs: packMasks(r.inputs[1]),
           cloneInputs: structuredClone(r.clones),
-          winner: r.winner, finalHealth: r.finalHealth, statistics: r.statistics, termination: r.termination })),
+          winner: r.winner, finalHealth: r.finalHealth, statistics: r.statistics, termination: r.termination,
+          ...(r.stagnationEvents ? { stagnationEvents: structuredClone(r.stagnationEvents), stagnationTruncated: !!r.stagnationTruncated } : {}) })),
       };
     },
   };

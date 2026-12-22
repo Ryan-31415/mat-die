@@ -5,7 +5,10 @@ import { createOpponentModel,resetObservation,type OpponentModel } from '@/ai/di
 import type { DifficultyRuntime,DifficultySession } from '@/ai/difficulty/difficulty';
 
 export type Strategy = 'approach' | 'pressure' | 'kite' | 'recover' | 'escape' | 'flank';
+import type { StagnationMemory } from '@/ai/stagnation/types';
+
 export interface AIMemory {
+  stagnation?: StagnationMemory;
   goal?: { x: number; y: number };
   goalUntil: number;
   goalSignature: string;

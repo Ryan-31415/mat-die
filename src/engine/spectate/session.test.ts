@@ -7,6 +7,7 @@ import { keyMask, maskKeys, packMasks, unpackMasks } from './codec';
 import { sumStats } from './stats';
 import { EMPTY_INPUT } from '@/engine/input';
 import { selectAIPreset } from '@/types/ai';
+import { createMatchStagnation, recordMatchStagnation, matchStagnationSummary } from '../ai-benchmark/stagnation.mjs';
 
 describe('spectate engine', () => {
   it('validates settings without mutating the defaults or normal-game settings', () => {
@@ -54,6 +55,41 @@ describe('spectate engine', () => {
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
   }, 30000);
+  it('reduces stagnation on the reported ice-mage / hacker seed against the current baseline', () => {
+    const config = defaultConfig();
+    config.seed = 152023400;
+    config.characters = ['ice-mage', 'hacker'];
+    config.maxRounds = 1;
+    config.ai = [selectAIPreset(config.ai[0], 'expert'), selectAIPreset(config.ai[1], 'perfect')];
+    for (const ai of config.ai) ai.stagnationEnabled = false;
+    const baseline = createSpectateSession(config);
+    const baselineTracker = createMatchStagnation(baseline.state);
+    for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
+    const round = baseline.replay().rounds[0];
+    expect(round.ticks).toBe(3600);
+    // Baseline independently reproduced on main (5b06825), after tactical adaptation.
+    expect(round.winner).toBe(2);
+    expect(round.finalHealth[0]).toBeCloseTo(19.75, 6);
+    expect(round.finalHealth[1]).toBeCloseTo(74.8775, 6);
+    expect(round.stagnationEvents).toBeUndefined();
+    const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
+    while (!baselinePlayback.ended) baselinePlayback.step();
+    expect(baselinePlayback.verify()).toBe(true);
+    for (const ai of config.ai) ai.stagnationEnabled = true;
+    const current = createSpectateSession(config);
+    const currentTracker = createMatchStagnation(current.state);
+    for (let i = 0; i < 3600 && current.state.isRoundActive; i++) { current.step(); recordMatchStagnation(currentTracker, current.state); }
+    const before = matchStagnationSummary(baselineTracker)!;
+    const after = matchStagnationSummary(currentTracker)!;
+    console.info('STAGNATION_REGRESSION', JSON.stringify({ baseline: before, current: after }));
+    expect(after.stagnationRate).toBeLessThan(before.stagnationRate);
+    expect(after.longestStagnationMs).toBeLessThan(before.longestStagnationMs);
+    const replay = current.replay();
+    expect(replay.rounds[0].stagnationEvents).toBeDefined();
+    const playback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(replay))), 0);
+    while (!playback.ended) playback.step();
+    expect(playback.verify()).toBe(true);
+  }, 120000);
   it('checks partial schema 1 tick counts, winner and final health', () => {
     const ticks = 60;
     const legacy = { schemaVersion: 1, map: 'default', environmentSeed: 731,
