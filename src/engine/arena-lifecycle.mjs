@@ -227,7 +227,7 @@ export function lifecycleChecks({ mount, unmount, state, paint, send, wait, reso
     assert(result().length === 1 && result()[0].scores.join() === '2,0', 'Duplicate or incorrect match result');
     await clean();
 
-    // Round timeout compares absolute health. A mirror match starts level.
+    // Round timeout compares remaining health ratios. A mirror match starts level.
     mount({ maxRounds: 1, roundTimeLimit: 1, mirror: true });
     await ready();
     assert(match().progress.scores.join() === '0,0', 'New match retained a score');
