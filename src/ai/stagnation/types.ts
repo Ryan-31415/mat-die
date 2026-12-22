@@ -17,6 +17,8 @@ export interface StagnationMemory {
   count: number; totalMs: number; staticMs: number; dynamicMs: number; strategicMs: number;
   longestMs: number; episodeMs: number;
   attempts: number; resolved: number;
+  proposals?: number;
+  pressure?: number;
   attemptAt?: number;
   target?: { x: number; y: number };
   targetUntil?: number;

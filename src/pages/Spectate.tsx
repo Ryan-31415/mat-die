@@ -12,6 +12,7 @@ import GameUI from '@/components/game/GameUI';
 import AIDifficultySelect from '@/components/game/AIDifficultySelect';
 import ScaledArena from '@/components/game/ScaledArena';
 import SpectateStats from '@/components/game/SpectateStats';
+import { STAGNATION_LABELS } from '@/engine/spectate/stagnation';
 import { useSpectateMatch } from '@/hooks/useSpectateMatch';
 import { defaultConfig, loadConfig, saveConfig, randomSeed, validSeed, ROUND_COUNTS, TIME_LIMITS, SPEEDS, type SpectateConfig } from '@/engine/spectate/config';
 import { aiSeeds, preview } from '@/engine/spectate/session';
@@ -106,6 +107,8 @@ const Spectate = () => {
   const sidePanel = (i: 0 | 1) => {
     const ai = liveConfig.ai[i];
     const color = AI_PRESET_COLORS[ai.difficulty];
+    const memory = state.evaluationState?.controllers[i === 0 ? 1 : 2]?.memory;
+    const stagnation = memory?.stagnation;
     return <section aria-label={'P' + (i + 1) + ' 패널'} className={'min-w-0 max-h-[500px] overflow-y-auto rounded-lg border bg-card p-3 space-y-3 ' + (i === 0 ? 'border-primary/50' : 'border-destructive/50')}>
       <h2 className={'font-bold ' + (i === 0 ? 'text-primary' : 'text-destructive')}>P{i + 1} {ready ? '설정' : CHARACTERS[liveConfig.characters[i]].nameKo}</h2>
       {ready ? <>
@@ -146,6 +149,11 @@ const Spectate = () => {
             <dt>{AI_TRAIT_LABELS[k]}</dt><dd>{game.session.current?.traits[i][k].toFixed(2)}배</dd>
           </div>)}</dl>
         </details>
+        {config.showStats && stagnation && <div className="text-xs space-y-1 border rounded p-2">
+          <p>전술 진단: {STAGNATION_LABELS[stagnation.kind]} ({(stagnation.ageMs / 1000).toFixed(1)}초)</p>
+          <p>기본 전략: {memory.strategy} · 해소 압력: {Math.round((stagnation.pressure ?? 0) * 100)}%</p>
+          {stagnation.target && <p>대체 교전 위치 검토 중</p>}
+        </div>}
         {config.showStats && <SpectateStats stats={(total ? game.statistics.total : game.statistics.round)[i]}/>}
       </>}
     </section>;

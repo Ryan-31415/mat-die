@@ -54,6 +54,30 @@ describe('spectate engine', () => {
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
   }, 30000);
+  it('reproduces the reported ice-mage / hacker round with the policy disabled', () => {
+    const config = defaultConfig();
+    config.seed = 152023400;
+    config.characters = ['ice-mage', 'hacker'];
+    config.maxRounds = 1;
+    config.ai = [selectAIPreset(config.ai[0], 'expert'), selectAIPreset(config.ai[1], 'perfect')];
+    for (const ai of config.ai) ai.stagnationEnabled = false;
+    const baseline = createSpectateSession(config);
+    for (let i = 0; i < 3600; i++) baseline.step();
+    const round = baseline.replay().rounds[0];
+    expect(round.ticks).toBe(3600);
+    expect(round.winner).toBe(1);
+    expect(round.finalHealth[0]).toBeCloseTo(19.75, 6);
+    expect(round.finalHealth[1]).toBeCloseTo(2.825, 6);
+    expect(round.stagnationEvents).toBeUndefined();
+    for (const ai of config.ai) ai.stagnationEnabled = true;
+    const current = createSpectateSession(config);
+    for (let i = 0; i < 3600 && current.state.isRoundActive; i++) current.step();
+    const replay = current.replay();
+    expect(replay.rounds[0].stagnationEvents).toBeDefined();
+    const playback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(replay))), 0);
+    while (!playback.ended) playback.step();
+    expect(playback.verify()).toBe(true);
+  }, 120000);
   it('checks partial schema 1 tick counts, winner and final health', () => {
     const ticks = 60;
     const legacy = { schemaVersion: 1, map: 'default', environmentSeed: 731,

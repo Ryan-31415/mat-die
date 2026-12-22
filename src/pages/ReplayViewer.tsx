@@ -10,6 +10,7 @@ import ArenaView from '@/components/game/ArenaView';
 import ScaledArena from '@/components/game/ScaledArena';
 import GameUI from '@/components/game/GameUI';
 import SpectateStats from '@/components/game/SpectateStats';
+import { STAGNATION_LABELS, stagnationAt } from '@/engine/spectate/stagnation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -130,6 +131,7 @@ const ReplayViewer = () => {
   if (file) for (const r of file.rounds.slice(0, index)) if (r.winner === 1 || r.winner === 2) scores[r.winner - 1]++;
   if (state?.roundWinner === 1 || state?.roundWinner === 2) scores[state.roundWinner - 1]++;
   const statistics = total ? file?.statistics : file?.rounds[index]?.statistics;
+  const stagnationEvents = file?.rounds[index]?.stagnationEvents;
   return <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-4 gap-3">
     <div className="flex flex-wrap items-center justify-center gap-3">
       <h1 className="text-2xl font-bold">리플레이</h1>
@@ -168,6 +170,23 @@ const ReplayViewer = () => {
             <span className="text-sm text-muted-foreground">{tick} / {file.rounds[index].ticks} 틱</span>
           </div>
           <input type="range" min={0} max={file.rounds[index].ticks} value={tick} aria-label="재생 위치" className="w-full max-w-md mt-2" onChange={e => seek(Number(e.target.value))}/>
+          {stagnationEvents && <details className="w-full max-w-md text-xs border rounded p-2">
+            <summary className="cursor-pointer">전술적 교착 기록 (AI 관측 기준)</summary>
+            {file.rounds[index].stagnationTruncated && <p>기록 한도에 도달하여 일부 전환 기록이 생략됐습니다.</p>}
+            {stagnationEvents.map((events, side) => <div key={side} className="mt-2">
+              <p>P{side + 1}: {STAGNATION_LABELS[stagnationAt(events, tick)]}</p>
+              <div className="relative h-3 bg-muted rounded overflow-hidden" aria-label={'P' + (side + 1) + ' 교착 타임라인'}>
+                {events.map((event, j) => (event.kind === 'static' || event.kind === 'dynamic') &&
+                  <button key={event.tick} type="button" disabled={seeking}
+                    title={(event.tick * LOGIC_TICK_MS / 1000).toFixed(1) + '초: ' + STAGNATION_LABELS[event.kind]}
+                    aria-label={'P' + (side + 1) + ' ' + STAGNATION_LABELS[event.kind] + ' ' + event.tick + '틱'}
+                    className={'absolute h-full ' + (event.kind === 'static' ? 'bg-red-500' : 'bg-amber-500')}
+                    style={{ left: (100 * event.tick / Math.max(1, file.rounds[index].ticks)) + '%',
+                      width: (100 * ((events[j + 1]?.tick ?? file.rounds[index].ticks) - event.tick) / Math.max(1, file.rounds[index].ticks)) + '%' }}
+                    onClick={() => seek(event.tick)}/>)}
+              </div>
+            </div>)}
+          </details>}
           {seeking && <p className="text-sm text-muted-foreground">탐색 중</p>}
           {statistics && <div className="flex gap-2 mt-2"><Button variant={total ? 'ghost' : 'secondary'} onClick={() => setTotal(false)}>라운드 최종 통계</Button><Button variant={total ? 'secondary' : 'ghost'} onClick={() => setTotal(true)}>전체 경기 통계</Button></div>}
         </main>

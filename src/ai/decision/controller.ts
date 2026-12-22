@@ -77,6 +77,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   if (stagnation) memory.stagnation = { ...stagnation };
   else delete memory.stagnation;
   const pressure = stagnationPressure(memory.stagnation, frame, player, parameters, traits);
+  if (memory.stagnation) memory.stagnation.pressure = pressure;
   const alternative = memory.stagnation && stagnationGoal(memory.stagnation, pressure, frame, player, opponent, goal, preferred, strategy, ninjaSpacing);
   if (alternative) goal = alternative;
   if (profile) profile('goal', performance.now() - goalStarted);

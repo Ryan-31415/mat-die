@@ -2,7 +2,7 @@ import type { Player } from '@/types/game';
 import type { AIParameters, AITraits } from '@/types/ai';
 import type { AIFrame } from '@/ai/observation/world';
 import type { Strategy } from '@/ai/difficulty/state';
-import { hazardRisk, navigationGoal, type Point } from '@/ai/navigation/navigation';
+import { hazardRisk, navigationGoal, support, type Point } from '@/ai/navigation/navigation';
 import { CONFIRM_MS, DEEP_MS, type StagnationMemory, type StagnationSample } from './types';
 
 export function observeStagnation(frame: AIFrame, player: Player, opponent: Player, parameters: AIParameters): StagnationSample {
@@ -58,12 +58,23 @@ export function stagnationGoal(memory: StagnationMemory, pressure: number, frame
       Math.abs(memory.target.x - opponent.x) <= Math.max(300, preferred + 100)) return memory.target;
   memory.target = undefined; memory.targetUntil = undefined;
   if (now < (memory.retryAt ?? 0)) return undefined;
+  if (!safe(player)) return undefined;
   const range = player.character!.attackRange;
-  // Successive attempts alternate between two shorter spacing targets.
-  const spacing = Math.max(range * 0.45, preferred * (memory.attempts % 2 ? 0.55 : 0.75));
-  const candidate = navigationGoal(player, opponent, frame, spacing);
-  if (!safe(player) || !safe(candidate) || Math.hypot(candidate.x - goal.x, candidate.y - goal.y) < 12 ||
-      Math.hypot(candidate.x - player.x, candidate.y - player.y) < 12) return undefined;
+  // Ranged attack ranges may exceed the preferred spacing. Never make
+  // the spacing larger just because the nominal attack range is long.
+  const proposal = memory.proposals ?? 0;
+  memory.proposals = proposal + 1;
+  const spacing = Math.min(preferred * 0.9, Math.max(Math.min(45, range * 0.45),
+    preferred * (proposal % 2 ? 0.55 : 0.75)));
+  const viable = (point: Point) => safe(point) &&
+    Math.hypot(point.x - goal.x, point.y - goal.y) >= 12 &&
+    Math.hypot(point.x - player.x, point.y - player.y) >= 12;
+  let candidate = navigationGoal(player, opponent, frame, spacing);
+  if (!viable(candidate) && Math.abs(player.y - opponent.y) >= 65) {
+    const oldPlatform = support(goal, frame.world.platforms)?.id;
+    if (oldPlatform) candidate = navigationGoal(player, opponent, frame, spacing, oldPlatform);
+  }
+  if (!viable(candidate)) { memory.retryAt = now + 600; return undefined; }
   memory.target = candidate; memory.targetUntil = now + 600; memory.targetAttempted = false;
   memory.retryAt = now + 2000;
   return candidate;
