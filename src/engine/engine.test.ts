@@ -11,6 +11,28 @@ import { runHeadlessMatch } from './headless';
 const base: RoundConfig = { players: [CHARACTERS.gladiator, CHARACTERS.gladiator], roundTimeLimit: 1, seed: 731 };
 
 describe('independent engine', () => {
+  it.each([
+    [60, 120, 55, 80, 2],
+    [55, 80, 60, 120, 1],
+    [60, 120, 40, 80, 'draw'],
+    [120, 120, 80, 80, 'draw'],
+    [0, 120, 1, 80, 2],
+  ] as const)('judges timeout using remaining health ratios (%s/%s vs %s/%s)', (hp1, max1, hp2, max2, winner) => {
+    const round = createRound(base);
+    for (let tick = 0; tick < 59; tick++) round.step(EMPTY_INPUT);
+    Object.assign(round.state.players[0], { health: hp1, maxHealth: max1 });
+    Object.assign(round.state.players[1], { health: hp2, maxHealth: max2 });
+    expect(round.step(EMPTY_INPUT).roundWinner).toBe(winner);
+  });
+
+  it('uses remaining health ratios in overtime', () => {
+    const round = createRound({ ...base, overtime: true });
+    for (let tick = 0; tick < 1799; tick++) round.step(EMPTY_INPUT);
+    Object.assign(round.state.players[0], { health: 60, maxHealth: 120 });
+    Object.assign(round.state.players[1], { health: 55, maxHealth: 80 });
+    expect(round.step(EMPTY_INPUT).roundWinner).toBe(2);
+  });
+
   it('applies the hunter focus damage bonus once to basic pellets', () => {
     const round = createRound({ ...base, players: [CHARACTERS.hunter, CHARACTERS.gladiator], roundTimeLimit: 60 });
     round.step({ ...EMPTY_INPUT, h: true });
