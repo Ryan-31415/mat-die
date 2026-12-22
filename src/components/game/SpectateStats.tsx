@@ -30,6 +30,13 @@ export default function SpectateStats({ stats }: { stats: Stats }) {
     <details className="border-t pt-2"><summary className="cursor-pointer text-sm font-semibold">상세 통계</summary>
       <div className="mt-2 space-y-3">
         {rows([['decisions', 'AI 판단'], ['observations', 'AI 관측'], ['buffDamage', '버프 중 피해'], ['cloneSeconds', '분신 활성 시간(초)']])}
+        {stats['stagnation.count'] !== undefined && <>
+          <h4 className="text-xs font-semibold">전술적 교착 (AI 관측 기준)</h4>
+          {rows([['stagnation.count', '발생 횟수'], ['stagnation.seconds', '누적 시간(초)'],
+            ['stagnation.longestSeconds', '최대 지속(초)'], ['stagnation.staticSeconds', '정적 교착(초)'],
+            ['stagnation.dynamicSeconds', '동적 교착(초)'], ['stagnation.strategicSeconds', '전략적 대기(초)'],
+            ['stagnation.attempts', '해소 시도'], ['stagnation.resolved', '유효 교전 재개']])}
+        </>}
         <h4 className="text-xs font-semibold">행동 단위 피해 및 명중</h4>
         {rows(Object.entries(actions).flatMap(([k, name]) => [['action.' + k + '.damage', name + ' 피해'], ['action.' + k + '.hits', name + ' 명중 행동']] as [string, string][]))}
         <h4 className="text-xs font-semibold">발사한 공격의 결과</h4>

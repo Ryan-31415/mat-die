@@ -9,6 +9,14 @@ export function readStats(state: GameEngineState): SideStats {
     const ai = state.evaluationState?.controllers[i === 0 ? 1 : 2];
     const stats: Stats = { seconds: (d?.ticks ?? 0) * LOGIC_TICK_MS / 1000,
       decisions: ai?.decisionsMade ?? 0, observations: ai?.observationsTaken ?? 0 };
+    const stagnation = ai?.memory?.stagnation;
+    if (stagnation) Object.assign(stats, {
+      'stagnation.count': stagnation.count, 'stagnation.seconds': stagnation.totalMs / 1000,
+      'stagnation.longestSeconds': stagnation.longestMs / 1000,
+      'stagnation.staticSeconds': stagnation.staticMs / 1000, 'stagnation.dynamicSeconds': stagnation.dynamicMs / 1000,
+      'stagnation.strategicSeconds': stagnation.strategicMs / 1000,
+      'stagnation.attempts': stagnation.attempts, 'stagnation.resolved': stagnation.resolved,
+    });
     if (!d) return stats;
     Object.assign(stats, { damage: d.effectiveDamage[i], received: d.receivedDamage[i], healing: d.healing[i],
       environment: d.damageByOrigin.environment[i], attempts: d.attempts[i], hits: d.hits[i],
@@ -40,7 +48,7 @@ export function readStats(state: GameEngineState): SideStats {
 export function sumStats(...rows: SideStats[]): SideStats {
   const result: SideStats = [{}, {}];
   for (const row of rows) for (const i of [0, 1] as const) {
-    for (const [key, value] of Object.entries(row[i])) result[i][key] = (result[i][key] ?? 0) + value;
+    for (const [key, value] of Object.entries(row[i])) result[i][key] = key === 'stagnation.longestSeconds' ? Math.max(result[i][key] ?? 0, value) : (result[i][key] ?? 0) + value;
   }
   return result;
 }

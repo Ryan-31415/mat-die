@@ -169,7 +169,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     keys.f = combat.attack; keys.g = combat.skill; keys.h = combat.ultimate;
   }
   if (alternative && memory.stagnation && (finalAction.direction !== 0 || finalAction.jump || finalAction.drop) && finalRisk < 35 &&
-      memory.stagnation.attemptAt === undefined && now === (memory.stagnation.targetUntil ?? 0) - 600) {
+      memory.stagnation.attemptAt === undefined && !memory.stagnation.targetAttempted) {
+    memory.stagnation.targetAttempted = true;
     memory.stagnation.attempts++;
     memory.stagnation.attemptAt = now;
   }

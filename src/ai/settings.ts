@@ -47,6 +47,8 @@ export interface AIParameters {
   learningOptions: AILearningParameters; information: Record<AIInfoKey, boolean>;
 }
 export interface AISettings {
+  /** Internal comparison switch; normal gameplay defaults to enabled. */
+  stagnationEnabled?: boolean;
   difficulty: AIPreset | 'custom'; lastPreset: AIPreset; parameters: AIParameters;
   traits: Record<AITrait, { automatic: boolean; value: number }>;
 }

@@ -54,7 +54,7 @@ export function stagnationGoal(memory: StagnationMemory, pressure: number, frame
   }
   const safe = (point: Point) => !frame.zones.some(z => z.ownerId !== player.id && hazardRisk(point, z) > 0) &&
     !frame.world.lightningStrikes.some(s => !s.struck && Math.abs(point.x - s.x) < 80);
-  if (memory.target && now < (memory.targetUntil ?? 0) && safe(memory.target) &&
+  if (safe(player) && memory.target && now < (memory.targetUntil ?? 0) && safe(memory.target) &&
       Math.abs(memory.target.x - opponent.x) <= Math.max(300, preferred + 100)) return memory.target;
   memory.target = undefined; memory.targetUntil = undefined;
   if (now < (memory.retryAt ?? 0)) return undefined;
@@ -62,9 +62,9 @@ export function stagnationGoal(memory: StagnationMemory, pressure: number, frame
   // Successive attempts alternate between two shorter spacing targets.
   const spacing = Math.max(range * 0.45, preferred * (memory.attempts % 2 ? 0.55 : 0.75));
   const candidate = navigationGoal(player, opponent, frame, spacing);
-  if (!safe(candidate) || Math.hypot(candidate.x - goal.x, candidate.y - goal.y) < 12 ||
+  if (!safe(player) || !safe(candidate) || Math.hypot(candidate.x - goal.x, candidate.y - goal.y) < 12 ||
       Math.hypot(candidate.x - player.x, candidate.y - player.y) < 12) return undefined;
-  memory.target = candidate; memory.targetUntil = now + 600;
+  memory.target = candidate; memory.targetUntil = now + 600; memory.targetAttempted = false;
   memory.retryAt = now + 2000;
   return candidate;
 }

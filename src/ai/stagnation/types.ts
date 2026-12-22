@@ -20,6 +20,7 @@ export interface StagnationMemory {
   attemptAt?: number;
   target?: { x: number; y: number };
   targetUntil?: number;
+  targetAttempted?: boolean;
   retryAt?: number;
 }
 export const SUSPECT_MS = 1500;

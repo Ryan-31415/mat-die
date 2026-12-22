@@ -283,3 +283,12 @@ versus 자리 형태, 리플레이 재시뮬 일치(기록 입력으로 다시 �
 유지한다. 체크포인트/재개는 없다. 프로파일링은 경기당 컴팩트 히스토그램을
 저장하지만 워커 CPU 작업과 출력 크기를 늘린다. 지연 측정은 짧은 단일 워커
 실행을 권장한다.
+
+
+### Tactical stagnation (experimental)
+
+The controller tracks observation-only contact and unique approach progress, with 1.5s suspicion / 3s confirmation / 5s deep thresholds. It can try shorter reachable spacing goals without issuing forced inputs. Strategic waiting, special movement, defensive and recovery goals remain protected. Controller-side `players[].stagnation` measures perceived episodes and attempts; absent on older controllers. It is a proxy: HP changes with recent visible offensive activity are not authoritative damage attribution. A successful attempt means contact resumed within 1.2s, not necessarily that the new tactic caused it.
+
+With combat diagnostics enabled, `matches.jsonl` includes a separate match-level `stagnation` object. It measures time **beyond three seconds without opponent-attributed HP damage**, split by recent movement, regardless of intent (including legitimate waits). Environmental damage does not reset this clock. It is collected by the benchmark harness, never supplied to either AI. CSV uses `match_stagnation*` for these fields and `p1_stagnation*` / `p2_stagnation*` for subjective counters. Metadata contains a once-per-match aggregation. Summary rows include controller metrics only when measured. Missing values are not zero. Compare using the same harness for baseline and current versions; the objective proxy is not a direct measurement of nonproductive tactical intent.
+
+The `AISettings.stagnationEnabled = false` internal switch disables the controller policy without changing random draws; it is not a persisted UI setting. Compare full runs using identical seeds and diagnostics, including `versus` / `versus-deep` for version comparisons. Thresholds and performance goals remain experimental until benchmarked.

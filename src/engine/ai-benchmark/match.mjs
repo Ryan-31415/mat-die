@@ -5,6 +5,8 @@ import { performance } from 'node:perf_hooks';
 import { createAITimingCollector } from './profile.mjs';
 import { createBehaviorTracker, behaviorSummary, recordBehavior } from './behavior.mjs';
 
+import { createMatchStagnation, recordMatchStagnation, matchStagnationSummary } from './stagnation.mjs';
+
 export const MATCH_START_TIME = 10_000;
 
 // Every key the difficulty controller may drive, across both alias layouts.
@@ -124,7 +126,11 @@ function runMatch(engine, job, versions) {
   }) : null;
   const { game, limit, behavior } = createMatch(engine, job, timing, undefined, versions);
   const started = performance.now();
-  while (game.state.isRoundActive && game.tick < limit) game.step(engine.EMPTY_INPUT);
+  const stagnation = createMatchStagnation(game.state);
+  while (game.state.isRoundActive && game.tick < limit) {
+    game.step(engine.EMPTY_INPUT);
+    recordMatchStagnation(stagnation, game.state);
+  }
   const elapsedMs = performance.now() - started;
   const state = game.state;
   const capped = seconds === 0 && maxTicks != null && game.tick >= maxTicks && state.isRoundActive;
@@ -139,6 +145,15 @@ function runMatch(engine, job, versions) {
       decisions: ai.decisionsMade, observations: ai.observationsTaken,
       ...(agent.version ? { version: agent.version } : {}),
       behavior: behaviorSummary(behavior.tracker[i]),
+      ...(ai.memory?.stagnation ? { stagnation: {
+        stagnationCount: ai.memory.stagnation.count, stagnationMs: ai.memory.stagnation.totalMs,
+        stagnationRate: ai.memory.stagnation.totalMs / Math.max(1, ai.activeTime),
+        longestStagnationMs: ai.memory.stagnation.longestMs,
+        staticStagnationMs: ai.memory.stagnation.staticMs, dynamicStagnationMs: ai.memory.stagnation.dynamicMs,
+        strategicWaitMs: ai.memory.stagnation.strategicMs, resolutionAttempts: ai.memory.stagnation.attempts,
+        resolvedStagnations: ai.memory.stagnation.resolved,
+        resolutionRate: ai.memory.stagnation.resolved / Math.max(1, ai.memory.stagnation.attempts),
+      } } : {}),
       ...(timing ? { aiTiming: timing[i].snapshot() } : {}),
       ...(samples ? { decisionSamplesMs: samples[i]() } : {}),
       ...(stats ? {
@@ -167,6 +182,7 @@ function runMatch(engine, job, versions) {
     ...job, winner: state.roundWinner,
     termination: capped ? 'tick_limit' : state.players.some(p => p.health <= 0) ? 'ko' : 'timeout',
     ticks: game.tick, simulatedMs: state.now - MATCH_START_TIME, elapsedMs, players,
+    ...(stagnation ? { stagnation: matchStagnationSummary(stagnation) } : {}),
     ...(job.replay ? { replay: { ticks: behavior.inputs[0].length,
       p1Inputs: packInputs(behavior.inputs[0]), p2Inputs: packInputs(behavior.inputs[1]) } } : {}),
   };

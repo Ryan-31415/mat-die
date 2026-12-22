@@ -31,7 +31,7 @@ export function trackStagnation(previous: StagnationMemory | undefined, sample: 
   if (dealt || received) {
     if (next.attemptAt !== undefined && sample.now - next.attemptAt <= ATTEMPT_MS) next.resolved++;
     next.attemptAt = undefined;
-    next.target = undefined; next.targetUntil = undefined; next.retryAt = undefined;
+    next.target = undefined; next.targetUntil = undefined; next.targetAttempted = undefined; next.retryAt = undefined;
     next.lastContactAt = sample.now; next.lastProgressAt = sample.now;
     next.bestDistance = sample.distance;
   } else if (sample.distance < next.bestDistance - 45) {
