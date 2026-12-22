@@ -5,7 +5,7 @@ import type { AIMemory } from '@/ai/difficulty/state';
 import type { Player } from './game';
 import type { DifficultyRuntime } from '@/ai/difficulty/difficulty';
 import type { OpponentModel } from '@/ai/difficulty/learning';
-import { createAttackHitbox,createHazardZone,createProjectile,type EntityCreationContext,type ProjectileType } from './projectile';
+import { createAttackHitbox,createHazardZone,createProjectile,type EntityCreationContext,type Projectile,type ProjectileType } from './projectile';
 
 export type EngineRandomStream = 'environment' | 'combat' | 'id' | 'cosmetic';
 export interface EngineController {
@@ -27,6 +27,9 @@ export interface EngineEvaluationState {
 export interface EngineRuntimeOptions {
   random?: (stream: EngineRandomStream, scope: string, now: number, index: number) => number;
   controllers?: Partial<Record<1 | 2, ((world: AIWorld) => KeyboardState) | EngineController>>;
+  /** Optional input-only replay of clone movement; indexed by live clone controller ID. */
+  replayCloneInput?: (id: string) => KeyboardState;
+  recordCloneInput?: (id: string, keys: KeyboardState) => void;
   cloneControllers?: Partial<Record<1 | 2, EngineCloneController>>;
 }
 
@@ -58,8 +61,12 @@ export type EngineEntityKind = 'projectile' | 'hazard' | 'melee';
 export function createEngineEntities(context?: EntityCreationContext, onCreate?: (entity: { id: string; ownerId: 1 | 2 }, kind: EngineEntityKind) => void) {
   const track = <T extends { id: string; ownerId: 1 | 2 }>(entity: T, kind: EngineEntityKind): T => { onCreate?.(entity, kind); return entity; };
   return {
-    createProjectile: (type: ProjectileType, owner: 1 | 2, x: number, y: number, vx: number, vy: number, damage: number) =>
-      track(createProjectile(type, owner, x, y, vx, vy, damage, context), 'projectile'),
+    createProjectile: (type: ProjectileType, owner: 1 | 2, x: number, y: number, vx: number, vy: number,
+      damage: number, configure?: (projectile: Projectile) => void) => {
+      const projectile = createProjectile(type, owner, x, y, vx, vy, damage, context);
+      configure?.(projectile);
+      return track(projectile, 'projectile');
+    },
     createHazardZone: (type: Parameters<typeof createHazardZone>[0], owner: 1 | 2, x: number, y: number, damage: number, duration: number) =>
       track(createHazardZone(type, owner, x, y, damage, duration, context), 'hazard'),
     createAttackHitbox: (owner: 1 | 2, x: number, y: number, width: number, height: number, damage: number,

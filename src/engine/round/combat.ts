@@ -1,5 +1,5 @@
 import { Player } from '@/types/game';
-import { type DamageSource } from '@/ai/diagnostics';
+import { type DamageApplicationResult, type DamageSource } from '@/ai/diagnostics';
 
 export const checkCollision = (
   x1: number, y1: number, w1: number, h1: number,
@@ -8,12 +8,17 @@ export const checkCollision = (
   return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
 };
 
-export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean = false): { player: Player; dealt: number } => {
+export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean = false):
+  { player: Player; dealt: number } & DamageApplicationResult => {
   // If truly invulnerable (Reaper ult), block everything
-  if (player.isInvulnerable) return { player, dealt: 0 };
+  if (player.isInvulnerable) {
+    return { player, dealt: 0, baseDamage: damage, rawDamage: damage, blocked: 'invulnerable', dodged: false, frozen: false };
+  }
 
   // If Ninja is evading, block non-hazard hits
-  if (player.isEvading && !isHazard) return { player, dealt: 0 };
+  if (player.isEvading && !isHazard) {
+    return { player, dealt: 0, baseDamage: damage, rawDamage: damage, blocked: 'evading', dodged: false, frozen: false };
+  }
 
   let damageMultiplier = 1.0;
   let isBreakingFreeze = false;
@@ -23,7 +28,8 @@ export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean
     isBreakingFreeze = true;
   }
 
-  const actualDamage = damage * damageMultiplier * (1 - player.damageReduction);
+  const rawDamage = damage * damageMultiplier;
+  const actualDamage = rawDamage * (1 - player.damageReduction);
 
   // Check dodge for ninja (non-hazard only)
   if (player.dodgesRemaining > 0 && !isHazard) {
@@ -34,7 +40,7 @@ export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean
         isEvading: true,
         evadeDuration: 500, // 0.5s
       },
-      dealt: 0
+      dealt: 0, baseDamage: damage, rawDamage, blocked: null, dodged: true, frozen: isBreakingFreeze
     };
   }
 
@@ -50,7 +56,7 @@ export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean
 
   return {
     player: updatedPlayer,
-    dealt: actualDamage
+    dealt: actualDamage, baseDamage: damage, rawDamage, blocked: null, dodged: false, frozen: isBreakingFreeze
   };
 };
 

@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import ArenaScene, { type ArenaPreview } from './arena/ArenaScene';
 import type { MatchProgress } from '@/engine/match';
-import { Character,ARENA } from '@/types/game';
-import { MapId,MAPS } from '@/types/map';
+import { Character, ARENA } from '@/types/game';
+import { MapId, MAPS } from '@/types/map';
 import { useGameMatch } from '@/hooks/useGameEngine';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import GameUI from './GameUI';

@@ -4,7 +4,7 @@ import { JungleEffects } from './mapEffects/JungleEffects';
 import { VolcanoEffects } from './mapEffects/VolcanoEffects';
 import type { MapEffectsRendererProps } from './mapEffects/props';
 
-const MapEffectsRenderer = ({ now = Date.now(),
+const MapEffectsRenderer = ({ now = Date.now(), visualTime,
   mapId,
   sandstormActive,
   sandstormDirection,
@@ -14,10 +14,10 @@ const MapEffectsRenderer = ({ now = Date.now(),
   fallingLeaves = [],
 }: MapEffectsRendererProps) => {
   switch (mapId) {
-    case 'wasteland': return <WastelandEffects sandstormActive={sandstormActive} sandstormDirection={sandstormDirection} />;
-    case 'graveyard': return <GraveyardEffects now={now} lightningStrikes={lightningStrikes} soulZones={soulZones} />;
-    case 'jungle': return <JungleEffects now={now} vineShields={vineShields} fallingLeaves={fallingLeaves} />;
-    case 'volcano': return <VolcanoEffects />;
+    case 'wasteland': return <WastelandEffects visualTime={visualTime} sandstormActive={sandstormActive} sandstormDirection={sandstormDirection} />;
+    case 'graveyard': return <GraveyardEffects now={now} visualTime={visualTime} lightningStrikes={lightningStrikes} soulZones={soulZones} />;
+    case 'jungle': return <JungleEffects now={now} visualTime={visualTime} vineShields={vineShields} fallingLeaves={fallingLeaves} />;
+    case 'volcano': return <VolcanoEffects visualTime={visualTime} />;
     case 'default': return null;
   }
 };

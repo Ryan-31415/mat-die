@@ -7,6 +7,10 @@ diagnosticPlayerKey,
 recordEntityAction,
 entityDamageSource,
 recordBlocked,
+recordShieldReflect,
+markAttackStatus,
+finishAttack,
+recordAttackEmission,
 type CombatDiagnostics,
 } from '@/ai/diagnostics';
 import { createTickRandom,createEngineEntities } from '@/types/engineRuntime';
@@ -70,7 +74,7 @@ export function resolveProjectileFighterContact({
     if (contact) {
       const target = contact.target;
       if (target.isShielding && shieldFacesX(target, previousPosition.x + proj.width / 2)) {
-        recordBlocked(diagnostics, target, proj.damage);
+        recordBlocked(diagnostics, target, proj.damage, 'defense', proj.id);
         proj.x = previousPosition.x + (proj.x - previousPosition.x) * contact.time;
         proj.y = previousPosition.y + (proj.y - previousPosition.y) * contact.time;
         proj.returnPhase = 'returning';
@@ -122,16 +126,21 @@ export function resolveProjectileFighterContact({
         if (currentTarget.isShielding) {
           const fromFront = shieldFacesX(currentTarget, previousPosition.x + proj.width / 2);
           if (fromFront) {
-            recordBlocked(diagnostics, currentTarget, proj.damage);
+            recordBlocked(diagnostics, currentTarget, proj.damage, 'defense', proj.id);
             if (proj.canBeDeflected) {
+              recordShieldReflect(diagnostics, proj.id);
+              finishAttack(diagnostics, proj.id);
               proj.velocityX *= -1;
               proj.ownerId = currentTarget.id as 1 | 2;
               recordEntityAction(diagnostics, proj, 'defense',
                 diagnostics?.activeActionIds[diagnosticPlayerKey(currentTarget) + ':defense'] ?? 'defense:' + now + ':' + currentTarget.id,
                 currentTarget.isClone);
+              // The reflected projectile continues as the defender's attack.
+              recordAttackEmission(diagnostics, proj, 'projectile', 'defense', currentTarget.isClone);
               return true;
             }
             emitExplosion(proj, { x: target.x, y: target.y, width: PLAYER_SIZE, height: PLAYER_SIZE });
+            finishAttack(diagnostics, proj.id);
             return false;
           }
         }
@@ -146,6 +155,7 @@ export function resolveProjectileFighterContact({
           circleIntersectsRect(hazardZones.at(-1)!, { x: currentTarget.x, y: currentTarget.y, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
           currentTarget.isFrozen = true;
           currentTarget.frozenDuration = 1000;
+          markAttackStatus(diagnostics, proj.id);
         }
 
         // Archer Passive: Long range shots deal 15% bonus damage
@@ -204,6 +214,7 @@ export function resolveProjectileFighterContact({
           currentTarget.isMarked = true;
           currentTarget.markDuration = 5000;
           currentTarget.markOwnerId = proj.ownerId;
+          markAttackStatus(diagnostics, proj.id);
 
           // Pull target towards owner
           const owner = players[proj.ownerId - 1];
@@ -280,6 +291,7 @@ export function resolveProjectileFighterContact({
           currentTarget.burnDamagePerTick = proj.burnDamage ?? proj.damage * 0.075;
           currentTarget.burnIsNapalm = true;
           currentTarget.burnOwner = proj.ownerId;
+          markAttackStatus(diagnostics, proj.id);
           if (diagnostics) diagnostics.dotSources['burn:' + diagnosticPlayerKey(currentTarget)] = entityDamageSource(diagnostics, proj, 'burn');
           currentTarget.lastBurnTick = now;
         }
@@ -302,6 +314,7 @@ export function resolveProjectileFighterContact({
           }
             currentTarget.isPoisoned = true;
           currentTarget.poisonDuration = proj.poisonDuration;
+          markAttackStatus(diagnostics, proj.id);
         }
 
         if (proj.slowAmount > 0) {
@@ -312,6 +325,7 @@ export function resolveProjectileFighterContact({
         if (proj.stunDuration > 0 && proj.type === 'electric-orb') {
           currentTarget.isStunned = true;
           currentTarget.stunDuration = proj.stunDuration;
+          markAttackStatus(diagnostics, proj.id);
         }
         if (proj.knockback > 0) {
           const knockbackDir = proj.velocityX > 0 ? 1 : -1;
@@ -353,13 +367,17 @@ export function resolveProjectileFighterContact({
         if (proj.isHackUltimate) {
           currentTarget.isHacked = true;
           currentTarget.hackedDuration = 4000;
+          markAttackStatus(diagnostics, proj.id);
         }
 
         // Final target update
         if (hitPlayer) players[targetPlayerIndex] = currentTarget;
         else nextClones[hitCloneIndex] = currentTarget;
 
-        if (proj.isHackUltimate) return false;
+        if (proj.isHackUltimate) {
+          finishAttack(diagnostics, proj.id);
+          return false;
+        }
 
         // Returning projectiles don't disappear immediately on hit if they haven't returned yet
         if (proj.isReturning) {
@@ -372,6 +390,7 @@ export function resolveProjectileFighterContact({
           return true;
         }
 
+        finishAttack(diagnostics, proj.id);
         return false;
       }
     }

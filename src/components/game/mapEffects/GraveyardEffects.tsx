@@ -1,8 +1,9 @@
 import { motionKey } from '@/rendering/arena/playback';
 import { ARENA } from '@/types/game';
 import type { MapEffectsRendererProps } from './props';
+import { sampleAnimation } from '../visualClock';
 
-export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapEffectsRendererProps, 'now' | 'lightningStrikes' | 'soulZones'>) {
+export function GraveyardEffects({ now, lightningStrikes, soulZones, visualTime }: Pick<MapEffectsRendererProps, 'now' | 'lightningStrikes' | 'soulZones' | 'visualTime'>) {
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden" data-arena-motion="ambient">
       {/* Fog */}
@@ -31,7 +32,9 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapE
                   background: `rgba(255, 255, 100, ${0.1 + (elapsed / 1500) * 0.2})`,
                   borderLeft: '2px dashed rgba(255, 255, 0, 0.5)',
                   borderRight: '2px dashed rgba(255, 255, 0, 0.5)',
-                  animation: elapsed > 1000 ? 'pulse 0.2s infinite' : undefined,
+                  animationName: elapsed > 1000 ? 'pulse' : 'none',
+                  animationDuration: '0.2s', animationIterationCount: 'infinite',
+                  ...(visualTime === undefined ? {} : sampleAnimation(elapsed - 1000)),
                 }}
               />
             )}
@@ -68,6 +71,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapE
             border: '1px solid rgba(150, 200, 255, 0.3)',
             boxShadow: '0 0 15px rgba(150, 200, 255, 0.2)',
             animation: 'pulse 2s ease-in-out infinite',
+            ...(visualTime === undefined ? {} : sampleAnimation(now - zone.createdAt)),
           }}
         >
           <div className="absolute inset-0 flex items-center justify-center text-lg opacity-40">
@@ -86,7 +90,7 @@ export function GraveyardEffects({ now, lightningStrikes, soulZones }: Pick<MapE
             top: `${25 + (i % 3) * 20}%`,
             background: 'rgba(180, 180, 255, 0.5)',
             animation: `float ${3 + i * 0.5}s ease-in-out infinite alternate`,
-            animationDelay: `${i * 0.7}s`,
+            ...(visualTime === undefined ? { animationDelay: `${i * 700}ms` } : sampleAnimation(visualTime, i * 700)),
           }}
         />
       ))}

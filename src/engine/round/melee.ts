@@ -6,6 +6,8 @@ diagnosticPlayerKey,
 entityDamageSource,
 recordBlocked,
 recordMeleeContact,
+markAttackStatus,
+finishAttack,
 finishMeleeTrials,
 type CombatDiagnostics,
 } from '@/ai/diagnostics';
@@ -31,7 +33,10 @@ export function resolveMelee({
 }: MeleeUpdate) {
   // Check melee attack hitboxes
   attackHitboxes = attackHitboxes.filter(hitbox => {
-    if (now - hitbox.createdAt > hitbox.duration) return false;
+    if (now - hitbox.createdAt > hitbox.duration) {
+      finishAttack(diagnostics, hitbox.id);
+      return false;
+    }
 
     const hitCoil = findMeleeCoilContact(hitbox, hazardZones);
     if (hitCoil) {
@@ -40,16 +45,18 @@ export function resolveMelee({
 
     const targetIndex = hitbox.ownerId === 1 ? 1 : 0;
     const playerTarget = players[targetIndex];
-    if (diagnostics?.pendingMelee[hitbox.id]) recordMeleeContact(diagnostics, hitbox.id,
-      checkCollision(hitbox.x, hitbox.y, hitbox.width, hitbox.height, playerTarget.x, playerTarget.y, PLAYER_SIZE, PLAYER_SIZE) ||
-      nextClones.some(clone => clone.id !== hitbox.ownerId && checkCollision(hitbox.x, hitbox.y, hitbox.width, hitbox.height,
-        clone.x, clone.y, PLAYER_SIZE, PLAYER_SIZE)));
+    const playerContact = checkCollision(hitbox.x, hitbox.y, hitbox.width, hitbox.height,
+      playerTarget.x, playerTarget.y, PLAYER_SIZE, PLAYER_SIZE);
+    if (diagnostics?.pendingMelee[hitbox.id] || diagnostics?.pendingAttacks[hitbox.id]) {
+      const cloneContact = nextClones.some(clone => clone.id !== hitbox.ownerId && checkCollision(hitbox.x, hitbox.y, hitbox.width, hitbox.height,
+        clone.x, clone.y, PLAYER_SIZE, PLAYER_SIZE));
+      recordMeleeContact(diagnostics, hitbox.id, playerContact || cloneContact,
+        playerContact && playerTarget.isInvulnerable ? 'invulnerable'
+          : playerContact && playerTarget.isEvading ? 'evaded' : undefined);
+    }
 
     // Check collision with player
-    const hitPlayer = !playerTarget.isEvading && !playerTarget.isInvulnerable && checkCollision(
-      hitbox.x, hitbox.y, hitbox.width, hitbox.height,
-      playerTarget.x, playerTarget.y, PLAYER_SIZE, PLAYER_SIZE
-    );
+    const hitPlayer = playerContact && !playerTarget.isEvading && !playerTarget.isInvulnerable;
 
     // Check collision with clones
     let hitCloneIndex = -1;
@@ -99,6 +106,7 @@ export function resolveMelee({
         currentTarget.burnIsNapalm = false;
         currentTarget.burnDamagePerTick = players[ownerIndex].character.attackDamage * 0.075;
         currentTarget.burnOwner = hitbox.ownerId;
+        markAttackStatus(diagnostics, hitbox.id);
         if (diagnostics) diagnostics.dotSources['burn:' + diagnosticPlayerKey(currentTarget)] = entityDamageSource(diagnostics, hitbox, 'burn');
         currentTarget.lastBurnTick = now;
       }
@@ -111,6 +119,7 @@ export function resolveMelee({
       if (hitPlayer) players[targetIndex] = currentTarget;
       else nextClones[hitCloneIndex] = currentTarget;
 
+      finishAttack(diagnostics, hitbox.id);
       return false;
     }
 

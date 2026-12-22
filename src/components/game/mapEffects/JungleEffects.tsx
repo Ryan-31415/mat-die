@@ -1,7 +1,8 @@
 import { motionKey } from '@/rendering/arena/playback';
 import type { MapEffectsRendererProps } from './props';
+import { sampleAnimation } from '../visualClock';
 
-export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffectsRendererProps, 'now' | 'vineShields' | 'fallingLeaves'>) {
+export function JungleEffects({ now, vineShields, fallingLeaves, visualTime }: Pick<MapEffectsRendererProps, 'now' | 'vineShields' | 'fallingLeaves' | 'visualTime'>) {
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
       {/* Canopy shadow */}
@@ -36,9 +37,20 @@ export function JungleEffects({ now, vineShields, fallingLeaves }: Pick<MapEffec
             filter: 'drop-shadow(1px 2px 2px rgba(0, 25, 10, 0.35))',
             transformOrigin: '50% 0%',
             transformBox: 'fill-box',
-            animation: vine.destroyedAt !== undefined
-              ? 'vineBreak 700ms cubic-bezier(0.4, 0, 0.85, 0.35) forwards'
-              : 'vineLower 1.25s cubic-bezier(0.2, 0.72, 0.28, 1) both, vineSway 4.8s ease-in-out 1.25s infinite',
+            animationName: vine.destroyedAt !== undefined ? 'vineBreak' : 'vineLower, vineSway',
+            animationDuration: vine.destroyedAt !== undefined ? '700ms' : '1250ms, 4800ms',
+            animationTimingFunction: vine.destroyedAt !== undefined
+              ? 'cubic-bezier(0.4, 0, 0.85, 0.35)' : 'cubic-bezier(0.2, 0.72, 0.28, 1), ease-in-out',
+            animationIterationCount: vine.destroyedAt !== undefined ? '1' : '1, infinite',
+            animationFillMode: vine.destroyedAt !== undefined ? 'forwards' : 'both, none',
+            ...(visualTime === undefined
+              ? { animationDelay: vine.destroyedAt !== undefined ? '0ms' : '0ms, 1250ms' }
+              : vine.destroyedAt !== undefined
+                ? sampleAnimation(now - vine.destroyedAt)
+              : {
+                animationPlayState: 'paused',
+                animationDelay: `${-Math.max(0, now - vine.createdAt)}ms, ${1250 - Math.max(0, now - vine.createdAt)}ms`,
+              }),
           }}
         >
           <path

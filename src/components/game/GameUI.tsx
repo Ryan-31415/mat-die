@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Player } from '@/types/game';
 import { Button } from '@/components/ui/button';
-import { Pause, Home } from 'lucide-react';
+import { Pause, Play, Home } from 'lucide-react';
 
 // Restrict the HUD to its visible inputs. Movement alone should never rebuild the status panels.
 type DisplayStats = ReturnType<typeof snapshot>;
@@ -16,9 +16,11 @@ interface GameUIProps {
   onPause: () => void;
   onReturnToMenu: () => void;
   isOvertime?: boolean;
+  playerLabels?: [string, string];
+  pauseDisabled?: boolean;
 }
 
-type RoundInfoProps = Omit<GameUIProps, 'players' | 'scores' | 'isPaused'> & {
+type RoundInfoProps = Omit<GameUIProps, 'players' | 'scores' | 'playerLabels'> & {
   firstScore: number;
   secondScore: number;
 };
@@ -32,6 +34,8 @@ const RoundInfo = memo(function RoundInfo({
   onPause,
   onReturnToMenu,
   isOvertime,
+  isPaused,
+  pauseDisabled,
 }: RoundInfoProps) {
   const formatTime = (seconds: number) => {
     if (seconds >= 999) return '∞';
@@ -44,7 +48,7 @@ const RoundInfo = memo(function RoundInfo({
     <>
       {/* Top bar: Round info and timer */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="icon" onClick={onReturnToMenu}>
+        <Button variant="ghost" size="icon" aria-label="메인 메뉴" onClick={onReturnToMenu}>
           <Home className="h-5 w-5" />
         </Button>
 
@@ -61,8 +65,8 @@ const RoundInfo = memo(function RoundInfo({
           </div>
         </div>
 
-        <Button variant="ghost" size="icon" onClick={onPause}>
-          <Pause className="h-5 w-5" />
+        <Button variant="ghost" size="icon" aria-label={isPaused ? "관전 재개" : "경기 일시 정지"} disabled={pauseDisabled} onClick={onPause}>
+          {isPaused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
         </Button>
       </div>
 
@@ -77,15 +81,16 @@ const RoundInfo = memo(function RoundInfo({
 });
 
 export default function GameUI({ players, scores, currentRound, maxRounds, timeRemaining, isOvertime,
-  onPause, onReturnToMenu }: GameUIProps) {
+  onPause, onReturnToMenu, isPaused, pauseDisabled, playerLabels }: GameUIProps) {
   // Engine objects can be mutated between ticks. Compare independent snapshots of visible fields.
   return (
     <div className="w-full max-w-4xl mb-4 space-y-2 min-h-fit">
       <RoundInfo currentRound={currentRound} maxRounds={maxRounds} firstScore={scores[0]} secondScore={scores[1]}
-        timeRemaining={Math.floor(timeRemaining)} isOvertime={isOvertime} onPause={onPause} onReturnToMenu={onReturnToMenu} />
+        timeRemaining={Math.floor(timeRemaining)} isOvertime={isOvertime} isPaused={isPaused} pauseDisabled={pauseDisabled}
+        onPause={onPause} onReturnToMenu={onReturnToMenu} />
       <div className="flex justify-between gap-4">
-        <PlayerStats player={snapshot(players[0])} isPlayer1 />
-        <PlayerStats player={snapshot(players[1])} isPlayer1={false} />
+        <PlayerStats player={snapshot(players[0])} label={playerLabels?.[0]} isPlayer1 />
+        <PlayerStats player={snapshot(players[1])} label={playerLabels?.[1]} isPlayer1={false} />
       </div>
     </div>
   );
@@ -94,9 +99,10 @@ export default function GameUI({ players, scores, currentRound, maxRounds, timeR
 interface PlayerStatsProps {
   player: DisplayStats;
   isPlayer1: boolean;
+  label?: string;
 }
 
-const PlayerStats = memo(function PlayerStats({ player, isPlayer1 }: PlayerStatsProps) {
+const PlayerStats = memo(function PlayerStats({ player, isPlayer1, label }: PlayerStatsProps) {
   const character = player.character;
   if (!character) return null;
 
@@ -113,7 +119,7 @@ const PlayerStats = memo(function PlayerStats({ player, isPlayer1 }: PlayerStats
         <span
           className={`font-bold ${isPlayer1 ? 'text-primary' : 'text-destructive'}`}
         >
-          P{player.id} - {character.nameKo}
+          P{player.id} - {character.nameKo}{label && <span className="ml-2 text-xs font-medium text-muted-foreground">{label}</span>}
         </span>
         <div
           className="w-6 h-6 rounded"
@@ -275,7 +281,7 @@ const PlayerStats = memo(function PlayerStats({ player, isPlayer1 }: PlayerStats
     </div>
   );
 }, (previous, next) => {
-  if (previous.isPlayer1 !== next.isPlayer1) return false;
+  if (previous.isPlayer1 !== next.isPlayer1 || previous.label !== next.label) return false;
   for (const field in previous.player) {
     const key = field as keyof DisplayStats;
     if (previous.player[key] !== next.player[key]) return false;

@@ -16,6 +16,11 @@ recordEntityAction,
 entityDamageSource,
 recordBlocked,
 recordMeleeDeflection,
+recordKatanaDeflect,
+markAttackPayload,
+recordProjectileProximity,
+finishAttack,
+recordAttackEmission,
 type CombatDiagnostics,
 type DamageSource,
 } from '@/ai/diagnostics';
@@ -86,6 +91,7 @@ export function updateProjectiles({
     surface?: { x: number; y: number; width: number; height: number }) => {
     const impact = projectileImpactZone(proj);
     if (!impact) return undefined;
+    markAttackPayload(diagnostics, proj.id);
     const zone = createHazardZone(impact.type, proj.ownerId, 0, 0, impact.damage, impact.duration);
     if (impact.isNapalm) {
       zone.width = Math.max(proj.explosionRadius, proj.width / 2, proj.height / 2) * 2;
@@ -121,8 +127,18 @@ export function updateProjectiles({
   projectiles = projectiles.filter(proj => {
     setDiagnosticParent(entityDamageSource(diagnostics, proj, 'direct'));
     // Check lifetime
-    if (now - proj.createdAt > proj.lifetime) return false;
+    if (now - proj.createdAt > proj.lifetime) {
+      finishAttack(diagnostics, proj.id);
+      return false;
+    }
     const previousPosition = projectileStartPositions.get(proj.id) ?? { x: proj.x, y: proj.y };
+    if (diagnostics) {
+      // Passes through or near the opposing fighter without damage classify the outcome.
+      const opponent = players[proj.ownerId === 1 ? 1 : 0];
+      recordProjectileProximity(diagnostics, proj, previousPosition,
+        { x: opponent.x, y: opponent.y, width: PLAYER_SIZE, height: PLAYER_SIZE },
+        opponent.isEvading, opponent.isInvulnerable);
+    }
 
     // Check projectile-platform collision
     for (const platform of prev.platforms) {
@@ -134,6 +150,7 @@ export function updateProjectiles({
             previousPosition.x + (proj.x - previousPosition.x) * contact + proj.width / 2,
             previousPosition.y + (proj.y - previousPosition.y) * contact + proj.height / 2,
             platform);
+          finishAttack(diagnostics, proj.id);
           return false; // Remove the flask
         }
 
@@ -145,6 +162,7 @@ export function updateProjectiles({
             previousPosition.x + (proj.x - previousPosition.x) * contact + proj.width / 2,
             previousPosition.y + (proj.y - previousPosition.y) * contact + proj.height / 2,
             platform);
+          finishAttack(diagnostics, proj.id);
           return false;
         }
       }
@@ -156,6 +174,7 @@ export function updateProjectiles({
       createImpactZone(proj, proj.x + proj.width / 2,
         ARENA.height - ARENA.padding - proj.height / 2,
         { x: 0, y: ARENA.height - ARENA.padding, width: ARENA.width, height: ARENA.padding });
+      finishAttack(diagnostics, proj.id);
       return false;
     }
 
@@ -192,6 +211,7 @@ export function updateProjectiles({
         const impactX = proj.x + proj.width / 2;
         const impactY = proj.y + proj.height / 2;
         createImpactZone(proj, impactX, impactY);
+        finishAttack(diagnostics, proj.id);
         return false;
       }
     }
@@ -245,7 +265,10 @@ export function updateProjectiles({
         const y = previousPosition.y + (proj.y - previousPosition.y) * vineTime + proj.height / 2;
         emitExplosion(proj, vine);
         createImpactZone(proj, x, y);
-        if (!projectilePierces(proj, 'vine')) return false;
+        if (!projectilePierces(proj, 'vine')) {
+          finishAttack(diagnostics, proj.id);
+          return false;
+        }
       } else if (contact.kind === 'coil' && hitCoil) {
         const x = previousPosition.x + (proj.x - previousPosition.x) * coilTime + proj.width / 2;
         const y = previousPosition.y + (proj.y - previousPosition.y) * coilTime + proj.height / 2;
@@ -255,6 +278,7 @@ export function updateProjectiles({
         if (projectilePierces(proj, 'coil')) {
           proj.hitCoilIds = [...(proj.hitCoilIds || []), hitCoil.id];
         } else {
+          finishAttack(diagnostics, proj.id);
           return false;
         }
       }
@@ -263,13 +287,19 @@ export function updateProjectiles({
     // Resolve a sword reached before the body; fast projectiles cannot tunnel past it.
     if (firstSword && swordTime < bodyTime) {
       recordBlocked(diagnostics, { id: firstSword.ownerId, isClone: diagnostics?.entityClones[firstSword.id] }, proj.damage, 'attack');
+      recordKatanaDeflect(diagnostics, proj.id);
+      finishAttack(diagnostics, proj.id);
       proj.x = previousPosition.x + (proj.x - previousPosition.x) * swordTime;
       proj.y = previousPosition.y + (proj.y - previousPosition.y) * swordTime;
       proj.velocityX *= -1;
       proj.ownerId = firstSword.ownerId;
       recordMeleeDeflection(diagnostics, firstSword.id);
       const source = entityDamageSource(diagnostics, firstSword, 'direct');
-      if (source.action) recordEntityAction(diagnostics, proj, source.action, source.actionId ?? firstSword.id, source.isClone);
+      if (source.action) {
+        recordEntityAction(diagnostics, proj, source.action, source.actionId ?? firstSword.id, source.isClone);
+        // The deflected projectile continues as the defender's attack.
+        recordAttackEmission(diagnostics, proj, 'projectile', source.action, source.isClone ?? false);
+      }
       return true;
     }
 
@@ -309,6 +339,7 @@ export function updateProjectiles({
               ), entityDamageSource(diagnostics, proj, 'direct'));
             }
           }
+          finishAttack(diagnostics, proj.id);
           return false; // Remove projectile immediately
         }
       }

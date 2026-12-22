@@ -73,7 +73,10 @@ export function evaluationConditions(manifest: EvaluationManifest): EvaluationCo
   return result;
 }
 export function candidateFingerprint() {
-  const paths = [...readdirSync('src/engine').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/engine/' + name),
+  const collect = (dir: string, prefix = dir + '/') => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory() ? collect(dir + '/' + entry.name, prefix + entry.name + '/')
+      : entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts') ? [prefix + entry.name] : []);
+  const paths = [...collect('src/engine'), ...collect('src/ai'), ...collect('src/game/rules'),
     ...readdirSync('src/hooks/ai').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/hooks/ai/' + name),
     ...readdirSync('src/types').filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => 'src/types/' + name),
     'src/hooks/useGameEngine.ts', 'src/hooks/gameAI.ts', 'src/test/aiBaseline.ts', 'src/test/aiEvaluation.ts', 'src/test/aiEvaluationRunner.ts',

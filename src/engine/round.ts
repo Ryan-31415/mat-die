@@ -8,6 +8,9 @@ import {
 nextCombatDiagnostics,
 recordHealthChange,
 recordEntityAction,
+recordAttackEmission,
+finishAllAttacks,
+recordAbilityTicks,
 type DamageSource,
 } from '@/ai/diagnostics';
 import { createTickRandom,createEngineEntities } from '@/types/engineRuntime';
@@ -50,16 +53,19 @@ export function createRound(config: RoundConfig) {
     const setDiagnosticParent = (source: DamageSource) => { diagnosticParent = source; };
     const { createProjectile, createHazardZone } = createEngineEntities(
       { now, random: () => random('id') },
-      diagnostics ? entity => {
-        if (diagnosticParent?.action) recordEntityAction(diagnostics, entity, diagnosticParent.action,
-          diagnosticParent.actionId ?? entity.id, diagnosticParent.isClone);
+      diagnostics ? (entity, kind) => {
+        if (diagnosticParent?.action) {
+          recordEntityAction(diagnostics, entity, diagnosticParent.action,
+            diagnosticParent.actionId ?? entity.id, diagnosticParent.isClone);
+          recordAttackEmission(diagnostics, entity, kind, diagnosticParent.action, diagnosticParent.isClone ?? false);
+        }
       } : undefined);
     const control = updateControllers({ prev, keys, now, deltaTime, mapId, gameMode, aiSettings, runtime });
     const { p1Keys, p2Keys, evaluationState, learning, controllers, difficulty } = control;
     const applyDamage = (target: Player, damage: number, isHazard = false, source?: DamageSource) => {
       const result = applyDamageRaw(target, damage, isHazard);
       recordHealthChange(diagnostics, target, target.health, result.player.health,
-        source ?? { kind: isHazard ? 'zone' : 'direct', ownerId: target.id === 1 ? 2 : 1 });
+        source ?? { kind: isHazard ? 'zone' : 'direct', ownerId: target.id === 1 ? 2 : 1 }, result);
       return result;
     };
 
@@ -228,6 +234,14 @@ export function createRound(config: RoundConfig) {
     // Impacts and map hazards can disable skills after player actions have run.
     for (const player of players) cancelBlockedScientistCharge(player);
 
+    if (diagnostics) {
+      const damageThisTick: [number, number] = [0, 1].map(i =>
+        diagnostics.effectiveDamage[i] - (prev.diagnostics?.effectiveDamage[i] ?? 0)) as [number, number];
+      recordAbilityTicks(diagnostics, prev.players, players,
+        [1, 2].map(side => nextClones.some(clone => clone.id === side)) as [boolean, boolean],
+        deltaTime, damageThisTick);
+    }
+
     // Check win conditions
     let roundWinner: 1 | 2 | 'draw' | null = null;
     if (players[0].health <= 0 && players[1].health <= 0) roundWinner = 'draw';
@@ -236,6 +250,10 @@ export function createRound(config: RoundConfig) {
     else if (timeLimit > 0 && newTimeRemaining <= 0) {
       if (players[0].health === players[1].health) roundWinner = 'draw';
       else roundWinner = players[0].health > players[1].health ? 1 : 2;
+    }
+    if (roundWinner && diagnostics) {
+      // Unresolved attacks are finalized; entities still in flight are censored.
+      finishAllAttacks(diagnostics, [...projectiles, ...attackHitboxes, ...hazardZones].map(entity => entity.id));
     }
 
     const liveActors = new Set([...players, ...nextClones].map((p, index) => visualActorId(p, index)));

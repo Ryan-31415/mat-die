@@ -1,9 +1,10 @@
 import { memo } from 'react';
+import { sampleAnimation } from '../visualClock';
 import { makeEmberColors } from '@/rendering/arena/particles';
 
 const embers = makeEmberColors(734);
 
-export const VolcanoEffects = memo(function VolcanoEffects() {
+export const VolcanoEffects = memo(function VolcanoEffects({ visualTime }: { visualTime?: number }) {
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden" data-arena-motion="ambient">
       {/* Lava glow at bottom */}
@@ -14,6 +15,8 @@ export const VolcanoEffects = memo(function VolcanoEffects() {
           background: 'linear-gradient(to right, #ff4500, #ff6347, #ff4500)',
           boxShadow: '0 -10px 30px rgba(255, 69, 0, 0.4)',
           animation: 'pulse 1.5s infinite',
+          ...(visualTime === undefined ? {} : sampleAnimation(visualTime)),
+          ...sampleAnimation(visualTime),
         }}
       />
       {/* Ember particles */}
@@ -26,7 +29,7 @@ export const VolcanoEffects = memo(function VolcanoEffects() {
             bottom: '22px',
             background: `rgba(255, ${green}, 50, 0.8)`,
             animation: `float ${2 + i * 0.3}s ease-in-out infinite`,
-            animationDelay: `${i * 0.4}s`,
+            ...(visualTime === undefined ? { animationDelay: `${i * 400}ms` } : sampleAnimation(visualTime, i * 400)),
           }}
         />
       ))}
