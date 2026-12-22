@@ -36,8 +36,8 @@ npm run test:bench:ai
 | balance-quick | 전체 | 전체 | 전체 | 1 | 60 | 2,250 |
 | balance | 전체 | 전체 | 전체 | 2 | 60 | 4,500 |
 | balance-deep | 전체 | 전체 | 전체 | 5 | 60 | 11,250 |
-| versus | 전체 | 전체 | 전체 | 5 | 60 | 5,000 |
-| versus-deep | 전체 | 전체 | 전체 | 20 | 60 | 20,000 |
+| versus | 전체 | 전체 | 전체 | 3 | 60 | 3,000 |
+| versus-deep | 전체 | 전체 | 전체 | 10 | 60 | 10,000 |
 
 프리셋의 전체 ID 목록은 현재 소스에서 읽으므로 경기 수는 로스터 변화에 따라
 달라진다. `--difficulties`, `--characters`, `--maps`(쉼표 구분), `--seeds`
