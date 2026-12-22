@@ -233,5 +233,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   memory.goal = goal;
   if (!reuse) memory.goalUntil = now + 200;
   memory.goalSignature = signature; memory.strategy = strategy;
-  return { goal, memory, preferred, strategy, ninjaSpacing };
+  // Preserve melee cooldown spacing and non-pursuit tactical destinations.
+  const protectedGoal = !!recoverySpacing || target !== opponent;
+  return { goal, memory, preferred, strategy, ninjaSpacing, protectedGoal };
 }

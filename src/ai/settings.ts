@@ -52,7 +52,11 @@ export interface AISettings {
   difficulty: AIPreset | 'custom'; lastPreset: AIPreset; parameters: AIParameters;
   traits: Record<AITrait, { automatic: boolean; value: number }>;
 }
-export interface AIDecisionOptions { parameters: AIParameters; traits: AITraits; random: () => number; stagnationEnabled?: boolean }
+export interface AIDecisionOptions {
+  parameters: AIParameters; traits: AITraits; random: () => number; stagnationEnabled?: boolean;
+  /** Independent preview of the current RNG state; only the chosen plan consumes draws. */
+  randomPreview?: () => () => number;
+}
 const information: Record<AIInfoKey, boolean> = {
   health: true, mana: true, attackCooldowns: true, skillCooldowns: true, statuses: true, statusTimers: true,
   projectiles: true, meleeHitboxes: true, hazards: true, wind: true, lightning: true, recoveryZones: true, vines: true,

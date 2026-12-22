@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { trackStagnation } from './tracker';
-import { stagnationScore } from './policy';
+import { canAdoptStagnationPlan, stagnationGoal, stagnationScore } from './policy';
+import { decideAI, type PositionDecision } from '@/ai/decision/controller';
+import { createInitialPlayer, CHARACTERS } from '@/types/game';
+import { MAPS } from '@/types/map';
+import { createAISettings, NEUTRAL_AI_TRAITS } from '@/types/ai';
+import { createProjectile } from '@/types/projectile';
+import { prepareAIFrame, type AIWorld } from '@/ai/observation/world';
+import { selectGoal } from '@/ai/navigation/navigation';
+import { createAIMemory } from '@/ai/difficulty/state';
+import { seededRandom } from '@/ai/difficulty/random';
 import type { StagnationMemory, StagnationSample } from './types';
 
 const sample = (now: number, extra: Partial<StagnationSample> = {}): StagnationSample =>
@@ -38,5 +47,70 @@ describe('tactical stagnation', () => {
     expect(stagnationScore(1, 35, start, goal, goal)).toBe(0);
     expect(stagnationScore(1, 0, start, goal, goal)).toBe(-8);
     expect(stagnationScore(0, 0, start, goal, goal)).toBe(0);
+  });
+});
+
+describe('stagnation intervention safeguards', () => {
+  const parameters = createAISettings('perfect').parameters;
+  const world = (): AIWorld => ({
+    now: 10000, deltaTime: 16, roundTimeRemaining: 60, isOvertime: false, mapId: 'default',
+    players: [
+      { ...createInitialPlayer(1, CHARACTERS.gladiator), x: 380, y: 440, health: 20, mana: 0, attackCooldownRemaining: 2000 },
+      { ...createInitialPlayer(2, CHARACTERS.archer), x: 695, y: 440, mana: 0, attackCooldownRemaining: 2000 },
+    ],
+    platforms: MAPS.default.platforms, projectiles: [], hazardZones: [], attackHitboxes: [],
+    sandstormActive: false, sandstormDirection: 'right', sandstormTimer: 0, soulZones: [], vineShields: [], lightningStrikes: [],
+  });
+  const stale = () => ({ ...simulate(() => ({})), last: sample(10000), lastContactAt: 4000, lastProgressAt: 4000, ageMs: 6000 });
+  it('protects melee cooldown spacing and explicitly chosen tactical destinations', () => {
+    const w = world();
+    const self = { ...w.players[0], health: 100 };
+    const enemy = { ...createInitialPlayer(2, CHARACTERS.gladiator), x: 460, y: 440, attackCooldownRemaining: 0 };
+    const frame = prepareAIFrame({ ...w, players: [self, enemy] });
+    const selected = selectGoal(self, enemy, frame, undefined, 1, NEUTRAL_AI_TRAITS);
+    expect(selected.protectedGoal).toBe(true);
+    const memory = { ...stale(), target: { x: 500, y: 440 }, targetUntil: 10600 };
+    expect(stagnationGoal(memory, 1, frame, self, enemy, selected.goal, selected.preferred, selected.strategy, false, selected.protectedGoal)).toBeUndefined();
+    expect(memory.target).toBeUndefined();
+    const ranged = world(), rangedFrame = prepareAIFrame(ranged);
+    expect(stagnationGoal({ ...stale() }, 1, rangedFrame, ranged.players[0], ranged.players[1], { x: 380, y: 440 }, 0, 'pressure', false, true)).toBeUndefined();
+  });
+  it('rejects risky or materially riskier fully coupled plans', () => {
+    expect(canAdoptStagnationPlan(0, 5)).toBe(true);
+    expect(canAdoptStagnationPlan(0, 5.01)).toBe(false);
+    expect(canAdoptStagnationPlan(34, 35)).toBe(false);
+    expect(canAdoptStagnationPlan(35, 1)).toBe(false);
+    expect(canAdoptStagnationPlan(0, NaN)).toBe(false);
+  });
+  it('compares the actual controller decision against the ordinary plan in a projectile threat', () => {
+    const w = world();
+    const frame = prepareAIFrame({ ...w, projectiles: [
+      createProjectile('bullet', 2, 400, 400, 0, 500, 10, { now: w.now, random: () => .5 }),
+    ] }, { forecasts: parameters.forecasts, random: () => .5 });
+    const self = frame.world.players[0], enemy = frame.world.players[1];
+    const prior = { ...createAIMemory(self, w.now), stagnation: { ...stale(), target: { x: 500, y: 440 }, targetUntil: 10600 } };
+    const snapshot = structuredClone(prior);
+    const selected = selectGoal(self, enemy, frame, prior, 1, NEUTRAL_AI_TRAITS);
+    expect(stagnationGoal({ ...prior.stagnation }, 1, frame, self, enemy, selected.goal, selected.preferred, selected.strategy, selected.ninjaSpacing, selected.protectedGoal)).toBeDefined();
+    const run = (enabled: boolean) => {
+      const rng = seededRandom(321);
+      let diagnostic: PositionDecision | undefined;
+      const decision = decideAI(frame, self, undefined, prior, {
+        parameters, traits: NEUTRAL_AI_TRAITS, random: rng.next, randomPreview: () => seededRandom(rng.state()).next,
+        stagnationEnabled: enabled,
+      }, value => { diagnostic = value; });
+      return { decision, diagnostic, rng: rng.state() };
+    };
+    const baseline = run(false), current = run(true);
+    expect(prior).toEqual(snapshot);
+    expect(current.diagnostic?.stagnation).toBeDefined();
+    if (current.diagnostic?.stagnation?.alternateGoal) {
+      expect(canAdoptStagnationPlan(baseline.decision.risk, current.decision.risk)).toBe(true);
+    } else {
+      expect(current.decision.keys).toEqual(baseline.decision.keys);
+      expect(current.decision.risk).toBe(baseline.decision.risk);
+      expect(current.rng).toBe(baseline.rng);
+    }
+    expect(run(true)).toEqual(current);
   });
 });

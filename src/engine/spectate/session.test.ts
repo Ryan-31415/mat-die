@@ -75,7 +75,11 @@ describe('spectate engine', () => {
     const current = createSpectateSession(config);
     const currentTracker = createMatchStagnation(current.state);
     for (let i = 0; i < 3600 && current.state.isRoundActive; i++) { current.step(); recordMatchStagnation(currentTracker, current.state); }
-    console.info('STAGNATION_REGRESSION', JSON.stringify({ baseline: matchStagnationSummary(baselineTracker), current: matchStagnationSummary(currentTracker) }));
+    const before = matchStagnationSummary(baselineTracker)!;
+    const after = matchStagnationSummary(currentTracker)!;
+    console.info('STAGNATION_REGRESSION', JSON.stringify({ baseline: before, current: after }));
+    expect(after.stagnationRate).toBeLessThan(before.stagnationRate);
+    expect(after.longestStagnationMs).toBeLessThan(before.longestStagnationMs);
     const replay = current.replay();
     expect(replay.rounds[0].stagnationEvents).toBeDefined();
     const playback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(replay))), 0);

@@ -116,7 +116,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     const traits = resolveTraits(settings, previous.session);
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
-    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next, stagnationEnabled: settings.stagnationEnabled }, diagnosePosition, internalProfile);
+    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next, randomPreview: () => seededRandom(rng.state()).next, stagnationEnabled: settings.stagnationEnabled }, diagnosePosition, internalProfile);
     if (profile) profile('decision', performance.now() - decisionStarted);
     memory = decision.memory;
     decisionsMade++;

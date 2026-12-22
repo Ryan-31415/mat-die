@@ -44,10 +44,10 @@ export function stagnationPressure(memory: StagnationMemory | undefined, frame: 
 /** Reuse the existing path planner. Do not bypass defensive, recovery,
  * flanking, spacing or special movement windows. No extra RNG or forecasts. */
 export function stagnationGoal(memory: StagnationMemory, pressure: number, frame: AIFrame, player: Player,
-  opponent: Player, goal: Point, preferred: number, strategy: Strategy, ninjaSpacing: boolean): Point | undefined {
+  opponent: Player, goal: Point, preferred: number, strategy: Strategy, ninjaSpacing: boolean, protectedGoal = false): Point | undefined {
   const now = frame.world.now;
   if (pressure < 0.2 || strategy === 'escape' || strategy === 'recover' || strategy === 'flank' ||
-      ninjaSpacing || player.isChargingSkill || player.isFlying || player.isDashing || player.isEvading ||
+      protectedGoal || ninjaSpacing || player.isChargingSkill || player.isFlying || player.isDashing || player.isEvading ||
       player.isFrozen || player.isStunned || player.rootDuration > 0 || opponent.isInvulnerable) {
     memory.target = undefined; memory.targetUntil = undefined;
     return undefined;
@@ -78,6 +78,12 @@ export function stagnationGoal(memory: StagnationMemory, pressure: number, frame
   memory.target = candidate; memory.targetUntil = now + 600; memory.targetAttempted = false;
   memory.retryAt = now + 2000;
   return candidate;
+}
+
+/** Compare fully coupled decisions rather than only the score bonus. */
+export function canAdoptStagnationPlan(baselineRisk: number, alternativeRisk: number): boolean {
+  return Number.isFinite(baselineRisk) && Number.isFinite(alternativeRisk) &&
+    baselineRisk < 35 && alternativeRisk < 35 && alternativeRisk <= baselineRisk + 5;
 }
 
 /** Only bounded, low-risk preference changes. Hard combat rules and danger
