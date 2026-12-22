@@ -16,7 +16,6 @@ export const VolcanoEffects = memo(function VolcanoEffects({ visualTime }: { vis
           boxShadow: '0 -10px 30px rgba(255, 69, 0, 0.4)',
           animation: 'pulse 1.5s infinite',
           ...(visualTime === undefined ? {} : sampleAnimation(visualTime)),
-          ...sampleAnimation(visualTime),
         }}
       />
       {/* Ember particles */}
