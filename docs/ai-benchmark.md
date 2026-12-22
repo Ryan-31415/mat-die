@@ -292,3 +292,14 @@ The controller tracks observation-only contact and unique approach progress, wit
 With combat diagnostics enabled, `matches.jsonl` includes a separate match-level `stagnation` object. It measures time **beyond three seconds without opponent-attributed HP damage**, split by recent movement, regardless of intent (including legitimate waits). Environmental damage does not reset this clock. It is collected by the benchmark harness, never supplied to either AI. CSV uses `match_stagnation*` for these fields and `p1_stagnation*` / `p2_stagnation*` for subjective counters. Metadata contains a once-per-match aggregation. Summary rows include controller metrics only when measured. Missing values are not zero. Compare using the same harness for baseline and current versions; the objective proxy is not a direct measurement of nonproductive tactical intent.
 
 The `AISettings.stagnationEnabled = false` internal switch disables the controller policy without changing random draws; it is not a persisted UI setting. Compare full runs using identical seeds and diagnostics, including `versus` / `versus-deep` for version comparisons. Thresholds and performance goals remain experimental until benchmarked.
+
+To compare self-play against the original engine with the **same objective measurement harness**, run the current benchmark program with an original checkout (and installed dependencies), then run the current engine. Example, fixed seed and identical options:
+
+```bash
+npm run bench:ai -- --preset standard --seed 152023400 --source-root ../baseline --profile-ai --out benchmark-results/stagnation-baseline
+npm run bench:ai -- --preset standard --seed 152023400 --profile-ai --out benchmark-results/stagnation-current
+npm run bench:ai -- --preset versus --ai-version ../baseline --seed 152023400 --profile-ai --out benchmark-results/stagnation-versus
+npm run bench:ai -- --preset versus-deep --ai-version ../baseline --seed 152023400 --profile-ai --out benchmark-results/stagnation-versus-deep
+```
+
+Spectate replay schema 2 optionally includes per-round `stagnationEvents` (two seat-specific lists of observed state transitions, indexed by completed tick), and `stagnationTruncated` if the bounded event log reaches its limit. Older recordings remain playable; absence of the event log means unavailable rather than zero. Spectator statistics are observation-based, and maximum duration is aggregated by maximum, not sum.

@@ -7,6 +7,7 @@ import { keyMask, maskKeys, packMasks, unpackMasks } from './codec';
 import { sumStats } from './stats';
 import { EMPTY_INPUT } from '@/engine/input';
 import { selectAIPreset } from '@/types/ai';
+import { createMatchStagnation, recordMatchStagnation, matchStagnationSummary } from '../ai-benchmark/stagnation.mjs';
 
 describe('spectate engine', () => {
   it('validates settings without mutating the defaults or normal-game settings', () => {
@@ -62,7 +63,8 @@ describe('spectate engine', () => {
     config.ai = [selectAIPreset(config.ai[0], 'expert'), selectAIPreset(config.ai[1], 'perfect')];
     for (const ai of config.ai) ai.stagnationEnabled = false;
     const baseline = createSpectateSession(config);
-    for (let i = 0; i < 3600; i++) baseline.step();
+    const baselineTracker = createMatchStagnation(baseline.state);
+    for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
     const round = baseline.replay().rounds[0];
     expect(round.ticks).toBe(3600);
     expect(round.winner).toBe(1);
@@ -71,7 +73,9 @@ describe('spectate engine', () => {
     expect(round.stagnationEvents).toBeUndefined();
     for (const ai of config.ai) ai.stagnationEnabled = true;
     const current = createSpectateSession(config);
-    for (let i = 0; i < 3600 && current.state.isRoundActive; i++) current.step();
+    const currentTracker = createMatchStagnation(current.state);
+    for (let i = 0; i < 3600 && current.state.isRoundActive; i++) { current.step(); recordMatchStagnation(currentTracker, current.state); }
+    console.info('STAGNATION_REGRESSION', JSON.stringify({ baseline: matchStagnationSummary(baselineTracker), current: matchStagnationSummary(currentTracker) }));
     const replay = current.replay();
     expect(replay.rounds[0].stagnationEvents).toBeDefined();
     const playback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(replay))), 0);
