@@ -482,7 +482,12 @@ describe('headless AI benchmark', () => {
       }
       const metadata = JSON.parse(readFileSync(join(out, 'metadata.json'), 'utf8'));
       expect(metadata.aiVersionSha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(metadata.versusSeats).toBeDefined();
+      expect(metadata.versusSeats.pValueInterpretation).toContain('descriptive only');
+      expect(metadata.versusSeedBlocks).toBe(1);
+      expect(metadata.versusSeedAssignments).toEqual([false, true].map(seedSwap =>
+        expect.objectContaining({ seedIndex: 0, seedSwap, games: 2, unfinished: 0 })));
+      expect(metadata.versusSeedAssignments.reduce((n, row) => n + row.currentWins, 0)).toBe(
+        metadata.versusSeedAssignments.reduce((n, row) => n + row.baselineWins, 0));
       const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
       const current = summary.find(row => row.group === 'versusVersion' && row.key === 'current/perfect');
       const baseline = summary.find(row => row.group === 'versusVersion' && row.key === 'baseline/perfect');
