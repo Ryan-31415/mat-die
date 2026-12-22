@@ -113,10 +113,11 @@ describe('headless AI benchmark', () => {
     const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
     expect(plan.config.matchups).toBe('versus');
     expect(plan.config.seeds).toBe(5);
-    expect(plan.plannedMatches).toBe(2_500);
+    expect(plan.config.versusSeedDesign).toBe('crossed-v1');
+    expect(plan.plannedMatches).toBe(5_000);
     const deep = JSON.parse(run('--preset', 'versus-deep', '--dry-run'));
     expect(deep.config.seeds).toBe(20);
-    expect(deep.plannedMatches).toBe(10_000);
+    expect(deep.plannedMatches).toBe(20_000);
   }, 125_000);
 
   it('requires --ai-version for versus runs but plans without one in dry runs', () => {
@@ -129,6 +130,21 @@ describe('headless AI benchmark', () => {
     const plan = JSON.parse(run('--preset', 'versus', '--dry-run'));
     const jobs = makeJobs(plan.config);
     expect(jobs).toHaveLength(plan.plannedMatches);
+    expect(makeJobs(plan.config)).toEqual(jobs);
+    for (let i = 0; i < jobs.length; i += 4) {
+      const [a, b, c, d] = jobs.slice(i, i + 4);
+      expect([a, b, c, d].map(job => job.id)).toEqual([i, i + 1, i + 2, i + 3]);
+      expect([a, b, c, d].map(job => job.seedBlock)).toEqual(Array(4).fill(i / 4));
+      expect([a, b, c, d].map(job => job.seedSwap)).toEqual([false, false, true, true]);
+      expect([a, b, c, d].map(job => job.pair)).toEqual([i / 2, i / 2, i / 2 + 1, i / 2 + 1]);
+      expect([a, b, c, d].every(job => job.environmentSeed === a.environmentSeed &&
+        job.seedIndex === a.seedIndex && job.map === a.map)).toBe(true);
+      expect(a.p1.seed).not.toBe(a.p2.seed);
+      expect(c.p1).toEqual({ ...a.p1, seed: a.p2.seed });
+      expect(c.p2).toEqual({ ...a.p2, seed: a.p1.seed });
+      expect(c.p1).toEqual(d.p2);
+      expect(c.p2).toEqual(d.p1);
+    }
     for (let i = 0; i < jobs.length; i += 2) {
       const a = jobs[i], b = jobs[i + 1];
       expect(a.swap).toBe(false);
@@ -433,7 +449,7 @@ describe('headless AI benchmark', () => {
     }
   }, 125_000);
 
-  it('seats the loaded version AI against the current AI in one versus match', () => {
+  it('cancels version bias in an identical-code A/A versus block', () => {
     // Self-duel: the checkout's own AI as version B exercises the cross-version
     // loading path; frozen baseline fixtures slot into the same path.
     const versionSource = fileURLToPath(new URL('../..', import.meta.url));
@@ -444,7 +460,16 @@ describe('headless AI benchmark', () => {
         '--maps', 'default', '--seeds', '1', '--seconds', '2', '--workers', '1',
         '--ai-version', versionSource, '--out', out);
       const rows = readFileSync(join(out, 'matches.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(4);
+      // Same seat-specific seeds and world, with version labels reversed.
+      for (const [a, b] of [[rows[0], rows[3]], [rows[1], rows[2]]]) {
+        expect(a.p1.seed).toBe(b.p1.seed);
+        expect(a.p2.seed).toBe(b.p2.seed);
+        expect(a.winner).toBe(b.winner);
+        expect(a.ticks).toBe(b.ticks);
+        expect(a.termination).toBe(b.termination);
+        expect(a.players.map(p => p.health)).toEqual(b.players.map(p => p.health));
+      }
       for (const row of rows) {
         const versions = [row.p1.version ?? 'current', row.p2.version ?? 'current'].sort();
         expect(versions).toEqual(['baseline', 'current']);
@@ -459,7 +484,12 @@ describe('headless AI benchmark', () => {
       expect(metadata.aiVersionSha256).toMatch(/^[0-9a-f]{64}$/);
       expect(metadata.versusSeats).toBeDefined();
       const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
-      expect(summary.some((row: { group: string }) => row.group === 'versusVersion')).toBe(true);
+      const current = summary.find(row => row.group === 'versusVersion' && row.key === 'current/perfect');
+      const baseline = summary.find(row => row.group === 'versusVersion' && row.key === 'baseline/perfect');
+      expect(current.games).toBe(4);
+      expect(current.wins).toBe(baseline.wins);
+      expect(current.draws).toBe(baseline.draws);
+      expect(current.scoreRate).toBe(0.5);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
