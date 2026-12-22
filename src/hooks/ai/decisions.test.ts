@@ -112,8 +112,8 @@ describe('environment and character tactics', () => {
     expect(decision.memory.goal!.y).toBe(320);
     expect(decision.keys.arrowDown).toBe(true);
   });
-  it('uses absolute health, rather than percentage, for the timeout strategy', () => {
-    const ai = p(2, 'gladiator', { health: 80 }); const enemy = p(1, 'mage', { health: 70 });
+  it('uses remaining health percentage, rather than absolute health, for the timeout strategy', () => {
+    const ai = p(2, 'gladiator', { health: 70, maxHealth: 100 }); const enemy = p(1, 'mage', { health: 80, maxHealth: 150 });
     const decision = decideAI(prepareAIFrame(world(ai, enemy, 'wasteland', { roundTimeRemaining: 8 })), ai);
     expect(decision.memory.strategy).toBe('kite');
   });

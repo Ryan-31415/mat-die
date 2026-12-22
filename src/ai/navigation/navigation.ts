@@ -103,7 +103,8 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const character = player.character!;
   const distance = Math.hypot(player.x - opponent.x, player.y - opponent.y);
   const low = player.health < player.maxHealth * 0.35 * traits.recovery;
-  const winningClock = roundTimeRemaining < 12 && player.health > opponent.health + 5;
+  const healthLead = player.health / player.maxHealth - opponent.health / opponent.maxHealth;
+  const winningClock = roundTimeRemaining < 12 && healthLead > 0.05;
   const geometry = basicMeleeGeometry({ ...player, facingRight: opponent.x >= player.x });
   // A conservative one-hit finish can be safer than giving a recovering enemy
   // another turn. Ignore positive mark/freeze/overtime bonuses; allow for HUD
@@ -137,7 +138,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const recoverySpacing = characterWeight >= 0.5 && traits.defense > 0 && isMelee(character.id) && enemyMelee &&
     player.attackCooldownRemaining > Math.max(opponent.attackCooldownRemaining,
       opponent.isStunned ? opponent.stunDuration : 0, opponent.isFrozen ? opponent.frozenDuration : 0) + frame.world.deltaTime;
-  const needsDamageSoon = roundTimeRemaining < 12 && player.health <= opponent.health;
+  const needsDamageSoon = roundTimeRemaining < 12 && healthLead <= Number.EPSILON;
   // Deliberate counter timing is an advanced character tactic. Ordinary
   // spacing stays active at lower character proficiency.
   const canBait = character.id === 'ninja' && !!enemyMelee && characterWeight >= 0.75 && traits.defense > 0 &&

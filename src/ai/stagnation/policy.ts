@@ -9,7 +9,7 @@ export function observeStagnation(frame: AIFrame, player: Player, opponent: Play
   const { now, roundTimeRemaining } = frame.world;
   const timed = roundTimeRemaining < 999;
   const enemyHealth = parameters.information.health ? opponent.health : undefined;
-  const leading = timed && enemyHealth !== undefined && player.health > enemyHealth + 1;
+  const leading = timed && enemyHealth !== undefined && player.health / player.maxHealth - enemyHealth / opponent.maxHealth > 0.01;
   const imminent = player.attackCooldownRemaining > 0 && player.attackCooldownRemaining <= 350;
   const ownThreat = player.isAttacking || player.isUsingSkill || player.isUsingUltimate ||
     frame.paths.some(p => p.projectile.ownerId === player.id) || frame.hitboxes.some(h => h.ownerId === player.id) ||
@@ -32,7 +32,8 @@ export function stagnationPressure(memory: StagnationMemory | undefined, frame: 
   const remaining = frame.world.roundTimeRemaining;
   const enemy = memory.last.enemyHealth;
   const timed = remaining < 999;
-  const lead = timed && enemy !== undefined ? player.health - enemy : 0;
+  const opponent = frame.world.players.find(p => p.id !== player.id);
+  const lead = timed && enemy !== undefined && opponent ? 100 * (player.health / player.maxHealth - enemy / opponent.maxHealth) : 0;
   // A clear timed lead is a valid reason not to initiate a risky encounter.
   if (lead > 1 && remaining <= 12) return 0;
   const need = !timed || enemy === undefined || Math.abs(lead) <= 1 ? 0.7
