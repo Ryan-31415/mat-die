@@ -21,12 +21,21 @@ export function unpackReplayInputs(replay) {
 }
 
 /** Re-simulate one recorded match on the given loaded engine; no AI involved. */
-export function resimulateMatch(engine, replay) {
+export function resimulateMatch(engine, replay, observe) {
   const inputs = unpackReplayInputs(replay);
+  let combat;
   const game = engine.createRound({
     players: [engine.CHARACTERS[replay.p1.character], engine.CHARACTERS[replay.p2.character]],
     gameMode: 'multi', mapId: replay.map, roundTimeLimit: replay.seconds,
-    seed: replay.environmentSeed, startTime: replay.startTime, collectDiagnostics: false,
+    seed: replay.environmentSeed, startTime: replay.startTime, collectDiagnostics: !!observe,
+    runtime: {
+      ...(observe && { combatEvidence: () => event => combat.push(event) }),
+      ...(replay.cloneInputs && { replayCloneInput(id) {
+      const mask = replay.cloneInputs[game.tick]?.[id];
+      if (mask === undefined) throw new Error('Missing clone input at tick ' + game.tick);
+      return inputsToKeys(KEY_BITS.map((_, bit) => Boolean(mask & (1 << bit))));
+      } }),
+    },
   });
   for (let tick = 0; tick < inputs.p1.length; tick++) {
     const first = inputsToKeys(inputs.p1[tick]);
@@ -34,7 +43,9 @@ export function resimulateMatch(engine, replay) {
     // OR-wise merge: both fighters read disjoint alias sets from one keyboard state.
     const merged = {};
     for (const key of Object.keys(first)) merged[key] = first[key] || second[key];
+    if (observe) combat = [];
     game.step(merged);
+    observe?.(game.tick, game.state, combat);
     if (!game.state.isRoundActive) break;
   }
   return {

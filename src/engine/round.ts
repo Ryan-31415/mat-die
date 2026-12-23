@@ -6,6 +6,7 @@ import { Player,PLAYER_SIZE } from '@/types/game';
 import type { KeyboardState } from './input';
 import {
 nextCombatDiagnostics,
+observeCombatEvidence,
 recordHealthChange,
 recordEntityAction,
 recordAttackEmission,
@@ -48,6 +49,8 @@ export function createRound(config: RoundConfig) {
     const timeLimit = prev.isOvertime ? 30 : roundTimeLimit;
     const combatVisual = advanceCombatVisual(prev.combatVisual, deltaTime);
     const diagnostics = nextCombatDiagnostics(prev.diagnostics);
+    const evidence = runtime.combatEvidence?.();
+    if (diagnostics && evidence) observeCombatEvidence(diagnostics, evidence);
     const random = createTickRandom(runtime?.random, 'engine', now);
     let diagnosticParent: DamageSource | undefined;
     const setDiagnosticParent = (source: DamageSource) => { diagnosticParent = source; };

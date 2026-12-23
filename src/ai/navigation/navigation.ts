@@ -96,7 +96,7 @@ function zoneGoal(player: Player, zone: { x: number; y: number; width: number; h
   return { x: clampPlayerX(Math.max(platform.x, Math.min(platform.x + platform.width - PLAYER_SIZE, zone.x + zone.width / 2 - PLAYER_SIZE / 2))), y: platform.y - PLAYER_SIZE };
 }
 
-export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation) {
+export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation, trace?: import('@/ai/decision/trace').DecisionTrace) {
   const { now, mapId, roundTimeRemaining } = frame.world;
   const memory = { ...(previous ?? createAIMemory(player, now)) };
   memory.tacticalAdaptation = tactical ? { ...tactical } : undefined;
@@ -124,15 +124,25 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
     !frame.paths.some(path => path.projectile.ownerId !== player.id) && !frame.hitboxes.some(hitbox => hitbox.ownerId !== player.id) &&
     !frame.zones.some(zone => zone.ownerId !== player.id) && !frame.world.lightningStrikes.some(strike => !strike.struck);
   let strategy: Strategy = ((low || winningClock) && !finishWindow) || opponent.isInvulnerable ? 'kite' : distance < character.attackRange ? 'pressure' : 'approach';
+  trace?.('goal', { stage: 'initial', strategy, low, winningClock, finishWindow, invulnerable: opponent.isInvulnerable });
   let preferred = isMelee(character.id) ? character.attackRange * 0.65 : character.id === 'hunter' ? player.hunterFocusedDuration ? 240 : 180 : low ? 340 : 270;
   const genericPreferred = isMelee(character.id) ? character.attackRange * 0.65 : low ? 340 : 270;
   if (character.id === 'rocketeer') preferred = low ? 360 : 300;
   if (strategy === 'kite') preferred = Math.max(330, preferred);
-  if (opponent.isFrozen || opponent.rootDuration > 0 || opponent.isStunned) { strategy = 'pressure'; preferred *= 0.8; }
-  if (character.id === 'ice-mage' && opponent.freezeGauge >= 3) { strategy = 'pressure'; preferred = 210; }
+  if (opponent.isFrozen || opponent.rootDuration > 0 || opponent.isStunned) {
+    trace?.('goal', { stage: 'disabled-opponent', strategy: 'pressure' });
+    strategy = 'pressure'; preferred *= 0.8;
+  }
+  if (character.id === 'ice-mage' && opponent.freezeGauge >= 3) {
+    trace?.('goal', { stage: 'freeze-opportunity', strategy: 'pressure' });
+    strategy = 'pressure'; preferred = 210;
+  }
   const matchup = matchupTactics(player, opponent, frame, preferred, strategy);
   preferred = characterWeight === 1 ? matchup.preferred : genericPreferred + (matchup.preferred - genericPreferred) * characterWeight;
-  if (characterWeight >= 0.5) strategy = matchup.strategy;
+  if (characterWeight >= 0.5) {
+    if (trace && strategy !== matchup.strategy) trace('goal', { stage: 'matchup', strategy: matchup.strategy });
+    strategy = matchup.strategy;
+  }
   preferred *= traits.spacing;
   const enemyMelee = basicMeleeGeometry(opponent);
   const recoverySpacing = characterWeight >= 0.5 && traits.defense > 0 && isMelee(character.id) && enemyMelee &&
@@ -168,6 +178,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
       .filter(({ zone, goal }) => goal && now + 800 - zone.createdAt < zone.duration && zoneRisk(goal) < 60)
       .sort((a, b) => Math.hypot(a.goal!.x - player.x, a.goal!.y - player.y) - Math.hypot(b.goal!.x - player.x, b.goal!.y - player.y))[0];
     if (recovery?.goal && !(opponent.isInvulnerable && Math.hypot(recovery.goal.x - opponent.x, recovery.goal.y - opponent.y) < 150)) {
+      trace?.('goal', { stage: 'reachable-recovery', strategy: 'recover' });
       strategy = 'recover'; target = recovery.goal; preferred = 0;
     }
   }
@@ -268,6 +279,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
     memory.jumpOrigin = undefined;
   }
   if (!immobilized && ((remaining > 45 && now - memory.progressAt >= 1200) || memory.failedJumps >= 2)) {
+    trace?.('goal', { stage: 'progress-reset', failedJumps: memory.failedJumps, remaining });
     memory.escapeUntil = now + 600;
     memory.failedPlatform = support(goal, frame.world.platforms)?.id;
     memory.failedJumps = 0; memory.progressAt = now; memory.bestDistance = Infinity;
@@ -283,5 +295,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   memory.goalSignature = signature; memory.strategy = strategy;
   // Preserve melee cooldown spacing and non-pursuit tactical destinations.
   const protectedGoal = !!recoverySpacing || target !== opponent || !!tacticalGoal;
+  trace?.('goal', { stage: 'final', strategy, goal: { ...goal }, reuse: !!reuse, protectedGoal, ninjaSpacing,
+    recoverySpacing: !!recoverySpacing, tactical: adaptation?.mode, winningClock, low });
   return { goal, memory, preferred, strategy, ninjaSpacing, protectedGoal };
 }

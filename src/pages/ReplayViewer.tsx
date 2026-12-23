@@ -11,12 +11,15 @@ import ScaledArena from '@/components/game/ScaledArena';
 import GameUI from '@/components/game/GameUI';
 import SpectateStats from '@/components/game/SpectateStats';
 import { STAGNATION_LABELS, stagnationAt } from '@/engine/spectate/stagnation';
+import { readReplayDiagnostics, type ReplayDiagnostics } from '@/engine/spectate/replayDiagnostics';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 const ReplayViewer = () => {
   const navigate = useNavigate();
   const [file, setFile] = useState<PlaybackFile | null>(null);
+  const [diagnostics, setDiagnostics] = useState<ReplayDiagnostics | null>(null);
+  const replayText = useRef('');
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -54,12 +57,25 @@ const ReplayViewer = () => {
         const next = parseReplay(JSON.parse(String(reader.result)));
         selectRound(next, 0);
         setFile(next);
+        replayText.current = String(reader.result).trim();
+        setDiagnostics(null);
         setError('');
         setGeneration(n => n + 1);
       } catch (cause) { setError(cause instanceof Error ? cause.message : '리플레이를 읽을 수 없습니다.'); }
     };
     reader.onerror = () => { if (id === loadGeneration.current) setError('리플레이를 읽을 수 없습니다.'); };
     reader.readAsText(source);
+  };
+  const loadDiagnostics = async (source: File) => {
+    const id = loadGeneration.current;
+    try {
+      const next = await readReplayDiagnostics(source, replayText.current, file?.rounds[0].ticks ?? 0);
+      if (id !== loadGeneration.current) return;
+      setDiagnostics(next);
+      setError('');
+    } catch (cause) {
+      if (id === loadGeneration.current) setError(cause instanceof Error ? cause.message : '진단 파일을 읽을 수 없습니다.');
+    }
   };
   const step = useCallback(() => {
     if (!file || !ref.current) return false;
@@ -170,6 +186,18 @@ const ReplayViewer = () => {
             <span className="text-sm text-muted-foreground">{tick} / {file.rounds[index].ticks} 틱</span>
           </div>
           <input type="range" min={0} max={file.rounds[index].ticks} value={tick} aria-label="재생 위치" className="w-full max-w-md mt-2" onChange={e => seek(Number(e.target.value))}/>
+          {index === 0 && file.version === 1 && <details className="w-full max-w-md text-xs border rounded p-2">
+            <summary className="cursor-pointer">AI 판단 진단</summary>
+            <Input type="file" accept="application/json,.json" aria-label="AI 진단 파일" onChange={e => { if (e.target.files?.[0]) void loadDiagnostics(e.target.files[0]); }}/>
+            {diagnostics && <>
+              <p>{diagnostics.first}–{diagnostics.last}틱{diagnostics.truncated ? ' · 일부 기록 생략' : ''}</p>
+              <label>기록된 틱 <select value={diagnostics.rows.some(row => row.tick === tick) ? tick : ''}
+                onChange={e => { if (e.target.value) seek(Number(e.target.value)); }}>
+                <option value="">선택</option>{diagnostics.rows.map(row => <option key={row.tick} value={row.tick}>{row.tick}</option>)}
+              </select></label>
+              <pre className="max-h-80 overflow-auto whitespace-pre-wrap">{JSON.stringify(diagnostics.rows.find(row => row.tick === tick), null, 2) ?? '이 틱의 진단 기록이 없습니다.'}</pre>
+            </>}
+          </details>}
           {stagnationEvents && <details className="w-full max-w-md text-xs border rounded p-2">
             <summary className="cursor-pointer">전술적 교착 기록 (AI 관측 기준)</summary>
             {file.rounds[index].stagnationTruncated && <p>기록 한도에 도달하여 일부 전환 기록이 생략됐습니다.</p>}

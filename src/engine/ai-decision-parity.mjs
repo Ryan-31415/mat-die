@@ -25,23 +25,29 @@ export function assertTickEqual(expected, actual, context) {
   if (difference) throw new Error(context + ' ' + difference);
 }
 
-function createReplay(engine, job) {
+function createReplay(engine, job, detail, projectCombatDiagnostics) {
   const trace = { decisions: [], random: [] };
-  const { game, limit } = createMatch(engine, job, undefined, trace);
+  const { game, limit } = createMatch(engine, job, undefined, trace, undefined, detail);
   return {
     get active() { return game.state.isRoundActive && game.tick < limit; },
-    read() { return { tick: game.tick, trace, state: game.state }; },
+    read() {
+      const state = projectCombatDiagnostics ? { ...game.state, diagnostics: undefined } : game.state;
+      return { tick: game.tick, trace, state };
+    },
     step() {
       trace.decisions.length = 0;
       trace.random.length = 0;
+      const before = detail ? game.state : undefined;
+      detail?.begin(game.tick + 1);
       game.step(engine.EMPTY_INPUT);
+      detail?.end(before, game.state);
     },
   };
 }
 
-export function compareMatch(baseline, candidate, job) {
-  const expected = createReplay(baseline, job);
-  const actual = createReplay(candidate, job);
+export function compareMatch(baseline, candidate, job, detail, compareDiagnosticsToggle = false) {
+  const expected = createReplay(baseline, compareDiagnosticsToggle ? { ...job, diagnostics: false } : job, undefined, compareDiagnosticsToggle);
+  const actual = createReplay(candidate, job, detail, compareDiagnosticsToggle);
   const match = 'Match ' + JSON.stringify(job) + ', tick ';
   assertTickEqual(expected.read(), actual.read(), match + '0');
   while (expected.active && actual.active) {
