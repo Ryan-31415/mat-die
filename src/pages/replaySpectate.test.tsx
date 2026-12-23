@@ -139,7 +139,15 @@ describe('Spectate', () => {
     expect(screen.getByRole('button', { name: '한 틱 진행' })).not.toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
     const p1 = screen.getByRole('region', { name: 'P1 패널' });
+    const p2 = screen.getByRole('region', { name: 'P2 패널' });
     expect(within(p1).getByText('가한 실질 피해')).toBeTruthy();
+    expect(within(p1).getByText('현재 라운드 통계')).toBeTruthy();
+    expect(within(p2).getByText('현재 라운드 통계')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '현재 라운드' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '전체 경기' }));
+    expect(screen.getByRole('button', { name: '전체 경기' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(p1).getByText('전체 경기 누적 통계')).toBeTruthy();
+    expect(within(p2).getByText('전체 경기 누적 통계')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '통계 숨기기' }));
     expect(within(p1).queryByText('가한 실질 피해')).toBeNull();
   });

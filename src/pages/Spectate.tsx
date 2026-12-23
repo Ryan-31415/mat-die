@@ -154,7 +154,10 @@ const Spectate = () => {
           <p>기본 전략: {memory.strategy} · 해소 압력: {Math.round((stagnation.pressure ?? 0) * 100)}%</p>
           {stagnation.target && <p>대체 교전 위치 검토 중</p>}
         </div>}
-        {config.showStats && <SpectateStats stats={(total ? game.statistics.total : game.statistics.round)[i]}/>}
+        {config.showStats && <div className="space-y-2">
+          <h3 className="text-sm font-semibold">{total ? '전체 경기 누적 통계' : '현재 라운드 통계'}</h3>
+          <SpectateStats stats={(total ? game.statistics.total : game.statistics.round)[i]}/>
+        </div>}
       </>}
     </section>;
   };
@@ -202,8 +205,8 @@ const Spectate = () => {
         </div>
         {!ready && !focus && <div className="flex flex-wrap justify-center gap-2 mt-2">
           <Button size="sm" variant="ghost" onClick={() => patch({ showStats: !config.showStats })}>{config.showStats ? '통계 숨기기' : '통계 표시'}</Button>
-          <Button size="sm" variant={!total ? 'secondary' : 'ghost'} onClick={() => setTotal(false)}>현재 라운드</Button>
-          <Button size="sm" variant={total ? 'secondary' : 'ghost'} onClick={() => setTotal(true)}>전체 경기</Button>
+          <Button size="sm" variant={!total ? 'default' : 'outline'} aria-pressed={!total} onClick={() => setTotal(false)}>{!total && <span aria-hidden="true">✓ </span>}현재 라운드</Button>
+          <Button size="sm" variant={total ? 'default' : 'outline'} aria-pressed={total} onClick={() => setTotal(true)}>{total && <span aria-hidden="true">✓ </span>}전체 경기</Button>
           <span className="text-xs self-center text-muted-foreground">시드 {liveConfig.seed} · {MAPS[liveConfig.map].nameKo}</span>
         </div>}
         {notice && <p role="status" className="text-xs text-muted-foreground mt-2">{notice}</p>}
