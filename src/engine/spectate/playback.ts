@@ -37,7 +37,8 @@ function decodeRound(value: unknown, legacy = false): PlaybackRound {
   if (!legacy && (!finite(r.number) || !Number.isInteger(r.number) || r.number < 1 || r.number > 6 ||
     typeof r.overtime !== 'boolean' || !validStats(r.statistics) ||
     !r.cloneInputs || typeof r.cloneInputs !== 'object' || Array.isArray(r.cloneInputs))) throw invalid();
-  const clones = legacy ? undefined : r.cloneInputs as Record<string, Record<string, number>>;
+  if (r.cloneInputs !== undefined && (!r.cloneInputs || typeof r.cloneInputs !== 'object' || Array.isArray(r.cloneInputs))) throw invalid();
+  const clones = r.cloneInputs as Record<string, Record<string, number>> | undefined;
   if (clones) for (const [tick, entries] of Object.entries(clones)) {
     if (!/^(0|[1-9]\d*)$/.test(tick) || Number(tick) >= r.ticks || !entries || typeof entries !== 'object' || Array.isArray(entries)) throw invalid();
     for (const mask of Object.values(entries)) if (!Number.isInteger(mask) || mask < 0 || mask > 0x3fff) throw invalid();

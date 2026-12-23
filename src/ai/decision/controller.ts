@@ -1,3 +1,4 @@
+import type { DecisionTrace } from './trace';
 import { resolveCombatMovement } from '@/ai/decision/resolveCombatMovement';
 import { createMovementEvaluator } from '@/ai/decision/movementEvaluation';
 import { PLAYER_SIZE,type Player } from '@/types/game';
@@ -55,7 +56,7 @@ export type AIInternalTimingObserver = (phase: AIInternalTimingPhase, durationMs
 
 /** Deterministic: neither the frame, the learning model nor the prior memory is mutated. */
 export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = createOpponentModel(), previous?: AIMemory, options?: AIDecisionOptions,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver): AIDecision {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver, trace?: DecisionTrace): AIDecision {
   const parameters = options?.parameters ?? AI_PRESETS.perfect;
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const prediction = parameters.prediction / 100;
@@ -70,7 +71,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const { platforms, now, mapId } = world;
   const opponent = world.players[player.id === 1 ? 1 : 0];
   const keys = emptyAIKeys();
-  if (!player.character || !opponent.character || player.health <= 0 || opponent.health <= 0) return { keys, memory: previous ?? createAIMemory(player, now), risk: 0 };
+  if (!player.character || !opponent.character || player.health <= 0 || opponent.health <= 0) {
+    trace?.('decision', { now, reason: 'invalid-or-defeated', keys: { ...keys } });
+    return { keys, memory: previous ?? createAIMemory(player, now), risk: 0 };
+  }
   const goalStarted = profile ? performance.now() : 0;
   const advanced = advancedTactics(parameters);
   const reversals = advanced && !isMelee(player.character.id) ? verticalReversals(model.samples, now) : 0;
@@ -80,10 +84,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     (world.roundTimeRemaining >= 12 || player.health / player.maxHealth - opponent.health / opponent.maxHealth <= Number.EPSILON);
   const tactical = adaptive ? updateTacticalAdaptation(previous?.tacticalAdaptation, now, player.health, opponent.health,
     reversals >= 2, mapId === 'default', true) : undefined;
-  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical);
+  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical, trace);
   const { memory, strategy, ninjaSpacing, preferred, protectedGoal } = selectedGoal;
   const stagnation = options?.stagnationEnabled !== false && !player.isClone
-    ? trackStagnation(previous?.stagnation, observeStagnation(frame, player, opponent, parameters)) : undefined;
+    ? trackStagnation(previous?.stagnation, observeStagnation(frame, player, opponent, parameters, trace)) : undefined;
   // Copy before recording policy decisions, including duplicate observation timestamps.
   if (stagnation) memory.stagnation = { ...stagnation };
   else delete memory.stagnation;
@@ -92,7 +96,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const proposal = memory.stagnation && stagnationGoal(memory.stagnation, pressure, frame, player, opponent, selectedGoal.goal, preferred, strategy, ninjaSpacing, protectedGoal);
   if (!proposal && memory.stagnation) memory.stagnation.pendingAttempt = undefined;
   if (profile) profile('goal', performance.now() - goalStarted);
-  if (player.isStunned || player.isFrozen) { memory.movement = undefined; return { keys, memory, risk: 0 }; }
+  if (player.isStunned || player.isFrozen) {
+    trace?.('decision', { now, reason: player.isFrozen ? 'frozen' : 'stunned', keys: { ...keys } });
+    memory.movement = undefined;
+    return { keys, memory, risk: 0 };
+  }
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
@@ -123,7 +131,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         c.action.jump === best.action.jump && c.action.drop === best.action.drop);
       // Re-score the previous direction in the current world. Old scores and
       // future enemy inputs never justify delaying an escape or losing a hit.
-      if (retained && retained.score <= best.score + 1 && retained.risk <= best.risk && retained.benefit >= best.benefit) best = retained;
+      if (retained && retained.score <= best.score + 1 && retained.risk <= best.risk && retained.benefit >= best.benefit) {
+        trace?.('movement', { reason: 'direction-retained', score: retained.score, bestScore: best.score });
+        best = retained;
+      }
     }
     let selectedArcherShot: ArcherShotOutcome | undefined;
     const archerShots = new Map<string, ArcherShotOutcome>();
@@ -207,11 +218,14 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (profile) profile('movementSelection', performance.now() - movementStarted);
     const combatStarted = profile ? performance.now() : 0;
     const proposedCombat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
-      selectedArcherShot);
+      selectedArcherShot, trace, alternative);
     if (profile) profile('combatSelection', performance.now() - combatStarted);
     const { combat, finalAction, changedSkillMotion, finalRisk, coilDecision } = resolveCombatMovement({
       frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,
     });
+    trace?.('movement', { alternative, longRangeHold: allowLongRange, proposedSkill: proposedCombat.skill,
+      finalSkill: combat.skill, proposedAttack: proposedCombat.attack, finalAttack: combat.attack,
+      proposed: { ...proposedCombat.action }, selected: { ...finalAction }, risk: finalRisk, coil: coilDecision?.reason });
     return { evaluate, forecastHorizon, targetAt, currentPlatform, evaluated, best, priorMovement, sameMovementGoal, forcedMovement,
       allowLongRange, combat, finalAction, changedSkillMotion, finalRisk, coilDecision,
       burstDue, beforeBurstFacing, archerShots, selectedArcherShot };
@@ -269,6 +283,11 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     keys.a = direction < 0; keys.d = direction > 0; keys.w = jump; keys.s = drop;
     keys.f = combat.attack; keys.g = combat.skill; keys.h = combat.ultimate;
   }
+  trace?.('decision', { now, strategy, keys: { ...keys }, action: { ...finalAction }, risk: finalRisk,
+    attack: combat.attack, skill: combat.skill, ultimate: combat.ultimate, forcedMovement,
+    observed: { self: { x: player.x, y: player.y }, opponent: { x: opponent.x, y: opponent.y }, timeRemaining: world.roundTimeRemaining },
+    stagnation: memory.stagnation?.kind, alternative, alternateProposed: !!proposal, archerShot: selectedArcherShot?.kind,
+    candidates: evaluated.map(({ action, risk, benefit, score }) => ({ action: { ...action }, risk, benefit, score })) });
   if (memory.stagnation) {
     const state = memory.stagnation;
     const movement = movementKeys(keys, player.id === 1 ? 1 : 2);

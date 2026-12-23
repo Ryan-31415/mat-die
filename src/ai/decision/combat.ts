@@ -51,7 +51,7 @@ export interface CombatProposal {
 
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
   facingTarget: boolean, threatened: boolean, strategy: Strategy, targetAt: (time: number) => Point, allowLongRange = false, options?: AIDecisionOptions,
-  archerShot?: ArcherShotOutcome) {
+  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false) {
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const understanding = (options?.parameters.character ?? 100) / 100;
   const { now, platforms, mapId } = frame.world;
@@ -73,9 +73,15 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   const centered = (shot: ProjectileLaunch): ProjectileSpawn => ({ ...shot, x: launch.x + PLAYER_SIZE / 2, y: launch.y + PLAYER_SIZE / 2 });
   const canHit = (spawn: ProjectileSpawn & Partial<Pick<Projectile, 'width' | 'height'>>, range = character.attackRange,
     breakVine = false, from = launch) => {
-    if (!allowLongRange && Math.abs(opponent.x - from.x) > range + PLAYER_SIZE / 2) return false;
-    if (spawn.type === 'net' || spawn.type === 'electric-orb')
-      return directShotOutcome(frame, from, opponent, spawn, targetAt).kind === 'enemy';
+    if (!allowLongRange && Math.abs(opponent.x - from.x) > range + PLAYER_SIZE / 2) {
+      trace?.('combat', { alternative, shot: spawn.type, result: 'out-of-range' });
+      return false;
+    }
+    if (spawn.type === 'net' || spawn.type === 'electric-orb') {
+      const result = directShotOutcome(frame, from, opponent, spawn, targetAt).kind;
+      trace?.('combat', { alternative, shot: spawn.type, result });
+      return result === 'enemy';
+    }
     const properties = projectileProperties(spawn.type, spawn.velocityX, spawn.velocityY);
     const shot: Projectile = { ...properties, ...spawn, id: 'prospective-combat-shot', ownerId: player.id,
       x: spawn.x - (spawn.width ?? properties.width) / 2, y: spawn.y - (spawn.height ?? properties.height) / 2,
@@ -112,6 +118,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       if (body < Infinity) return true;
       if (shot.x + shot.width < 0 || shot.x > ARENA.width || shot.y + shot.height < 0 || shot.y > ARENA.height) return false;
     }
+    trace?.('combat', { alternative, shot: spawn.type, result: 'no-predicted-contact' });
     return false;
   };
   let attack = false;
@@ -173,7 +180,10 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     const selfRisk = zones.reduce((sum, z) => sum + hazardRisk(arrival, z), 0) * (lowHealth ? 1.8 : 1);
     const enemyRisk = frame.zones.reduce((sum, z) => sum + (z.ownerId === player.id ? hazardRisk(player, z) : 0), 0);
     const silenceValue = !opponent.isSilenced && opponent.mana >= opponent.character!.skill.manaCost ? 45 : 0;
-    if (selfRisk > enemyRisk + silenceValue || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) || warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55)) attack = false;
+    if (selfRisk > enemyRisk + silenceValue || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) || warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55)) {
+      trace?.('combat', { alternative, action: 'attack', result: 'arrival-risk', selfRisk, enemyRisk });
+      attack = false;
+    }
   }
   let skill = false, ultimate = false;
   let selectedCoilClear: CoilClearOutcome | undefined;
@@ -195,7 +205,10 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       case 'hacker': ultimate = !opponent.isHacked && eagerDistance < 600; break;
     }
   }
-  if (ultimate && options && options.random() > Math.min(1, traits.ultimate * (0.5 + understanding * 0.5))) ultimate = false;
+  if (ultimate && options && options.random() > Math.min(1, traits.ultimate * (0.5 + understanding * 0.5))) {
+    trace?.('combat', { alternative, action: 'ultimate', result: 'chance' });
+    ultimate = false;
+  }
   const reservedMana = character.skill.manaCost * Math.max(1, traits.recovery / Math.max(0.25, traits.skill));
   const maintainingShield = id === 'gladiator' && player.isShielding && player.mana > 0;
   if (canCast && !ultimate && player.skillCooldownRemaining <= 0 &&
@@ -337,12 +350,20 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       }
     }
   }
+  trace?.('combat', { alternative, stage: 'proposal', attack, skill, ultimate, facingTarget, targetVulnerable,
+    canCast, attackCooldown: player.attackCooldownRemaining, skillCooldown: player.skillCooldownRemaining,
+    mana: player.mana, reservedMana, ultimateMana: character.ultimate.manaCost, charging: player.isChargingSkill,
+    threatened, maintainingShield, parry: parryTurn !== undefined, normalRocket, guidedRocket });
   // Held defense/charge inputs must not flicker just because a new decision was sampled.
   if ((skill || coilCasts.length > 0) && !player.isChargingSkill && !player.isShielding && options &&
       options.random() > Math.min(1, traits.skill * (0.5 + understanding * 0.5))) {
+    trace?.('combat', { alternative, action: 'skill', result: 'chance' });
     skill = false; selectedCoilClear = undefined; coilCasts = [];
   }
-  if (attack && traits.aggression < 1 && options && options.random() > traits.aggression) attack = false;
+  if (attack && traits.aggression < 1 && options && options.random() > traits.aggression) {
+    trace?.('combat', { alternative, action: 'attack', result: 'chance' });
+    attack = false;
+  }
   const attackIntent = attack;
   const action: Readonly<Action> = { ...chosen, direction: skill && skillTurn !== undefined ? skillTurn
     : attack && parryTurn !== undefined ? parryTurn : chosen.direction };

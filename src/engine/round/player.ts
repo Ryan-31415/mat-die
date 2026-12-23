@@ -8,6 +8,7 @@ import type { KeyboardState } from '../input';
 import {
 recordHealthChange,
 recordAction,
+recordActivation,
 diagnosticPlayerKey,
 recordEntityAction,
 recordAttackEmission,
@@ -66,7 +67,11 @@ export function updatePlayer(
   const playerKey = diagnosticPlayerKey(player);
   const recordPlayerAction = (action: CombatAction, mana = 0) => {
     recordAction(diagnostics, player.id, action, mana, player.isClone);
-    if (diagnostics) diagnostics.activeActionIds[playerKey + ':' + action] = playerKey + ':' + now + ':' + action;
+    if (diagnostics) {
+      const actionId = playerKey + ':' + now + ':' + action;
+      diagnostics.activeActionIds[playerKey + ':' + action] = actionId;
+      if (runtime.combatEvidence) recordActivation(diagnostics, player.id, action, actionId, mana, player.isClone);
+    }
   };
   const { createProjectile, createHazardZone, createAttackHitbox } = createEngineEntities(
     { now, random: () => random('id') },

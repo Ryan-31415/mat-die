@@ -18,6 +18,7 @@ import { useSpectateMatch } from '@/hooks/useSpectateMatch';
 import { defaultConfig, loadConfig, saveConfig, randomSeed, validSeed, ROUND_COUNTS, TIME_LIMITS, SPEEDS, type SpectateConfig } from '@/engine/spectate/config';
 import { aiSeeds, preview, type SpectateReplay } from '@/engine/spectate/session';
 import { parseReplay } from '@/engine/spectate/playback';
+import { readReplayDiagnostics, type ReplayDiagnostics } from '@/engine/spectate/replayDiagnostics';
 import { useReplayPlayback } from '@/hooks/useReplayPlayback';
 import { createDifficultySession } from '@/ai/difficulty/difficulty';
 
@@ -31,6 +32,16 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const [notice, setNotice] = useState('');
   const [fileError, setFileError] = useState('');
   const [replaySource, setReplaySource] = useState<'file' | 'live' | null>(null);
+  const [diagnostics, setDiagnostics] = useState<ReplayDiagnostics | null>(null);
+  const [diagnosticsError, setDiagnosticsError] = useState('');
+  const replayText = useRef('');
+  const diagnosticsGeneration = useRef(0);
+  const clearDiagnostics = () => {
+    diagnosticsGeneration.current++;
+    replayText.current = '';
+    setDiagnostics(null);
+    setDiagnosticsError('');
+  };
   const fileInput = useRef<HTMLInputElement>(null);
   const loadGeneration = useRef(0);
   const preloadWorker = useRef<Worker | null>(null);
@@ -171,7 +182,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     } catch { setNotice('리플레이를 저장하지 못했습니다.'); }
   };
 
-  useEffect(() => () => { loadGeneration.current++; }, []);
+  useEffect(() => () => { loadGeneration.current++; diagnosticsGeneration.current++; }, []);
   const loadFile = (source: File) => {
     const id = ++loadGeneration.current;
     if (source.size > 64 * 1024 * 1024) { setFileError('리플레이 파일이 너무 큽니다.'); return; }
@@ -182,6 +193,8 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
         const file = parseReplay(JSON.parse(String(reader.result)));
         if (game.phase === 'running') game.pause();
         playback.open(file);
+        clearDiagnostics();
+        replayText.current = String(reader.result).trim();
         setReplaySource('file');
         setFileError('');
         setNotice('');
@@ -189,6 +202,18 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     };
     reader.onerror = () => { if (id === loadGeneration.current) setFileError('리플레이를 읽을 수 없습니다.'); };
     reader.readAsText(source);
+  };
+  const loadDiagnostics = async (source: File) => {
+    if (!replayFile || replaySource !== 'file' || replayFile.version !== 1) return;
+    const id = ++diagnosticsGeneration.current;
+    try {
+      const next = await readReplayDiagnostics(source, replayText.current, replayFile.rounds[0].ticks);
+      if (id !== diagnosticsGeneration.current) return;
+      setDiagnostics(next);
+      setDiagnosticsError('');
+    } catch (cause) {
+      if (id === diagnosticsGeneration.current) setDiagnosticsError(cause instanceof Error ? cause.message : '진단 파일을 읽을 수 없습니다.');
+    }
   };
   const watchRecording = (round?: number, tick = 0) => {
     const session = game.session.current;
@@ -201,6 +226,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       const file = parseReplay(futureCoversLive ? future : session.replay());
       if (game.phase === 'running') game.pause();
       setNotice('');
+      clearDiagnostics();
       setReplaySource('live');
       playback.open(file, round ?? 0, tick);
     } catch { setNotice('리플레이를 열지 못했습니다.'); }
@@ -315,7 +341,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
                 catch { setNotice('미리 계산한 경기를 불러오지 못했습니다.'); }
               }}>미리 계산 갱신</Button>}
             <Button variant="outline" disabled={playback.playing || playback.seeking} onClick={playback.step}>한 틱 진행</Button>
-            <Button variant="outline" onClick={() => { playback.close(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>{replaySource === 'live' ? '현재 시점으로' : '관전으로 돌아가기'}</Button>
+            <Button variant="outline" onClick={() => { playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>{replaySource === 'live' ? '현재 시점으로' : '관전으로 돌아가기'}</Button>
           </> : ready ? <Button disabled={!valid} onClick={() => start()}>관전 시작</Button> : !finished && <>
             <Button variant="outline" onClick={game.pause}>{paused ? '계속' : '일시 정지'}</Button>
             <Button variant="outline" disabled={!paused} onClick={game.singleStep}><StepForward className="w-4 h-4 mr-1"/>한 틱 진행</Button>
@@ -342,6 +368,19 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
             else watchRecording(state.combatVisual.roundId - 1, tick);
           }}/>
           {!replayFile && preloadedRounds.length > 0 && <p className="text-xs text-muted-foreground">미리 계산된 경기 구간까지 탐색할 수 있습니다.</p>}
+          {replaySource === 'file' && replayFile?.version === 1 && playback.index === 0 && <details className="w-full text-xs border rounded p-2">
+            <summary className="cursor-pointer">AI 판단 진단</summary>
+            <Input type="file" accept="application/json,.json" aria-label="AI 진단 파일" onChange={e => { const source = e.target.files?.[0]; if (source) void loadDiagnostics(source); e.target.value = ''; }}/>
+            {diagnosticsError && <p role="alert" className="text-destructive">{diagnosticsError}</p>}
+            {diagnostics && <>
+              <p>{diagnostics.first}–{diagnostics.last}틱{diagnostics.truncated ? ' · 일부 기록 생략' : ''}</p>
+              <label>기록된 틱 <select value={diagnostics.rows.some(row => row.tick === playback.tick) ? playback.tick : ''}
+                disabled={playback.seeking} onChange={e => { if (e.target.value) playback.seek(Number(e.target.value)); }}>
+                <option value="">선택</option>{diagnostics.rows.map(row => <option key={row.tick} value={row.tick}>{row.tick}</option>)}
+              </select></label>
+              <pre className="max-h-80 overflow-auto whitespace-pre-wrap">{JSON.stringify(diagnostics.rows.find(row => row.tick === playback.tick), null, 2) ?? '이 틱의 진단 기록이 없습니다.'}</pre>
+            </>}
+          </details>}
           {timelineRound?.stagnationEvents && <StagnationTimeline events={timelineRound.stagnationEvents}
             ticks={timelineRound.ticks} tick={replayFile ? playback.tick : liveTick}
             truncated={timelineRound.stagnationTruncated} seeking={playback.seeking}

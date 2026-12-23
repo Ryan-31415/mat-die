@@ -3,6 +3,16 @@ import type { Projectile, ProjectileType } from '@/game/projectiles/model';
 import { getProjectileCollisionTime } from '@/types/projectile';
 import { projectileDelivery, zoneDeliversDamage, type AttackDelivery } from '@/game/rules/attackTaxonomy';
 
+export type CombatEvidence =
+  | { type: 'activation'; ownerId: 1 | 2; action: CombatAction; actionId: string; mana: number; clone?: boolean }
+  | { type: 'health'; target: 1 | 2; targetClone?: boolean; ownerId: DamageSource['ownerId']; kind: DamageKind;
+      action?: CombatAction; actionId?: string; entityId?: string; damage: number; healing: number; clone?: boolean };
+const evidenceSinks = new WeakMap<CombatDiagnostics, (event: CombatEvidence) => void>();
+
+export function observeCombatEvidence(metrics: CombatDiagnostics, sink: (event: CombatEvidence) => void) {
+  evidenceSinks.set(metrics, sink);
+}
+
 export type CombatAction = 'attack' | 'skill' | 'ultimate' | 'defense';
 export type DamageKind = 'direct' | 'zone' | 'burn' | 'poison' | 'environment' | 'self';
 export type DamageOrigin = 'opponent' | 'self' | 'environment' | 'unattributed';
@@ -361,6 +371,10 @@ export function recordAction(metrics: CombatDiagnostics | undefined, ownerId: 1 
   actions[ownerId - 1][action].uses++;
   actions[ownerId - 1][action].mana += mana;
 }
+export function recordActivation(metrics: CombatDiagnostics, ownerId: 1 | 2, action: CombatAction, actionId: string, mana: number, clone?: boolean) {
+  evidenceSinks.get(metrics)?.({ type: 'activation', ownerId, action, actionId, mana, clone });
+}
+
 export function recordEntityAction(metrics: CombatDiagnostics | undefined, entity: { id: string; ownerId: 1 | 2 },
   action: CombatAction, actionId: string, isClone = false) {
   if (!metrics) return;
@@ -393,6 +407,8 @@ export function recordHealthChange(metrics: CombatDiagnostics | undefined, targe
     const action = source.action ?? (source.entityId ? metrics.entityActions[source.entityId] : undefined);
     const actionId = source.actionId ?? (source.entityId ? metrics.entityActionIds[source.entityId] : undefined);
     const isClone = source.isClone ?? (source.entityId ? metrics.entityClones[source.entityId] : false);
+    evidenceSinks.get(metrics)?.({ type: 'health', target: target.id, targetClone: target.isClone,
+      ownerId: source.ownerId, kind: source.kind, action, actionId, entityId: source.entityId, damage, healing, clone: isClone });
     if (target.isClone) metrics.cloneDamage[target.id - 1] += damage;
     else {
       metrics.receivedDamage[target.id - 1] += damage;

@@ -7,6 +7,7 @@ type AITraits,
 type AITrait,
 type AIInputKey,
 } from '@/types/ai';
+import type { DecisionTrace } from '@/ai/decision/trace';
 import type { KeyboardState } from '@/engine/input';
 import { decideAI,emptyAIKeys,type PositionDecision,type AIInternalTimingObserver } from '@/ai/decision/controller';
 import { createOpponentModel,observeOpponent,resetObservation,type OpponentModel } from '@/ai/difficulty/learning';
@@ -62,10 +63,15 @@ const inputGroups: (keyof KeyboardState)[][] = [
 const playerOneInputGroups: (keyof KeyboardState)[][] = [
   ['a', 'd'], ['w', 's'], ['f'], ['g'], ['h'],
 ];
-function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number) {
+const inputKinds = Object.keys(AI_INPUT_LABELS) as AIInputKey[];
+
+function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number, trace?: DecisionTrace) {
   const remaining: PendingInput[] = [];
   for (const input of inputs) {
-    if (input.readyAt <= now) Object.assign(keys, input.values);
+    if (input.readyAt <= now) {
+      trace?.('input', { group: inputKinds[input.group], result: 'applied', readyAt: input.readyAt, values: { ...input.values } });
+      Object.assign(keys, input.values);
+    }
     else remaining.push(input);
   }
   return remaining;
@@ -73,12 +79,13 @@ function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number) {
 
 /** Pure transition. Every random draw and queue update is local to the returned state. */
 export function stepDifficulty(world: AIWorld, settings: AISettings, previous: DifficultyRuntime, observerId: 1 | 2 = 2,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver, internalProfile?: AIInternalTimingObserver): DifficultyRuntime {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver, internalProfile?: AIInternalTimingObserver, trace?: DecisionTrace,
+  capture?: (replay: () => { decision: ReturnType<typeof decideAI>; randomState: number }, expected: { decision: ReturnType<typeof decideAI>; randomState: number }) => void): DifficultyRuntime {
   const parameters = settings.parameters;
   const activeTime = previous.activeTime + Math.max(0, world.deltaTime);
   const rng = seededRandom(previous.session.randomState);
   const keys = { ...previous.keys };
-  let inputs = flushInputs(previous.inputs, keys, activeTime);
+  let inputs = flushInputs(previous.inputs, keys, activeTime, trace);
   const observations = [...previous.observations];
   let perception = previous.perception;
   let lastObservedAt = previous.lastObservedAt;
@@ -90,6 +97,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     const delay = parameters.reactionMin + rng.next() * (parameters.reactionMax - parameters.reactionMin);
     const readyAt = Math.max(activeTime + delay, observations[observations.length - 1]?.readyAt ?? 0);
     observations.push({ readyAt, world: sample.world });
+    trace?.('observation', { stage: 'sampled', observedAt: sample.world.now, readyAt });
     lastObservedAt = activeTime;
     observationsTaken++;
     if (profile) profile('perception', performance.now() - perceptionStarted);
@@ -100,6 +108,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
   while (observations.length && observations[0].readyAt <= activeTime) {
     const sample = observations.shift();
     latest = sample.world;
+    trace?.('observation', { stage: 'matured', observedAt: latest.now, readyAt: sample.readyAt });
     // Only matured observations teach P2; clone learning is never used here.
     model = observeOpponent(model, latest.players[observerId === 1 ? 1 : 0], latest.players[observerId - 1], latest.now, parameters.learningOptions);
   }
@@ -113,32 +122,55 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
       projectiles: { ...parameters.forecasts.projectiles, horizonMs: 0 },
       environment: { ...parameters.forecasts.environment, horizonMs: 0 },
     };
+    const seed = capture ? rng.state() : 0;
     const frame = prepareAIFrame(latest, { forecasts, random: rng.next });
     const traits = resolveTraits(settings, previous.session);
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
-    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next, randomPreview: () => seededRandom(rng.state()).next, stagnationEnabled: settings.stagnationEnabled }, diagnosePosition, internalProfile);
+    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next, randomPreview: () => seededRandom(rng.state()).next, stagnationEnabled: settings.stagnationEnabled }, diagnosePosition, internalProfile, trace);
+    if (capture) {
+      const observed = latest, prior = memory, learned = model;
+      capture(() => {
+        const replay = seededRandom(seed);
+        const decision = decideAI(prepareAIFrame(observed, { forecasts, random: replay.next }), observed.players[observerId - 1],
+          learned, prior, { parameters, traits, random: replay.next, randomPreview: () => seededRandom(replay.state()).next,
+            stagnationEnabled: settings.stagnationEnabled });
+        return { decision, randomState: replay.state() };
+      }, { decision, randomState: rng.state() });
+    }
     if (profile) profile('decision', performance.now() - decisionStarted);
     memory = decision.memory;
     decisionsMade++;
     const inputStarted = profile ? performance.now() : 0;
     (observerId === 1 ? playerOneInputGroups : inputGroups).forEach((group, index) => {
-      const kind = (Object.keys(AI_INPUT_LABELS) as AIInputKey[])[index];
+      const kind = inputKinds[index];
       const input = parameters.inputs[kind];
       const min = input.useCommonPrecision ? parameters.precisionMin : input.precisionMin;
       const max = input.useCommonPrecision ? parameters.precisionMax : input.precisionMax;
       const precision = (min + rng.next() * (max - min)) / 100;
       const pending = inputs.find(i => i.group === index);
-      if (pending && group.every(key => pending.values[key] === decision.keys[key])) return;
+      if (pending && group.every(key => pending.values[key] === decision.keys[key])) {
+        trace?.('input', { group: kind, result: 'pending-retained', readyAt: pending.readyAt });
+        return;
+      }
+      if (pending) trace?.('input', { group: kind, result: 'replaced', readyAt: pending.readyAt });
       inputs = inputs.filter(i => i.group !== index);
-      if (group.every(key => keys[key] === decision.keys[key])) return;
-      if (precision < 1 && rng.next() >= precision) return;
+      if (group.every(key => keys[key] === decision.keys[key])) {
+        trace?.('input', { group: kind, result: 'unchanged' });
+        return;
+      }
+      if (precision < 1 && rng.next() >= precision) {
+        trace?.('input', { group: kind, result: 'omitted', precision });
+        return;
+      }
       const values: Partial<KeyboardState> = {};
       group.forEach(key => { values[key] = decision.keys[key]; });
       const delayMaxMs = input.useCommonDelay ? parameters.inputDelayMaxMs : input.delayMaxMs;
-      inputs.push({ group: index, readyAt: activeTime + (delayMaxMs > 0 ? rng.next() * delayMaxMs : 0), values });
+      const readyAt = activeTime + (delayMaxMs > 0 ? rng.next() * delayMaxMs : 0);
+      inputs.push({ group: index, readyAt, values });
+      trace?.('input', { group: kind, result: 'queued', readyAt, values: { ...values } });
     });
-    inputs = flushInputs(inputs, keys, activeTime);
+    inputs = flushInputs(inputs, keys, activeTime, trace);
     if (profile) profile('input', performance.now() - inputStarted);
   }
   if (memory?.stagnation?.pendingAttempt) {

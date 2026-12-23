@@ -14,7 +14,7 @@ const BEHAVIOR_KEYS = ['a', 'd', 'w', 's', 'f', 'g', 'h',
   'arrowLeft', 'arrowRight', 'arrowUp', 'arrowDown', 'enter', 'shift', 'backslash'];
 const ALL_KEYS_FALSE = keys => BEHAVIOR_KEYS.every(key => !keys[key]);
 
-function controller(engine, side, agent, timing, trace, versions, behavior) {
+function controller(engine, side, agent, timing, trace, versions, behavior, detail) {
   const api = agent.version && versions ? versions[agent.version] : engine;
   const settings = engine.createAISettings(agent.difficulty);
   return {
@@ -23,7 +23,9 @@ function controller(engine, side, agent, timing, trace, versions, behavior) {
     step(world, previous) {
       const started = timing ? performance.now() : 0;
       const diagnose = trace ? decision => trace.decisions.push({ side, decision }) : undefined;
-      const state = api.stepDifficulty(world, settings, previous, side, diagnose, timing?.record, timing?.internalRecord);
+      const observer = detail?.observer(side, previous.decisionsMade);
+      const state = api.stepDifficulty(world, settings, previous, side, diagnose, timing?.record, timing?.internalRecord, observer);
+      if (observer) observer('input', { result: 'engine-keys', keys: state.keys });
       if (timing) timing.record('step', performance.now() - started);
       if (behavior) {
         recordBehavior(behavior.tracker, state, state.keys, world.now);
@@ -49,7 +51,7 @@ function cloneController(api, side) {
   };
 }
 
-export function createMatch(engine, job, timing, trace, versions) {
+export function createMatch(engine, job, timing, trace, versions, detail, recordCloneInput) {
   const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks } = job;
   const random = trace && engine.createSeededEngineRandom(environmentSeed);
   const behavior = { tracker: [createBehaviorTracker(), createBehaviorTracker()], ...(job.replay ? { inputs: [[], []] } : {}) };
@@ -58,9 +60,11 @@ export function createMatch(engine, job, timing, trace, versions) {
     gameMode: 'multi', mapId: map, roundTimeLimit: seconds,
     seed: environmentSeed, startTime: MATCH_START_TIME, collectDiagnostics: diagnostics,
     runtime: {
+      ...(detail && { combatEvidence: detail.combatObserver }),
+      ...(recordCloneInput && { recordCloneInput }),
       controllers: {
-        1: controller(engine, 1, p1, timing?.[0], trace, versions, { tracker: behavior.tracker[0], inputs: behavior.inputs?.[0] }),
-        2: controller(engine, 2, p2, timing?.[1], trace, versions, { tracker: behavior.tracker[1], inputs: behavior.inputs?.[1] }),
+        1: controller(engine, 1, p1, timing?.[0], trace, versions, { tracker: behavior.tracker[0], inputs: behavior.inputs?.[0] }, detail),
+        2: controller(engine, 2, p2, timing?.[1], trace, versions, { tracker: behavior.tracker[1], inputs: behavior.inputs?.[1] }, detail),
       },
       ...(trace && { random(...args) {
         const value = random(...args);
@@ -107,7 +111,7 @@ export function unpackInputs(packed, ticks) {
   return inputs;
 }
 
-function runMatch(engine, job, versions) {
+function runMatch(engine, job, versions, detail) {
   const { seconds, maxTicks, profileAI, profileAIInternal, rawDecision } = job;
   const timing = profileAI ? [createAITimingCollector(profileAIInternal), createAITimingCollector(profileAIInternal)] : null;
   const samples = rawDecision ? timing.map(collector => {
@@ -124,11 +128,19 @@ function runMatch(engine, job, versions) {
     };
     return () => Array.from(values.subarray(0, count));
   }) : null;
-  const { game, limit, behavior } = createMatch(engine, job, timing, undefined, versions);
+  const clones = detail ? {} : undefined;
+  const { game, limit, behavior } = createMatch(engine, job, timing, undefined, versions, detail, clones && ((id, keys) => {
+    // The engine increments tick before simulation; replay input arrays are zero-based.
+    const records = clones[game.tick - 1] ??= {};
+    records[id] = BEHAVIOR_KEYS.reduce((mask, key, bit) => keys[key] ? mask | 1 << bit : mask, 0);
+  }));
   const started = performance.now();
   const stagnation = createMatchStagnation(game.state);
   while (game.state.isRoundActive && game.tick < limit) {
+    const before = detail ? game.state : undefined;
+    detail?.begin(game.tick + 1);
     game.step(engine.EMPTY_INPUT);
+    detail?.end(before, game.state);
     recordMatchStagnation(stagnation, game.state);
   }
   const elapsedMs = performance.now() - started;
@@ -189,7 +201,7 @@ function runMatch(engine, job, versions) {
     ticks: game.tick, simulatedMs: state.now - MATCH_START_TIME, elapsedMs, players,
     ...(stagnation ? { stagnation: matchStagnationSummary(stagnation) } : {}),
     ...(job.replay ? { replay: { ticks: behavior.inputs[0].length,
-      p1Inputs: packInputs(behavior.inputs[0]), p2Inputs: packInputs(behavior.inputs[1]) } } : {}),
+      p1Inputs: packInputs(behavior.inputs[0]), p2Inputs: packInputs(behavior.inputs[1]), ...(clones && { cloneInputs: clones }) } } : {}),
   };
 }
 

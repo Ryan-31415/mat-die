@@ -29,6 +29,7 @@ export interface EngineRuntimeOptions {
   controllers?: Partial<Record<1 | 2, ((world: AIWorld) => KeyboardState) | EngineController>>;
   /** Optional input-only replay of clone movement; indexed by live clone controller ID. */
   replayCloneInput?: (id: string) => KeyboardState;
+  combatEvidence?: () => ((event: import('@/ai/diagnostics').CombatEvidence) => void) | undefined;
   recordCloneInput?: (id: string, keys: KeyboardState) => void;
   cloneControllers?: Partial<Record<1 | 2, EngineCloneController>>;
 }

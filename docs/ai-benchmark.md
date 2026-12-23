@@ -331,3 +331,39 @@ npm run bench:ai -- --preset versus-deep --ai-version ../baseline --seed 1520234
 ```
 
 Spectate replay schema 2 optionally includes per-round `stagnationEvents` (two seat-specific lists of observed state transitions, indexed by completed tick), and `stagnationTruncated` if the bounded event log reaches its limit. Older recordings remain playable; absence of the event log means unavailable rather than zero. Spectator statistics are observation-based, and maximum duration is aggregated by maximum, not sum.
+
+## 선택 경기의 AI 판단 진단
+
+`bench:replay`에 `--ticks FIRST:LAST`를 붙이면 한 경기의 지정 구간을 다시 실행하고 기존 리플레이와 `.diagnostics.json`을 함께 저장한다. 틱 번호는 1부터 시작하고 끝 틱을 포함한다. 자세한 진단은 한 번에 최대 600틱, 2 MiB이며, 상한을 넘으면 나머지 틱의 수집을 중지하고 생략 건수를 남긴다.
+
+```powershell
+npm run bench:replay -- --from benchmark-results/example --match-id 0 --ticks 1:600
+```
+
+리플레이 화면에서 경기 JSON을 연 뒤 **AI 판단 진단**에서 해당 진단 JSON을 선택한다. 저장된 틱을 선택하면 같은 경기 위치의 판단·입력·전투 이벤트가 표시된다. 파일은 생성 시 경기와 연결되므로 원래 리플레이 JSON을 그대로 사용한다. 이 경로에서 만든 리플레이는 분신 입력을 함께 저장하고, 명시한 구간의 본체 좌표·HP·마나 및 전투 이벤트를 입력 재생과 대조한다.
+
+`goal`, `movement`, `combat`, `decision`은 AI가 사용한 관측과 실제 후보 평가의 증거다. `input`의 예약·누락·교체·적용과 `engine-keys`는 난이도를 적용한 입력을 나타낸다. `combatEvents`는 별도 엔진 기록이며 시전과 피해는 가능한 곳에서 기존 행동 ID 및 개체 ID로 이어진다. 이유가 빠진 분기나 행동 ID가 없는 후속 효과는 추가 해석이 필요하다. 기존 무피해 및 AI 교착 카운터를 그대로 사용한다. 진단의 좌석별 구간 평가는 명시적인 대기 근거·행동 제약·진전을 보고, 근거가 부족하면 `unknown`으로 남긴다. 반복 피격은 식별 가능한 공격을 기준으로 중복을 제거하며, 교환은 각자의 최대 HP 대비 상대 피해 변화량이다. 방어·회복·상태·지속 효과와 종료 시 미해결 공격은 기존 전투 원장에서 함께 확인한다.
+
+### 동등성과 비용 검증
+
+기준의 `src`를 Git 아카이브에서 의존성 캐시 아래로 풀고 같은 Node.js로 실행한다. 출력 파일은 새 이름을 사용한다.
+
+```powershell
+node src/engine/ai-diagnostics-check.mjs --baseline node_modules/.cache/mat-die/base --out benchmark-results/ai-diagnostics-8.json
+```
+
+실행기는 두 매치업을 좌석 교대해 비교한다. 기존 틱 비교기로 기준과 후보의 진단 비활성 상태를 대조하고, 후보에서는 전투 계측·판단 추적을 끈 경기와 켠 경기를 다시 대조한다. 계측 비용은 같은 프로세스에서 두 번 예열한 후 순서를 교대로 8번씩 측정한다. 프로파일링이 없는 본측정과 단계별 프로파일링을 분리하며, 각 경기의 시간·판단 횟수·비용 분포·캡처 바이트를 JSON에 남긴다. 결과 변동이 크면 `--pairs 16`으로 다시 측정한다. `--job ID`로 특정 조건만 반복할 수 있다. 미래의 행동 변경을 비교할 때는 기존 벤치마크의 동일 시드와 좌석 교대 일정을 사용하고 결과 지표와 경기당·시뮬레이션 초당·판단당 비용을 함께 비교한다.
+
+### 진단 추가 후 검증 결과
+
+Node.js 22.18.0과 Intel Core i5-13420H 환경에서 `acce361`과 작업본을 비교했다. 화산 과학자·해커와 황무지 닌자·궁수를 좌석 교대해 총 네 경기, 2,076틱을 대조했다. 기준과 후보의 진단 끔, 후보의 진단 끔과 상세 진단 켬 모두 입력·난수·경기 상태가 매 틱 일치했다. 진단 파일의 크기는 경기별로 약 0.89–1.99 MiB였다.
+
+첫 8쌍 측정은 조건별 변동이 컸다. 다른 검사를 마친 다음 화산 조건 0을 16쌍 다시 측정했다. 단위는 프로파일러를 끈 실행의 시뮬레이션 1초당 처리 시간이다.
+
+| 기준 버전 | 후보 진단 끔 | 후보 상세 진단 켬 |
+| ---: | ---: | ---: |
+| 165.8 ms | 137.1 ms | 159.2 ms |
+
+짝별 변화율의 중앙값은 기준 대비 진단 끔 −10.3%, 후보 진단 끔 대비 켬 +19.5%였다. 기존 짝지은 비교와 같은 절사 방식으로 양쪽 세 표본씩을 제외한 범위는 각각 −39.7~+3.1%, +8.9~+27.4%였다. 진단 끔의 비용 변화와 판단 p95의 방향은 이 표본으로 확정할 수 없다. 상세 진단 켬의 처리 시간 증가는 이 조건에서 관측됐다. 206틱 전체를 기록했고 진단 파일은 약 0.89 MiB였다.
+
+리플레이·관전·진단 및 엔진 집중 검사 41개, 1·2 워커를 대조한 40경기 벤치마크 자체 검사, 타입 검사와 빌드가 통과했다. Chrome에서 진단 파일을 불러와 240틱으로 탐색한 뒤 241틱으로 한 틱 진행했다. 저장소 전체 검사에서는 병렬 실행 중 시간 초과와 별도 로컬 작업 트리의 린트 오류가 발생했다.

@@ -5,7 +5,7 @@ import type { Strategy } from '@/ai/difficulty/state';
 import { hazardRisk, navigationGoal, support, type Point } from '@/ai/navigation/navigation';
 import { CONFIRM_MS, DEEP_MS, type StagnationMemory, type StagnationSample } from './types';
 
-export function observeStagnation(frame: AIFrame, player: Player, opponent: Player, parameters: AIParameters): StagnationSample {
+export function observeStagnation(frame: AIFrame, player: Player, opponent: Player, parameters: AIParameters, trace?: import('@/ai/decision/trace').DecisionTrace): StagnationSample {
   const { now, roundTimeRemaining } = frame.world;
   const timed = roundTimeRemaining < 999;
   const enemyHealth = parameters.information.health ? opponent.health : undefined;
@@ -17,6 +17,9 @@ export function observeStagnation(frame: AIFrame, player: Player, opponent: Play
   const enemyThreat = opponent.isAttacking || opponent.isUsingSkill || opponent.isUsingUltimate ||
     frame.paths.some(p => p.projectile.ownerId === opponent.id) || frame.hitboxes.some(h => h.ownerId === opponent.id) ||
     frame.zones.some(z => z.ownerId === opponent.id);
+  trace?.('goal', { stage: 'wait-context', leadAtTimeout: leading && roundTimeRemaining <= 12,
+    imminentCooldownUnderThreat: imminent && enemyThreat, recoveryWhileLeading: player.regenDuration > 0 && player.health < player.maxHealth && leading,
+    enemyInvulnerable: opponent.isInvulnerable, charging: player.isChargingSkill, flying: player.isFlying });
   const waiting = player.isFrozen || player.isStunned || player.rootDuration > 0 ||
     player.isChargingSkill || player.isFlying || opponent.isInvulnerable ||
     (leading && roundTimeRemaining <= 12) || (imminent && enemyThreat) ||
