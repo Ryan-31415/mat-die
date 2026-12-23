@@ -63,6 +63,7 @@ describe('Spectate replay', () => {
     loadReplay(syntheticReplay());
     await flushAsync();
     expect(within(screen.getByRole('region', { name: 'P1 패널' })).getByText('P1 검투사')).toBeTruthy();
+    expect(screen.queryByText('전술적 교착 기록 (AI 관측 기준)')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '재생' }));
     for (let frame = 0; frame < 70; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
     // Playback stops at the end of the recorded input log; the fighters never
@@ -131,6 +132,35 @@ describe('Spectate replay', () => {
     act(() => { vi.advanceTimersByTime(100); });
     expect(slider).toHaveValue('300');
     expect(screen.queryByText('탐색 중')).toBeNull();
+  });
+
+  it('restores both sides of the recorded stagnation timeline and seeks to its events', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay({ ...syntheticReplay(600), stagnationEvents: [
+      [{ tick: 10, kind: 'static' }, { tick: 20, kind: 'normal' }],
+      [{ tick: 450, kind: 'dynamic' }, { tick: 500, kind: 'strategic' }],
+    ], stagnationTruncated: true });
+    await flushAsync();
+    fireEvent.click(screen.getByText('전술적 교착 기록 (AI 관측 기준)'));
+    expect(screen.getByText('P1: 정상')).toBeTruthy();
+    expect(screen.getByText('기록 한도에 도달하여 일부 전환 기록이 생략됐습니다.')).toBeTruthy();
+    const staticEvent = screen.getByLabelText('P1 정적 교착 10틱');
+    const dynamicEvent = screen.getByLabelText('P2 동적 교착 450틱');
+    expect(staticEvent).toHaveClass('bg-red-500');
+    expect(dynamicEvent).toHaveClass('bg-amber-500');
+    fireEvent.click(staticEvent);
+    expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('10');
+    expect(screen.getByText('P1: 정적 교착')).toBeTruthy();
+    fireEvent.click(dynamicEvent);
+    expect(staticEvent).toBeDisabled();
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('450');
+    expect(screen.getByText('P1: 정상')).toBeTruthy();
+    expect(screen.getByText('P2: 동적 교착')).toBeTruthy();
+    fireEvent.change(screen.getByRole('slider', { name: '재생 위치' }), { target: { value: '500' } });
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(screen.getByText('P2: 전략적 대기')).toBeTruthy();
   });
 
   it('rejects malformed replays with a visible error', async () => {
@@ -217,11 +247,15 @@ describe('Spectate', () => {
       const liveTick = Number(screen.getByRole('slider', { name: '재생 위치' }).getAttribute('value'));
       const future = createSpectateSession(FakeWorker.instance.config);
       for (let tick = 0; tick < 40; tick++) future.step();
-      act(() => FakeWorker.instance.onmessage!({ data: { replay: future.replay() } } as MessageEvent));
+      const recording = future.replay();
+      recording.rounds[0].stagnationEvents = [[{ tick: 30, kind: 'static' }], []];
+      act(() => FakeWorker.instance.onmessage!({ data: { replay: recording } } as MessageEvent));
       const slider = screen.getByRole('slider', { name: '재생 위치' });
       expect(slider).toHaveAttribute('max', '40');
       expect(slider).toHaveValue(String(liveTick));
-      fireEvent.change(slider, { target: { value: '30' } });
+      fireEvent.click(screen.getByText('전술적 교착 기록 (AI 관측 기준)'));
+      fireEvent.click(screen.getByLabelText('P1 정적 교착 30틱'));
+      expect(screen.getByText('P1: 정적 교착')).toBeTruthy();
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('30');
       fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(liveTick));

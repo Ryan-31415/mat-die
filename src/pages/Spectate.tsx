@@ -12,6 +12,7 @@ import GameUI from '@/components/game/GameUI';
 import AIDifficultySelect from '@/components/game/AIDifficultySelect';
 import ScaledArena from '@/components/game/ScaledArena';
 import SpectateStats from '@/components/game/SpectateStats';
+import StagnationTimeline from '@/components/game/StagnationTimeline';
 import { STAGNATION_LABELS } from '@/engine/spectate/stagnation';
 import { useSpectateMatch } from '@/hooks/useSpectateMatch';
 import { defaultConfig, loadConfig, saveConfig, randomSeed, validSeed, ROUND_COUNTS, TIME_LIMITS, SPEEDS, type SpectateConfig } from '@/engine/spectate/config';
@@ -75,6 +76,9 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const availableRounds = preloadedRounds.length >= liveRound ? preloadedRounds :
     Array.from({ length: liveRound }, (_, i) => ({ number: i + 1, overtime: i === liveConfig.maxRounds, ticks: i === liveRound - 1 ? liveTick : 0 }));
   const currentMaxTick = Math.max(liveTick, preloadedRounds[liveRound - 1]?.ticks ?? 0);
+  const futureRound = preloadedReplay.current?.rounds[liveRound - 1];
+  const timelineRound = replayFile ? replayFile.rounds[playback.index] :
+    futureRound?.stagnationEvents && futureRound.ticks >= liveTick ? futureRound : game.session.current?.stagnationTimeline;
   const scores: [number, number] = [0, 0];
   if (replayFile) {
     for (const round of replayFile.rounds.slice(0, playback.index)) if (round.winner === 1 || round.winner === 2) scores[round.winner - 1]++;
@@ -338,6 +342,13 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
             else watchRecording(state.combatVisual.roundId - 1, tick);
           }}/>
           {!replayFile && preloadedRounds.length > 0 && <p className="text-xs text-muted-foreground">미리 계산된 경기 구간까지 탐색할 수 있습니다.</p>}
+          {timelineRound?.stagnationEvents && <StagnationTimeline events={timelineRound.stagnationEvents}
+            ticks={timelineRound.ticks} tick={replayFile ? playback.tick : liveTick}
+            truncated={timelineRound.stagnationTruncated} seeking={playback.seeking}
+            onSeek={tick => {
+              if (replayFile) playback.seek(tick);
+              else watchRecording(liveRound - 1, tick);
+            }}/>}
           {replayFile?.warning && <p className="text-sm text-amber-600">{replayFile.warning}</p>}
           {replayFile && !replayFile.complete && <p className="text-sm">부분 리플레이</p>}
           {playback.error && <p role="alert" className="text-sm text-destructive">{playback.error}</p>}
