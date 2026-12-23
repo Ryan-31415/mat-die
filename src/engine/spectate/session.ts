@@ -85,6 +85,10 @@ export function createSpectateSession(input: SpectateConfig) {
     get finished() { return finished; },
     get limitReached() { return limitReached; },
     get tick() { return match.round.tick; },
+    get stagnationTimeline() {
+      return { ticks: current.inputs[0].length, stagnationEvents: current.stagnationEvents,
+        stagnationTruncated: current.stagnationTruncated };
+    },
     step() {
       if (finished) return;
       if (delay > 0) {

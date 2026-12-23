@@ -86,6 +86,11 @@ describe('spectate engine', () => {
     expect(after.longestStagnationMs).toBeLessThan(before.longestStagnationMs);
     const replay = current.replay();
     expect(replay.rounds[0].stagnationEvents).toBeDefined();
+    expect(current.stagnationTimeline).toEqual({
+      ticks: replay.rounds[0].ticks,
+      stagnationEvents: replay.rounds[0].stagnationEvents,
+      stagnationTruncated: replay.rounds[0].stagnationTruncated || undefined,
+    });
     const playback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(replay))), 0);
     while (!playback.ended) playback.step();
     expect(playback.verify()).toBe(true);
