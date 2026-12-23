@@ -1,13 +1,13 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { MemoryRouter, createMemoryRouter, RouterProvider } from 'react-router-dom';
-import ReplayViewer from './ReplayViewer';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import Spectate from './Spectate';
-import { STORAGE_KEY } from '@/engine/spectate/config';
+import { STORAGE_KEY, type SpectateConfig } from '@/engine/spectate/config';
+import { createSpectateSession } from '@/engine/spectate/session';
 import { within } from '@testing-library/react';
 
 // A deterministic synthetic replay: sixty ticks of both fighters walking apart.
-function syntheticReplay() {
+function syntheticReplay(ticks = 60) {
   const pack = (rows: number[][]) => {
     const bytes = new Uint8Array(Math.ceil(rows.length * 14 / 8));
     let bit = 0;
@@ -17,9 +17,9 @@ function syntheticReplay() {
     }
     return btoa(String.fromCharCode(...bytes));
   };
-  const inputs = (bits: number[]) => Array.from({ length: 60 }, () => bits);
+  const inputs = (bits: number[]) => Array.from({ length: ticks }, () => bits);
   return {
-    schemaVersion: 1, matchId: 0, map: 'default', ticks: 60, startTime: 10_000,
+    schemaVersion: 1, matchId: 0, map: 'default', ticks, startTime: 10_000,
     environmentSeed: 731, seconds: 60, winner: null, termination: 'timeout',
     finalHealth: [120, 105],
     p1: { difficulty: 'hard', character: 'gladiator', seed: 1, version: 'current' },
@@ -46,13 +46,18 @@ const flushAsync = async () => {
 
 afterEach(() => { vi.useRealTimers(); localStorage.removeItem(STORAGE_KEY); });
 
-describe('ReplayViewer', () => {
+function openReplay() {
+  renderSpectate();
+  fireEvent.click(screen.getByRole('button', { name: '리플레이 열기' }));
+}
+
+describe('Spectate replay', () => {
   it('loads a replay, replays it to the last tick and stops there', async () => {
     vi.useFakeTimers();
-    render(<MemoryRouter><ReplayViewer /></MemoryRouter>);
+    openReplay();
     loadReplay(syntheticReplay());
     await flushAsync();
-    expect(screen.getByText(/P1 gladiator/)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'P1 패널' })).getByText('P1 검투사')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '재생' }));
     for (let frame = 0; frame < 70; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
     // Playback stops at the end of the recorded input log; the fighters never
@@ -64,9 +69,25 @@ describe('ReplayViewer', () => {
     expect(screen.getByText('재생')).toBeTruthy();
   });
 
+  it('keeps the selected slider position while a long seek is running', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay(syntheticReplay(600));
+    await flushAsync();
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    fireEvent.change(slider, { target: { value: '450' } });
+    expect(slider).toHaveValue('450');
+    expect(screen.getByText('탐색 중')).toBeTruthy();
+    fireEvent.change(slider, { target: { value: '300' } });
+    expect(slider).toHaveValue('300');
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(slider).toHaveValue('300');
+    expect(screen.queryByText('탐색 중')).toBeNull();
+  });
+
   it('rejects malformed replays with a visible error', async () => {
     vi.useFakeTimers();
-    render(<MemoryRouter><ReplayViewer /></MemoryRouter>);
+    openReplay();
     loadReplay({});
     await flushAsync();
     expect(screen.getByText('지원하지 않는 리플레이 형식입니다.')).toBeTruthy();
@@ -74,7 +95,7 @@ describe('ReplayViewer', () => {
 
   it('rejects replays with unknown characters', async () => {
     vi.useFakeTimers();
-    render(<MemoryRouter><ReplayViewer /></MemoryRouter>);
+    openReplay();
     const replay = syntheticReplay() as unknown as Record<string, unknown>;
     (replay.p1 as Record<string, unknown>).character = 'robot';
     loadReplay(replay);
@@ -92,6 +113,89 @@ function renderSpectate() {
 }
 
 describe('Spectate', () => {
+  it('seeks the live recording and returns to the same paused match', () => {
+    vi.useFakeTimers();
+    const { router } = renderSpectate();
+    fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
+    for (let frame = 0; frame < 10; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    const lastTick = Number(slider.getAttribute('max'));
+    expect(lastTick).toBeGreaterThan(2);
+    fireEvent.change(slider, { target: { value: '1' } });
+
+    expect(router.state.location.pathname).toBe('/spectate');
+    expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('1');
+    fireEvent.change(screen.getByRole('slider', { name: '재생 위치' }), { target: { value: String(lastTick - 1) } });
+    expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick - 1));
+    fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
+    expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick));
+    expect(screen.getByRole('button', { name: '계속' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '리플레이 저장' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
+    expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick + 1));
+  });
+
+  it('continues the live match when playback reaches the recorded edge', () => {
+    vi.useFakeTimers();
+    renderSpectate();
+    fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
+    for (let frame = 0; frame < 10; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    const lastTick = Number(slider.getAttribute('max'));
+    fireEvent.change(slider, { target: { value: String(lastTick - 2) } });
+    fireEvent.click(screen.getByRole('button', { name: '재생' }));
+    for (let frame = 0; frame < 12; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
+    expect(screen.queryByRole('button', { name: '현재 시점으로' })).toBeNull();
+    expect(screen.getByRole('button', { name: '일시 정지' })).toBeTruthy();
+    expect(Number(screen.getByRole('slider', { name: '재생 위치' }).getAttribute('max'))).toBeGreaterThan(lastTick);
+  });
+
+  it('offers precomputed future ticks without advancing the live match', () => {
+    vi.useFakeTimers();
+    class FakeWorker {
+      static instance: FakeWorker;
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: (() => void) | null = null;
+      config!: SpectateConfig;
+      constructor() { FakeWorker.instance = this; }
+      postMessage(config: SpectateConfig) { this.config = config; }
+      terminate() {}
+    }
+    vi.stubGlobal('Worker', FakeWorker);
+    try {
+      renderSpectate();
+      fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
+      for (let frame = 0; frame < 4; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
+      const liveTick = Number(screen.getByRole('slider', { name: '재생 위치' }).getAttribute('value'));
+      const future = createSpectateSession(FakeWorker.instance.config);
+      for (let tick = 0; tick < 40; tick++) future.step();
+      act(() => FakeWorker.instance.onmessage!({ data: { replay: future.replay() } } as MessageEvent));
+      const slider = screen.getByRole('slider', { name: '재생 위치' });
+      expect(slider).toHaveAttribute('max', '40');
+      expect(slider).toHaveValue(String(liveTick));
+      fireEvent.change(slider, { target: { value: '30' } });
+      expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('30');
+      fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
+      expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(liveTick));
+      expect(screen.getByRole('button', { name: '계속' })).toBeEnabled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('opens the file picker directly and preserves the setup if loading fails', async () => {
+    vi.useFakeTimers();
+    renderSpectate();
+    const input = screen.getByLabelText('리플레이 파일');
+    const click = vi.spyOn(input, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('button', { name: '리플레이 열기' }));
+    expect(click).toHaveBeenCalledOnce();
+    expect(screen.getByText('대전 준비')).toBeTruthy();
+    loadReplay({});
+    await flushAsync();
+    expect(screen.getByRole('alert')).toHaveTextContent('지원하지 않는 리플레이 형식입니다.');
+    expect(screen.getByText('대전 준비')).toBeTruthy();
+    click.mockRestore();
+  });
+
   it('protects unsaved recordings from browser back navigation', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {

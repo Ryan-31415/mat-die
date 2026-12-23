@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Gamepad2, Settings, HelpCircle, Bot, Users, Eye } from 'lucide-react';
+import { Settings, HelpCircle, Bot, Users, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface MainMenuProps {
@@ -39,20 +39,12 @@ const MainMenu = ({ onStartGame, onOpenSettings, onOpenControls }: MainMenuProps
             2인 대전
           </Button>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Button asChild variant="outline" size="lg" className="w-full h-14 text-base gap-2">
-              <Link to="/spectate">
-                <Eye className="h-5 w-5" />
-                AI 관전
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg" className="w-full h-14 text-base gap-2">
-              <Link to="/replay">
-                <Gamepad2 className="h-5 w-5" />
-                리플레이
-              </Link>
-            </Button>
-          </div>
+          <Button asChild variant="outline" size="lg" className="w-full h-14 text-lg gap-3">
+            <Link to="/spectate">
+              <Eye className="h-5 w-5" />
+              AI 관전
+            </Link>
+          </Button>
 
           <Button
             onClick={onOpenSettings}
