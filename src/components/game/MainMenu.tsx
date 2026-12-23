@@ -39,7 +39,11 @@ const MainMenu = ({ onStartGame, onOpenSettings, onOpenControls }: MainMenuProps
             2인 대전
           </Button>
 
-          <Button asChild variant="outline" size="lg" className="w-full h-14 text-lg gap-3">
+          <Button
+            asChild
+            size="lg"
+            className="w-full h-16 text-lg gap-3 bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600"
+          >
             <Link to="/spectate">
               <Eye className="h-5 w-5" />
               AI 관전
