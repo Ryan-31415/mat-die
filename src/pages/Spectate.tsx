@@ -67,6 +67,8 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const displayed = playback.file ? { ...state, isPaused: !playback.playing } : paused || ready ? { ...state, isPaused: true } : state;
   const liveConfig = game.session.current?.config ?? config;
   const replayFile = playback.file;
+  const replayMatchEnded = replayFile?.complete && playback.index === replayFile.rounds.length - 1;
+  const replayWinner = replayMatchEnded ? replayFile.winner : state.roundWinner;
   const replayStats = total ? replayFile?.statistics : replayFile?.rounds[playback.index]?.statistics;
   const liveRound = game.session.current?.state.combatVisual.roundId ?? state.combatVisual.roundId;
   const liveTick = game.session.current?.tick ?? 0;
@@ -276,8 +278,8 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           <ArenaView state={displayed} mapId={replayFile?.map ?? liveConfig.map} player1Character={CHARACTERS[replayFile?.characters[0] ?? liveConfig.characters[0]]} player2Character={CHARACTERS[replayFile?.characters[1] ?? liveConfig.characters[1]]}>
             {playback.seeking && <div role="status" className="absolute z-10 bottom-4 right-4 rounded bg-background/80 px-2 py-1 text-sm font-semibold pointer-events-none">탐색 중</div>}
             {replayFile && !state.isRoundActive && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-              <div className="text-center"><h2 className="text-3xl font-bold">{playback.index === replayFile.rounds.length - 1 && replayFile.complete ? '경기 종료' : '라운드 종료'}</h2>
-              <p className="text-xl font-bold text-primary">{state.roundWinner === 'draw' ? '무승부' : '플레이어 ' + state.roundWinner + ' 승리'}</p></div>
+              <div className="text-center"><h2 className="text-3xl font-bold">{replayMatchEnded ? '경기 종료' : '라운드 종료'}</h2>
+              <p className="text-xl font-bold text-primary">{replayWinner === 'draw' ? '무승부' : '플레이어 ' + replayWinner + ' 승리'}</p></div>
             </div>}
             {!replayFile && paused && state.isRoundActive && <div className="absolute top-4 right-4 px-2 py-1 rounded bg-background/80 text-sm font-semibold pointer-events-none">일시 정지됨</div>}
             {!replayFile && ready && <div className="absolute top-4 inset-x-0 text-center text-muted-foreground font-semibold pointer-events-none">대전 준비</div>}

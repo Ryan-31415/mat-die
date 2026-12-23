@@ -2,9 +2,14 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import Spectate from './Spectate';
-import { STORAGE_KEY, type SpectateConfig } from '@/engine/spectate/config';
+import { defaultConfig, STORAGE_KEY, type SpectateConfig } from '@/engine/spectate/config';
 import { createSpectateSession } from '@/engine/spectate/session';
 import { within } from '@testing-library/react';
+import { createRound } from '@/engine/round';
+import { EMPTY_INPUT } from '@/engine/input';
+import { keyMask, packMasks } from '@/engine/spectate/codec';
+import { readStats, sumStats } from '@/engine/spectate/stats';
+import { CHARACTERS } from '@/types/game';
 
 // A deterministic synthetic replay: sixty ticks of both fighters walking apart.
 function syntheticReplay(ticks = 60) {
@@ -68,6 +73,49 @@ describe('Spectate replay', () => {
     // The recorded inputs moved both fighters deterministically.
     expect(screen.getByText('재생')).toBeTruthy();
   });
+
+  it('shows the match winner after a drawn final round, but the round winner in earlier rounds', async () => {
+    vi.useFakeTimers();
+    const config = defaultConfig();
+    config.characters = ['archer', 'archer'];
+    config.seconds = 30;
+    const initial = createSpectateSession(config).replay();
+    const rounds = [1, 2, 3].map(number => {
+      const startTime = 10_000 + number * 40_000;
+      const round = createRound({ players: [CHARACTERS.archer, CHARACTERS.archer], gameMode: 'multi',
+        mapId: config.map, roundTimeLimit: config.seconds, seed: config.seed, startTime, roundNumber: number });
+      const keys = { ...EMPTY_INPUT, f: number === 1 };
+      const inputs: number[] = [];
+      while (round.state.isRoundActive && inputs.length < 1801) {
+        round.step(keys);
+        inputs.push(keyMask(keys));
+      }
+      return { ...initial.rounds[0], number, startTime, ticks: inputs.length,
+        winner: round.state.roundWinner, finalHealth: round.state.players.map(p => p.health),
+        p1Inputs: packMasks(inputs), p2Inputs: packMasks(inputs.map(() => 0)), statistics: readStats(round.state) };
+    });
+    expect(rounds.map(r => r.winner)).toEqual([1, 'draw', 'draw']);
+    const replay = { ...initial, complete: true, winner: 1, scores: [1, 0], rounds,
+      statistics: sumStats(...rounds.map(r => r.statistics)) };
+
+    openReplay();
+    loadReplay(replay);
+    await flushAsync();
+    const seekRoundEnd = (index: number) => {
+      fireEvent.change(screen.getByLabelText('라운드'), { target: { value: String(index) } });
+      fireEvent.change(screen.getByRole('slider', { name: '재생 위치' }), { target: { value: String(rounds[index].ticks) } });
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(screen.queryByText('기록된 경기 결과와 재생 결과가 일치하지 않습니다.')).toBeNull();
+    };
+    seekRoundEnd(1);
+    expect(screen.getByText('라운드 종료')).toBeTruthy();
+    expect(screen.getByText('무승부')).toBeTruthy();
+
+    seekRoundEnd(2);
+    expect(screen.getByText('경기 종료')).toBeTruthy();
+    expect(screen.getByText('플레이어 1 승리')).toBeTruthy();
+    expect(screen.queryByText('무승부')).toBeNull();
+  }, 20_000);
 
   it('keeps the selected slider position while a long seek is running', async () => {
     vi.useFakeTimers();
