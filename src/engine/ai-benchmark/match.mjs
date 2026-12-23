@@ -130,7 +130,8 @@ function runMatch(engine, job, versions, detail) {
   }) : null;
   const clones = detail ? {} : undefined;
   const { game, limit, behavior } = createMatch(engine, job, timing, undefined, versions, detail, clones && ((id, keys) => {
-    const records = clones[game.tick] ??= {};
+    // The engine increments tick before simulation; replay input arrays are zero-based.
+    const records = clones[game.tick - 1] ??= {};
     records[id] = BEHAVIOR_KEYS.reduce((mask, key, bit) => keys[key] ? mask | 1 << bit : mask, 0);
   }));
   const started = performance.now();

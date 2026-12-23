@@ -31,9 +31,10 @@ export function resimulateMatch(engine, replay, observe) {
     runtime: {
       ...(observe && { combatEvidence: () => event => combat.push(event) }),
       ...(replay.cloneInputs && { replayCloneInput(id) {
-      const mask = replay.cloneInputs[game.tick]?.[id];
-      if (mask === undefined) throw new Error('Missing clone input at tick ' + game.tick);
-      return inputsToKeys(KEY_BITS.map((_, bit) => Boolean(mask & (1 << bit))));
+        const inputTick = game.tick - 1;
+        const mask = replay.cloneInputs[inputTick]?.[id];
+        if (mask === undefined) throw new Error('Missing clone input at tick ' + inputTick);
+        return inputsToKeys(KEY_BITS.map((_, bit) => Boolean(mask & (1 << bit))));
       } }),
     },
   });
