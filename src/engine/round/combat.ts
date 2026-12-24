@@ -8,6 +8,8 @@ export const checkCollision = (
   return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
 };
 
+export const damageAfterReduction = (player: Player, rawDamage: number) => rawDamage * (1 - player.damageReduction);
+
 export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean = false):
   { player: Player; dealt: number } & DamageApplicationResult => {
   // If truly invulnerable (Reaper ult), block everything
@@ -29,7 +31,7 @@ export const applyDamageRaw = (player: Player, damage: number, isHazard: boolean
   }
 
   const rawDamage = damage * damageMultiplier;
-  const actualDamage = rawDamage * (1 - player.damageReduction);
+  const actualDamage = damageAfterReduction(player, rawDamage);
 
   // Check dodge for ninja (non-hazard only)
   if (player.dodgesRemaining > 0 && !isHazard) {

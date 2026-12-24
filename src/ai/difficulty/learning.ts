@@ -130,7 +130,8 @@ export function predictOpponent(model: OpponentModel, player: Player, time: numb
   for (let elapsed = 0; elapsed < time - 1e-9; elapsed += 1 / 60) {
     const dt = Math.min(1 / 60, time - elapsed);
     if (!reversed && elapsed >= turnIn && vx) { vx *= -1; reversed = true; }
-    x = clampPlayerX(x + (vx + player.knockbackVelocityX * Math.pow(0.9, elapsed * 60)) * dt);
+    const knockback = player.knockbackVelocityX && player.knockbackVelocityX * Math.pow(0.9, elapsed * 60);
+    x = clampPlayerX(x + (vx + knockback) * dt);
     if (retreatResponse && elapsed >= 0.18) vx = Math.sign(player.x - (model.last?.observerX ?? player.x)) * (Math.abs(vx) || playerMoveSpeed(player, now) * confidence);
     if (!jumped && grounded && !player.rootDuration && !player.isStunned && !player.isFrozen &&
         (elapsed >= jumpIn || (jumpResponse && elapsed >= 0.18))) { grounded = false; vy = JUMP_FORCE; jumped = true; }

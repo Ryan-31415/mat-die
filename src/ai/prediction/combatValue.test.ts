@@ -1,0 +1,160 @@
+import { expect, it } from 'vitest';
+import { createAISettings } from '@/types/ai';
+import { CHARACTERS, createInitialPlayer } from '@/types/game';
+import { createPerceptionMemory, perceiveWorld } from '../observation/perception';
+import { prepareAIFrame, type AIWorld } from '../observation/world';
+import { createHazardZone } from '@/types/projectile';
+import { applyDamageRaw } from '@/engine/round/combat';
+import { createRound, LOGIC_TICK_MS } from '@/engine/round';
+import { EMPTY_INPUT } from '@/engine/input';
+import { chooseCombat } from '../decision/combat';
+import { createOpponentModel } from '../difficulty/learning';
+import { atTime, basicPower, contactLoss, contactSequence, projectedStates, silenceLoss, swapValue, verticalOptions } from './combatValue';
+
+function fixture(): AIWorld {
+  return {
+    players: [createInitialPlayer(1, CHARACTERS.hacker, 10000), createInitialPlayer(2, CHARACTERS.gladiator, 10000)],
+    mapId: 'default', now: 10000, deltaTime: 1000 / 60, platforms: [], projectiles: [], attackHitboxes: [],
+    hazardZones: [], sandstormActive: false, sandstormDirection: 'right', sandstormTimer: 0,
+    lightningStrikes: [], soulZones: [], vineShields: [], roundTimeRemaining: 60, isOvertime: false,
+  };
+}
+
+it.each(['gladiator', 'ninja', 'reaper'] as const)('%s attacks facing away only when the engine hitbox reaches', id => {
+  for (const side of [1, 2] as const) for (const gap of [37, 60]) {
+    const round = createRound({ players: [CHARACTERS[id], CHARACTERS[id]], roundTimeLimit: 60, seed: 731 });
+    const self = round.state.players[side - 1], target = round.state.players[2 - side];
+    Object.assign(self, { x: 400, y: 440, facingRight: side === 2, mana: 0 });
+    Object.assign(target, { x: 400 + (side === 1 ? gap : -gap), y: 440, mana: 0 });
+    const frame = prepareAIFrame({ ...fixture(), players: round.state.players });
+    const { attack } = chooseCombat(frame, self, target, createOpponentModel(), { direction: 0, jump: false, drop: false },
+      false, false, 'pressure', () => target);
+    const after = round.step({ ...EMPTY_INPUT, f: side === 1, shift: side === 2 });
+    expect(attack).toBe(gap === 37);
+    expect(after.players[2 - side].health < target.health).toBe(attack);
+  }
+});
+
+it('shares a projection only within a frame and preserves expiration at the horizon', () => {
+  const frame = prepareAIFrame(fixture()), p = frame.world.players[1];
+  expect(projectedStates(p, frame)).toBeUndefined();
+  Object.assign(p, { buffDuration: frame.times[frame.steps] * 1000, damageReduction: 0.15 });
+  const state = projectedStates(p, frame)!;
+  expect(state(frame.steps - 1).damageReduction).toBe(0.15);
+  expect(state(frame.steps).damageReduction).toBe(0);
+  expect(state(frame.steps)).toBe(state(frame.steps));
+  expect(p.damageReduction).toBe(0.15);
+});
+
+it('retains launch power but resolves mitigation, ice and hazard immunity at contact', () => {
+  const [a, b] = fixture().players;
+  Object.assign(b, { buffDuration: 100, damageReduction: 0.15 });
+  const power = basicPower(a, false, true);
+  expect(contactLoss(atTime(b, 99), power, a)).toBeCloseTo(11.6875);
+  expect(contactLoss(atTime(b, 100), power, a)).toBe(13.75);
+  Object.assign(b, { isFrozen: true, frozenDuration: 300, dodgesRemaining: 1 });
+  expect(contactLoss(atTime(b, 101), power, a)).toBe(0);
+  expect(contactLoss(atTime(b, 101), power)).toBeCloseTo(13.75 * 1.25);
+  expect(b.dodgesRemaining).toBe(1);
+});
+
+it.each(['statuses', 'statusTimers'] as const)('masks timers before deriving values and remembering them without %s', mask => {
+  const params = createAISettings('perfect').parameters;
+  params.information[mask] = false;
+  params.estimation.effects.mode = 'estimated';
+  const world = fixture();
+  const read = () => perceiveWorld(world, params, createPerceptionMemory(), world.now, () => 0.5, 1);
+  const first = read();
+  world.players[1].buffDuration = 2500;
+  expect(read()).toEqual(first);
+  expect(first.world.knowledge?.timers).toBe('unknown');
+  params.information[mask] = true;
+  expect(read().world.players[1].damageBoost).toBe(0.25);
+});
+
+it('values only the extra silence window and respects the ground grace period', () => {
+  const w = fixture(), frame = prepareAIFrame(w), target = w.players[1];
+  target.mana = 20;
+  expect(silenceLoss(frame, target, 0, 400)).toBeGreaterThan(0);
+  target.silenceDuration = 400;
+  expect(silenceLoss(frame, target, 0, 400)).toBe(0);
+  Object.assign(target, { isGrounded: false, lastGroundedTime: 9901, isJumping: false });
+  expect(verticalOptions(target, 10000).jump).toBe(true);
+  expect(verticalOptions(target, 10001).jump).toBe(false);
+});
+
+it('keeps launch power when a packet zone disappears before the swap', () => {
+  const world = fixture(), [self, target] = world.players;
+  const zone = createHazardZone('packet-block-zone', 1, self.x, self.y, 0, 5000, { now: world.now, random: () => 0 });
+  world.hazardZones = [zone];
+  target.mana = 50;
+  const exchange = () => swapValue(prepareAIFrame(world), self, target, self, target, 6);
+  expect(exchange().enemyRisk).toBeGreaterThan(0);
+  zone.duration = 50;
+  expect(exchange()).toMatchObject({ hit: 13.75, enemyRisk: 0, selfRisk: 0 });
+});
+
+it.each([40, 800])('agrees with a real swap after a %i ms defensive buff', buffDuration => {
+  const round = createRound({ players: [CHARACTERS.hacker, CHARACTERS.gladiator], roundTimeLimit: 60, seed: 731 });
+  const [source, target] = round.state.players;
+  Object.assign(source, { x: 150, facingRight: true });
+  Object.assign(target, { x: 350, buffDuration, damageReduction: 0.15 });
+  const zone = createHazardZone('packet-block-zone', 1, source.x, source.y, 0, 50,
+    { now: round.state.now, random: () => 0 });
+  zone.x = source.x + 50 - zone.width;
+  round.state.hazardZones.push(zone);
+  const power = basicPower(source, false, true);
+  const launched = round.step({ ...EMPTY_INPUT, f: true }).projectiles[0];
+  expect(launched).toMatchObject({ isSwapMissile: true, damage: power });
+  while (round.tick < 30 && round.state.players[1].health === target.health) round.step(EMPTY_INPUT);
+  const [after, victim] = round.state.players;
+  expect(after.x).toBeGreaterThan(victim.x);
+  expect(victim.isSilenced).toBe(false);
+  const predicted = contactLoss(atTime(target, round.tick * LOGIC_TICK_MS), power, source);
+  expect(target.health - victim.health).toBeCloseTo(predicted, 8);
+  expect(predicted).toBeCloseTo(buffDuration === 40 ? 13.75 : 11.6875, 8);
+});
+
+it.each(['easy', 'medium', 'hard', 'expert', 'perfect'] as const)('keeps hidden resource changes out of %s observations on either seat', preset => {
+  const params = createAISettings(preset).parameters;
+  Object.assign(params.information, { mana: false, attackCooldowns: false, skillCooldowns: false, statusTimers: false });
+  for (const seat of [1, 2] as const) {
+    const observe = (hidden: number) => {
+      const w = fixture();
+      Object.assign(w.players[2 - seat], { mana: hidden, attackCooldownRemaining: hidden, skillCooldownRemaining: hidden,
+        isChargingSkill: true, skillChargeStartTime: w.now - hidden });
+      let calls = 0, memory = createPerceptionMemory();
+      return [0, 1, 2].map(() => {
+        w.now += 100;
+        const seen = perceiveWorld(w, params, memory, w.now, () => { calls++; return 0.4; }, seat);
+        memory = seen.memory;
+        return { ...seen, calls };
+      });
+    };
+    expect(observe(0)).toEqual(observe(90));
+  }
+});
+
+it('matches the engine for overlapping reduction, freeze, dodge and lethal damage', () => {
+  const [source, target] = fixture().players;
+  for (const health of [2, 80]) for (const isFrozen of [false, true]) for (const dodgesRemaining of [0, 1]) {
+    Object.assign(target, { health, isFrozen, dodgesRemaining, damageReduction: 0.15 });
+    for (const hazard of [false, true]) {
+      const actual = applyDamageRaw(target, 20, hazard);
+      expect(contactLoss(target, 20, hazard ? undefined : source)).toBeCloseTo(health - actual.player.health, 8);
+    }
+  }
+});
+
+it('consumes a dodge, breaks freeze only on a direct hit and caps cumulative HP loss', () => {
+  const [source, target] = fixture().players;
+  Object.assign(target, { isFrozen: true, dodgesRemaining: 1, health: 30 });
+  const path = contactSequence();
+  expect(path.hit(target, 10, 8, source)).toBe(0);
+  expect(path.hit(target, 20, 8, source)).toBe(0);
+  expect(path.hit(target, 20, 8)).toBe(10);
+  expect(path.hit(target, 510, 8, source)).toBe(10);
+  expect(path.hit(target, 520, 8, source)).toBe(8);
+  expect(path.hit(target, 530, 8)).toBe(2);
+  expect(target).toMatchObject({ health: 30, isFrozen: true, dodgesRemaining: 1 });
+});

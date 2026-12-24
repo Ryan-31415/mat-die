@@ -11,6 +11,15 @@ export interface LightningWarning { x: number; warningStart: number; struck: boo
 export interface SoulZone { id: string; x: number; y: number; width: number; height: number; createdAt: number; duration: number }
 export interface VineShield extends SoulZone { hp: number; destroyedAt?: number }
 export interface AIWorld {
+  knowledge?: {
+    observerId: 1 | 2;
+    health: 'observed' | 'unknown';
+    effects: 'observed' | 'estimated' | 'unknown';
+    timers: 'observed' | 'estimated' | 'unknown';
+    mana: 'observed' | 'unknown';
+    attack: 'observed' | 'estimated' | 'unknown';
+    skill: 'observed' | 'estimated' | 'unknown';
+  };
   players: readonly [Player, Player];
   projectiles: readonly Projectile[];
   hazardZones: readonly HazardZone[];

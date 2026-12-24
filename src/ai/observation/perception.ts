@@ -37,6 +37,7 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
     p.velocityY = (p.y - old.y) / dt;
   }
   const own = raw.id === observerId;
+  const timersVisible = own || parameters.information.statuses && parameters.information.statusTimers;
   if (own || parameters.information.health) {
     p.health = Math.floor(raw.health); p.maxHealth = raw.maxHealth;
 
@@ -57,7 +58,7 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
     : 0;
   if (own || parameters.information.statuses) {
     for (const key of ['isShielding', 'isPoisoned', 'isSlowed', 'isStunned', 'isInvisible', 'isFrozen', 'isBurning', 'isMarked', 'isSilenced', 'isHacked', 'isFlying', 'isDashing'] as const) p[key] = raw[key];
-    for (const key of ['poisonDuration', 'slowDuration', 'stunDuration', 'invisibleDuration', 'frozenDuration', 'burnDuration', 'buffDuration', 'regenDuration', 'mageUltimateDuration', 'napalmDuration', 'markDuration', 'hunterFocusedDuration', 'silenceDuration', 'hackedDuration', 'invulnerableDuration'] as const) p[key] = tenthSecond(raw[key] ?? 0);
+    if (timersVisible) for (const key of ['poisonDuration', 'slowDuration', 'stunDuration', 'invisibleDuration', 'frozenDuration', 'burnDuration', 'buffDuration', 'regenDuration', 'mageUltimateDuration', 'napalmDuration', 'markDuration', 'hunterFocusedDuration', 'silenceDuration', 'hackedDuration', 'invulnerableDuration'] as const) p[key] = tenthSecond(raw[key] ?? 0);
     // Root is shown as an icon rather than a countdown.
     p.rootDuration = raw.rootDuration > 0 ? 100 : 0;
     p.freezeGauge = raw.freezeGauge; p.dodgesRemaining = raw.dodgesRemaining;
@@ -65,7 +66,7 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
     p.archerBurstRemaining = raw.archerBurstRemaining ?? 0;
     p.isInvulnerable = p.invulnerableDuration > 0 && (p.isFlying || character?.id !== 'reaper');
     p.isChargingSkill = raw.isChargingSkill;
-    if (p.isChargingSkill) {
+    if (p.isChargingSkill && timersVisible) {
       // Read the visible charge bar to 2%, then keep its observed onset after the bar fills.
       const ratio = Math.round(Math.min(1, (now - (raw.skillChargeStartTime ?? now)) / 1750) * 50) / 50;
       p.skillChargeStartTime = ratio < 1 ? now - ratio * 1750 : old?.skillChargeStartTime ?? now - 1750;
@@ -82,7 +83,7 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
 
   const timers = ['poisonDuration', 'slowDuration', 'stunDuration', 'invisibleDuration', 'frozenDuration', 'burnDuration', 'buffDuration', 'regenDuration', 'mageUltimateDuration', 'napalmDuration', 'rootDuration', 'invulnerableDuration', 'evadeDuration', 'markDuration', 'hunterFocusedDuration', 'silenceDuration', 'hackedDuration', 'archerBurstCooldown'] as const;
   if (!own && !parameters.information.attackCooldowns) p.attackCooldownRemaining = 0;
-  if (!own && !parameters.information.statusTimers) {
+  if (!timersVisible) {
     for (const key of timers) p[key] = 0;
     p.skillChargeStartTime = p.isChargingSkill ? now : undefined;
   }
@@ -108,14 +109,14 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
   const cooldowns = parameters.estimation.cooldowns;
   for (const key of ['attackCooldownRemaining', 'skillCooldownRemaining'] as const) p[key] = cooldowns.mode === 'exact' ? raw[key] : estimateNumber(p[key], cooldowns, random);
   const duration = parameters.estimation.durations;
-  for (const key of timers) p[key] = duration.mode === 'exact' ? raw[key] : estimateNumber(p[key] ?? 0, duration, random);
+  if (timersVisible) for (const key of timers) p[key] = duration.mode === 'exact' ? raw[key] : estimateNumber(p[key] ?? 0, duration, random);
   // Current passive timer origins belong to the existing exact-duration group,
   // with the same status/timer masks. They are not future hits or enemy inputs.
   if (duration.mode === 'exact' && (own || parameters.information.statuses && parameters.information.statusTimers)) {
     p.lastHitByIceMage = raw.lastHitByIceMage;
     p.lastFreezeGaugeDecay = raw.lastFreezeGaugeDecay;
   }
-  if (p.isChargingSkill) p.skillChargeStartTime = duration.mode === 'exact' ? raw.skillChargeStartTime : now - estimateNumber(now - (p.skillChargeStartTime ?? now), duration, random);
+  if (p.isChargingSkill && timersVisible) p.skillChargeStartTime = duration.mode === 'exact' ? raw.skillChargeStartTime : now - estimateNumber(now - (p.skillChargeStartTime ?? now), duration, random);
   const effects = parameters.estimation.effects;
   for (const key of ['slowAmount', 'speedBoost', 'damageBoost', 'damageReduction', 'healthRegen'] as const) p[key] = effects.mode === 'exact' ? raw[key] : estimateNumber(p[key], effects, random, key === 'healthRegen' ? p.maxHealth / 100 : 0.01);
   if (effects.mode === 'exact') { p.markOwnerId = raw.markOwnerId; p.burnOwner = raw.burnOwner; p.burnDamagePerTick = raw.burnDamagePerTick; }
@@ -125,7 +126,7 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
   if ((own || parameters.information.mana) && allExact) p.mana = raw.mana;
   if (!own && !parameters.information.attackCooldowns) p.attackCooldownRemaining = 0;
   if (!own && !parameters.information.skillCooldowns) p.skillCooldownRemaining = 0;
-  if (!own && !parameters.information.statusTimers) {
+  if (!timersVisible) {
     for (const key of timers) p[key] = 0;
     p.skillChargeStartTime = p.isChargingSkill ? now : undefined;
   }
@@ -288,6 +289,19 @@ export function perceiveWorld(world: AIWorld, parameters: AIParameters, memory: 
   const duration = parameters.estimation.durations;
   const time = (estimated: number, exact: number) => duration.mode === 'exact' ? exact : estimateNumber(estimated, duration, random);
   const observed: AIWorld = {
+    knowledge: {
+      observerId,
+      health: parameters.information.health ? 'observed' : 'unknown',
+      effects: !parameters.information.statuses || parameters.estimation.effects.mode === 'none' ? 'unknown' :
+        parameters.estimation.effects.mode === 'exact' ? 'observed' : 'estimated',
+      timers: !parameters.information.statuses || !parameters.information.statusTimers ? 'unknown' :
+        duration.mode === 'exact' ? 'observed' : 'estimated',
+      mana: parameters.information.mana ? 'observed' : 'unknown',
+      attack: !parameters.information.attackCooldowns || parameters.estimation.cooldowns.mode === 'none' ? 'unknown' :
+        parameters.estimation.cooldowns.mode === 'exact' ? 'observed' : 'estimated',
+      skill: !parameters.information.skillCooldowns ? 'unknown' :
+        parameters.estimation.cooldowns.mode === 'exact' ? 'observed' : 'estimated',
+    },
     players, projectiles, hazardZones: hazards, attackHitboxes: hitboxes, platforms: world.platforms,
     mapId: world.mapId, now: world.now, deltaTime: world.deltaTime, isOvertime: world.isOvertime,
     roundTimeRemaining: duration.mode === 'exact' ? world.roundTimeRemaining : Math.ceil(world.roundTimeRemaining),

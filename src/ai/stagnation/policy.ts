@@ -1,4 +1,4 @@
-import type { Player } from '@/types/game';
+import { PLAYER_SIZE, type Player } from '@/types/game';
 import type { AIParameters, AITraits } from '@/types/ai';
 import type { AIFrame } from '@/ai/observation/world';
 import type { Strategy } from '@/ai/difficulty/state';
@@ -74,6 +74,16 @@ export function stagnationGoal(memory: StagnationMemory, pressure: number, frame
     Math.hypot(point.x - goal.x, point.y - goal.y) >= 12 &&
     Math.hypot(point.x - player.x, point.y - player.y) >= 12;
   let candidate = navigationGoal(player, opponent, frame, spacing);
+  // A ledge can clamp both spacing goals to the same edge. Try a short approach
+  // so turning to attack isn't evaluated as running off the opposite edge.
+  if (!viable(candidate) && memory.kind === 'static' && player.attackCooldownRemaining <= 0) {
+    const dx = opponent.x - player.x;
+    const ledge = support(player, frame.world.platforms);
+    if (ledge && ledge === support(opponent, frame.world.platforms) &&
+        (Math.abs(dx) > range || player.facingRight !== (dx > 0))) {
+      candidate = navigationGoal(player, opponent, frame, Math.max(0, Math.abs(dx) - PLAYER_SIZE));
+    }
+  }
   if (!viable(candidate) && Math.abs(player.y - opponent.y) >= 65) {
     const oldPlatform = support(goal, frame.world.platforms)?.id;
     if (oldPlatform) candidate = navigationGoal(player, opponent, frame, spacing, oldPlatform);

@@ -101,14 +101,34 @@ describe('Rocketeer AI operation and counters', () => {
     const decision = decideAI(prepareAIFrame(world(ai, enemy, { projectiles: [shot] })), ai);
     expect(decision.keys.shift).toBe(true);
   });
+  it('counts two overdue napalm pulses once each at expiry', () => {
+    const ai = player(2, 'mage'), enemy = player(1, 'rocketeer');
+    const pool = { ...createHazardZone('fire-pool', 1, 400, 370, 2, 500, { now: now - 500, random: () => 0 }),
+      isNapalm: true, lastTick: now - 500, tickRate: 250 };
+    let candidates: unknown;
+    decideAI(prepareAIFrame(world(ai, enemy, { hazardZones: [pool] })), ai, undefined, undefined, undefined,
+      undefined, undefined, (stage, data) => { if (stage === 'decision') candidates = data.candidates; });
+    expect(candidates).toContainEqual(expect.objectContaining({
+      action: { direction: 0, jump: false, drop: false }, incoming: 4,
+    }));
+  });
   it('escapes napalm and treats overlapping pools as greater danger', () => {
     const ai = player(2, 'mage'), enemy = player(1, 'rocketeer');
-    const pool = { ...createHazardZone('fire-pool', 1, 400, 370, 1.6, 4000), createdAt: now, isNapalm: true };
+    const pool = { ...createHazardZone('fire-pool', 1, 400, 370, 1.6, 4000, { now, random: () => 0 }), isNapalm: true };
     expect(hazardRisk(ai, pool)).toBeGreaterThan(hazardRisk(ai, { ...pool, isNapalm: false }));
-    const single = decideAI(prepareAIFrame(world(ai, enemy, { hazardZones: [pool] })), ai);
-    const double = decideAI(prepareAIFrame(world(ai, enemy, { hazardZones: [pool, { ...pool, id: 'pool2' }] })), ai);
-    expect(single.keys.arrowLeft || single.keys.arrowRight || single.keys.arrowUp).toBe(true);
-    expect(double.risk).toBeGreaterThan(single.risk);
+    const escape = (hazardZones: typeof pool[]) => {
+      let idleRisk = 0;
+      const { keys } = decideAI(prepareAIFrame(world(ai, enemy, { hazardZones })), ai,
+        undefined, undefined, undefined, ({ movementCandidates }) => {
+          idleRisk = movementCandidates.find(({ action: a }) => !a.direction && !a.jump && !a.drop)!.risk;
+        });
+      expect(keys.arrowLeft || keys.arrowRight || keys.arrowUp).toBe(true);
+      return idleRisk;
+    };
+    // Compare the same path. A different escape can take fewer hits even in two pools.
+    const single = escape([pool]);
+    expect(single).toBeGreaterThan(0);
+    expect(escape([pool, { ...pool, id: 'pool2' }])).toBeCloseTo(2 * single);
   });
   it('pressures observed recovery gaps and kites active napalm', () => {
     const enemy = player(1, 'rocketeer', { attackCooldownRemaining: 1000, skillCooldownRemaining: 2000 });

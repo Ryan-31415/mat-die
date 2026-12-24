@@ -218,7 +218,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (profile) profile('movementSelection', performance.now() - movementStarted);
     const combatStarted = profile ? performance.now() : 0;
     const proposedCombat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
-      selectedArcherShot, trace, alternative);
+      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined);
     if (profile) profile('combatSelection', performance.now() - combatStarted);
     const { combat, finalAction, changedSkillMotion, finalRisk, coilDecision } = resolveCombatMovement({
       frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,
@@ -285,9 +285,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   }
   trace?.('decision', { now, strategy, keys: { ...keys }, action: { ...finalAction }, risk: finalRisk,
     attack: combat.attack, skill: combat.skill, ultimate: combat.ultimate, forcedMovement,
-    observed: { self: { x: player.x, y: player.y }, opponent: { x: opponent.x, y: opponent.y }, timeRemaining: world.roundTimeRemaining },
+    observed: { self: { x: player.x, y: player.y }, opponent: { x: opponent.x, y: opponent.y }, timeRemaining: world.roundTimeRemaining, knowledge: world.knowledge },
     stagnation: memory.stagnation?.kind, alternative, alternateProposed: !!proposal, archerShot: selectedArcherShot?.kind,
-    candidates: evaluated.map(({ action, risk, benefit, score }) => ({ action: { ...action }, risk, benefit, score })) });
+    candidates: evaluated.map(({ action, risk, benefit, score, incoming, outgoing, control }) =>
+      ({ action: { ...action }, risk, benefit, score, incoming, outgoing, control })) });
   if (memory.stagnation) {
     const state = memory.stagnation;
     const movement = movementKeys(keys, player.id === 1 ? 1 : 2);

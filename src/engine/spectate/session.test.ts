@@ -67,10 +67,10 @@ describe('spectate engine', () => {
     for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
     const round = baseline.replay().rounds[0];
     expect(round.ticks).toBe(3600);
-    // Baseline independently reproduced on main (5b06825), after tactical adaptation.
+    // Fixed seed with stagnation disabled, after contact-time combat evaluation.
     expect(round.winner).toBe(2);
-    expect(round.finalHealth[0]).toBeCloseTo(19.75, 6);
-    expect(round.finalHealth[1]).toBeCloseTo(74.8775, 6);
+    expect(round.finalHealth[0]).toBeCloseTo(0.5, 6);
+    expect(round.finalHealth[1]).toBeCloseTo(18.5875, 6);
     expect(round.stagnationEvents).toBeUndefined();
     const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
     while (!baselinePlayback.ended) baselinePlayback.step();

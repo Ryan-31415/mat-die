@@ -75,6 +75,18 @@ describe('stagnation intervention safeguards', () => {
     const ranged = world(), rangedFrame = prepareAIFrame(ranged);
     expect(stagnationGoal({ ...stale() }, 1, rangedFrame, ranged.players[0], ranged.players[1], { x: 380, y: 440 }, 0, 'pressure', false, true)).toBeUndefined();
   });
+  it('can turn on a short shared ledge when both spacing goals clamp to the edge', () => {
+    const w = world(), [enemy, self] = w.players;
+    Object.assign(self, { x: 456, facingRight: true, attackCooldownRemaining: 0 });
+    enemy.x = 365;
+    w.platforms = [{ id: 'ledge', x: 300, y: 480, width: 200, height: 10, type: 'one-way' }];
+    const frame = prepareAIFrame(w);
+    const propose = (memory: StagnationMemory) => stagnationGoal(memory, 1, frame, self, enemy, self, 330, 'kite', false);
+    expect(propose(stale())).toEqual({ x: 416, y: 440 });
+    expect(propose({ ...stale(), kind: 'dynamic' })).toBeUndefined();
+    self.facingRight = false;
+    expect(propose(stale())).toBeUndefined();
+  });
   it('rejects risky or materially riskier fully coupled plans', () => {
     expect(canAdoptStagnationPlan(0, 5)).toBe(true);
     expect(canAdoptStagnationPlan(0, 5.01)).toBe(false);

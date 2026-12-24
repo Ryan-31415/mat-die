@@ -19,9 +19,27 @@ function world(ai: Player, enemy = p(1, 'mage'), mapId: MapId = 'wasteland', ove
 }
 
 describe('environment and character tactics', () => {
+  it('retains turn risk during recovery without stacking it on a direct counter', () => {
+    const ai = p(2, 'gladiator', { x: 400, y: 440, mana: 0, attackCooldownRemaining: 1000 });
+    const risk = (facingRight: boolean, attackCooldownRemaining: number) => {
+      const enemy = p(1, 'gladiator', { x: 320, y: 440, facingRight, attackCooldownRemaining });
+      let idle = 0;
+      decideAI(prepareAIFrame(world(ai, enemy, 'wasteland')), ai, undefined, undefined, undefined,
+        ({ movementCandidates }) => {
+          idle = movementCandidates.find(({ action: a }) => !a.direction && !a.jump && !a.drop)!.risk;
+        });
+      return idle;
+    };
+    expect(risk(false, 1000)).toBe(0);
+    const turn = risk(false, 700);
+    expect(turn).toBeGreaterThan(0);
+    expect(turn).toBeLessThan(risk(true, 700));
+    expect(risk(true, 700)).toBeCloseTo(CHARACTERS.gladiator.attackDamage * 2);
+  });
+
   it.each(['mage', 'hacker', 'ice-mage'] as const)('%s fires beyond configured range when approaching crosses a hazard', character => {
     const ai = p(2, character, { x: 740, mana: 0 }), enemy = p(1, 'gladiator', { x: 40 });
-    const zone = { ...createHazardZone('toxic-pool', 1, 350, 0, 10, 5000), createdAt: now, width: 300, height: 500 };
+    const zone = { ...createHazardZone('toxic-pool', 1, 350, 0, 10, 5000, { now, random: () => 0 }), width: 300, height: 500 };
     const decision = decideAI(prepareAIFrame(world(ai, enemy, 'wasteland', { hazardZones: [zone] })), ai);
     expect(Math.abs(ai.x - enemy.x)).toBeGreaterThan(ai.character!.attackRange);
     expect(decision.memory.rangedHold).toBe(true);
@@ -31,7 +49,7 @@ describe('environment and character tactics', () => {
   });
   it('still respects the hunter projectile lifetime when a hazard prevents approaching', () => {
     const ai = p(2, 'hunter', { x: 740, mana: 0 }), enemy = p(1, 'gladiator', { x: 40 });
-    const zone = { ...createHazardZone('toxic-pool', 1, 350, 0, 10, 5000), createdAt: now, width: 300, height: 500 };
+    const zone = { ...createHazardZone('toxic-pool', 1, 350, 0, 10, 5000, { now, random: () => 0 }), width: 300, height: 500 };
     const result = decideAI(prepareAIFrame(world(ai, enemy, 'wasteland', { hazardZones: [zone] })), ai);
     expect(result.memory.rangedHold).toBe(true);
     expect(result.keys.shift).toBe(false);

@@ -32,7 +32,7 @@ playerOverlapsRect,
 shieldFacesX,
 stepPlayerMobilityBuffs,
 } from '@/types/combatPhysics';
-import { AI_DT,overlapsPlayer,type AIFrame } from '@/ai/observation/world';
+import { AI_DT,type AIFrame } from '@/ai/observation/world';
 import { hazardRisk,isMelee,type Point } from '@/ai/navigation/navigation';
 import type { Direction,OpponentModel } from '@/ai/difficulty/learning';
 import type { Strategy } from '@/ai/difficulty/state';
@@ -40,6 +40,7 @@ import type { Action } from '@/ai/decision/controller';
 import { NEUTRAL_AI_TRAITS,type AIDecisionOptions } from '@/types/ai';
 import { rocketeerShot } from '@/ai/tactics/rocketeer';
 import { predictActionStart } from '@/ai/prediction/actionStart';
+import { atTime, inOwnSpace, silenceLoss, swapValue } from '@/ai/prediction/combatValue';
 import { scientistFlask } from '@/ai/tactics/scientist';
 import { directShotOutcome } from '@/ai/tactics/directShot';
 import { rootedCoilRescue,singleCoilSurvivalContext,type CoilClearOutcome } from '@/ai/tactics/coilClear';
@@ -51,7 +52,7 @@ export interface CombatProposal {
 
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
   facingTarget: boolean, threatened: boolean, strategy: Strategy, targetAt: (time: number) => Point, allowLongRange = false, options?: AIDecisionOptions,
-  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false) {
+  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[]) {
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const understanding = (options?.parameters.character ?? 100) / 100;
   const { now, platforms, mapId } = frame.world;
@@ -70,6 +71,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   const targetVulnerable = !opponent.isInvulnerable && !opponent.isEvading;
   const shieldFacingUs = shieldFacesX(opponent, player.x + PLAYER_SIZE / 2);
   const basicShot = basicProjectileLaunches(launch, character.attackDamage);
+  let swapStep = 0;
   const centered = (shot: ProjectileLaunch): ProjectileSpawn => ({ ...shot, x: launch.x + PLAYER_SIZE / 2, y: launch.y + PLAYER_SIZE / 2 });
   const canHit = (spawn: ProjectileSpawn & Partial<Pick<Projectile, 'width' | 'height'>>, range = character.attackRange,
     breakVine = false, from = launch) => {
@@ -115,7 +117,18 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       const coil = findProjectileCoilContact(shot, frame.coilSnapshots.get(frame.times.findIndex(t => t >= time - 1e-9)) ?? frame.zones, previous);
       if (coil && (getProjectileCollisionTime(shot, previous, coil) ?? Infinity) < Math.min(body, sword)) return breakVine;
       if (sword < body) return false;
-      if (body < Infinity) return true;
+      if (body < Infinity) {
+        if (shot.type === 'hacker-missile') {
+          const step = Math.round((time - firstDt) / AI_DT) + 1;
+          if (step <= frame.steps && (step === 1 || time * 1000 <= (frame.forecasts?.opponent.horizonMs ?? Infinity))) {
+            const defender = atTime(opponent, time * 1000);
+            if (defender.isEvading || defender.isInvulnerable ||
+                shieldFacesX({ ...defender, x: target.x }, previous.x + shot.width / 2)) return false;
+            swapStep = step;
+          }
+        }
+        return true;
+      }
       if (shot.x + shot.width < 0 || shot.x > ARENA.width || shot.y + shot.height < 0 || shot.y > ARENA.height) return false;
     }
     trace?.('combat', { alternative, shot: spawn.type, result: 'no-predicted-contact' });
@@ -128,7 +141,8 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   const guidedRocket = id === 'rocketeer' && facingTarget && targetVulnerable && !opponent.isInvisible &&
     player.mana >= character.skill.manaCost && player.skillCooldownRemaining <= frame.world.deltaTime
     ? rocketeerShot(frame, launch, opponent, targetAt, true, rocketFacing, allowLongRange) === 'target' : false;
-  if (facingTarget && targetVulnerable && player.attackCooldownRemaining <= 0) {
+  // Melee hitboxes include the attacker's body even when the fighters face away.
+  if ((facingTarget || isMelee(id)) && targetVulnerable && player.attackCooldownRemaining <= 0) {
     if (isMelee(id)) {
       const geometry = basicMeleeGeometry(launch);
       // Damage resolves after both fighters move. Use the permitted opponent
@@ -175,12 +189,12 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     parryTurn = findParryDirection(chosen);
     if (parryTurn !== undefined) attack = true;
   }
-  if (id === 'hacker' && attack && frame.zones.some(z => z.ownerId === player.id && z.type === 'packet-block-zone' && overlapsPlayer(player, z))) {
-    const arrival = targetAt(Math.abs(dx) / Math.abs(basicShot[0]!.velocityX));
-    const selfRisk = zones.reduce((sum, z) => sum + hazardRisk(arrival, z), 0) * (lowHealth ? 1.8 : 1);
-    const enemyRisk = frame.zones.reduce((sum, z) => sum + (z.ownerId === player.id ? hazardRisk(player, z) : 0), 0);
-    const silenceValue = !opponent.isSilenced && opponent.mana >= opponent.character!.skill.manaCost ? 45 : 0;
-    if (selfRisk > enemyRisk + silenceValue || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) || warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55)) {
+  if (attack && swapStep && inOwnSpace(frame, player, launch, 0)) {
+    const arrival = targetAt(frame.times[swapStep]);
+    const exchange = swapValue(frame, player, opponent, trajectory?.[swapStep] ?? launch, arrival, swapStep);
+    const { selfRisk, enemyRisk } = exchange;
+    trace?.('combat', { alternative, action: 'swap', ...exchange });
+    if (selfRisk > enemyRisk + exchange.hit || (mapId === 'volcano' && arrival.y >= FLOOR_Y - 30) || warnings.some(s => Math.abs(arrival.x + PLAYER_SIZE / 2 - s.x) < 55)) {
       trace?.('combat', { alternative, action: 'attack', result: 'arrival-risk', selfRisk, enemyRisk });
       attack = false;
     }
@@ -344,8 +358,12 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         const { width, height } = hazardProperties('packet-block-zone');
         const zone = { x: launch.x + PLAYER_SIZE / 2 + launchFacing * 150 - width / 2,
           y: launch.y + PLAYER_SIZE / 2 - height / 2, width, height };
-        skill = playerOverlapsRect(targetAt(frame.times[1]), zone) ||
-          understanding >= 0.5 && playerOverlapsRect(targetAt(0.25), zone);
+        const horizon = Math.min(0.25, (frame.forecasts?.opponent.horizonMs ?? 250) / 1000);
+        const contact = playerOverlapsRect(targetAt(frame.times[1]), zone) ||
+          understanding >= 0.5 && horizon > 0 && playerOverlapsRect(targetAt(horizon), zone);
+        const denial = contact ? silenceLoss(frame, opponent, frame.world.deltaTime, 400) : 0;
+        skill = contact && (denial > 0 || playerOverlapsRect(launch, zone) || player.mana >= character.skill.manaCost * 2);
+        trace?.('combat', { alternative, action: 'space', contact, denial, skill });
         break;
       }
     }
