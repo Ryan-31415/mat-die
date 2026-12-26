@@ -9,6 +9,7 @@ getProjectileCollisionTime,
 createExplosionEffect,
 projectileImpactZone,
 projectilePierces,
+projectileHitInterval,
 } from '@/types/projectile';
 import { MapId } from '@/types/map';
 import {
@@ -219,14 +220,14 @@ export function updateProjectiles({
 
     const victim = players[proj.ownerId === 1 ? 1 : 0];
     const canHitVictim = !victim.isEvading && !victim.isInvulnerable &&
-      !(projectilePierces(proj, 'player') && now - (proj.lastHitTime[victim.id] || 0) < (proj.type === 'large-snowball' ? 50 : 100)) &&
+      !(projectilePierces(proj, 'player') && now - (proj.lastHitTime[victim.id] || 0) < projectileHitInterval(proj)) &&
       (proj.type !== 'bat' || !(proj.returnPhase === 'returning' ? proj.hasHitReturn : proj.hasHitForward));
     let bodyTime = canHitVictim
       ? getProjectileCollisionTime(proj, previousPosition, { ...victim, width: PLAYER_SIZE, height: PLAYER_SIZE }) ?? Infinity
       : Infinity;
     for (const clone of nextClones) {
       if (clone.id !== proj.ownerId && !clone.isEvading && !clone.isInvulnerable &&
-        !(projectilePierces(proj, 'player') && now - (proj.lastHitTime[clone.id] || 0) < (proj.type === 'large-snowball' ? 50 : 100)) &&
+        !(projectilePierces(proj, 'player') && now - (proj.lastHitTime[clone.id] || 0) < projectileHitInterval(proj)) &&
         (proj.type !== 'bat' || !proj.hasHitForward)) {
         bodyTime = Math.min(bodyTime, getProjectileCollisionTime(proj, previousPosition,
           { ...clone, width: PLAYER_SIZE, height: PLAYER_SIZE }) ?? Infinity);

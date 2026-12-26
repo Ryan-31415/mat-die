@@ -66,11 +66,10 @@ describe('spectate engine', () => {
     const baselineTracker = createMatchStagnation(baseline.state);
     for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
     const round = baseline.replay().rounds[0];
-    expect(round.ticks).toBe(3600);
-    // Fixed seed with stagnation disabled, after contact-time combat evaluation.
-    expect(round.winner).toBe(2);
-    expect(round.finalHealth[0]).toBeCloseTo(0.5, 6);
-    expect(round.finalHealth[1]).toBeCloseTo(18.5875, 6);
+    expect(round.ticks).toBe(3529);
+    // Fixed seed with stagnation disabled after projectile travel and knockback evaluation.
+    expect(round.winner).toBe(1);
+    expect(round.finalHealth).toEqual([19.75, 0]);
     expect(round.stagnationEvents).toBeUndefined();
     const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
     while (!baselinePlayback.ended) baselinePlayback.step();

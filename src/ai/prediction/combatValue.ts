@@ -1,7 +1,8 @@
 import type { Player } from '@/types/game';
 import { PLAYER_SIZE } from '@/types/game';
 import { COYOTE_TIME } from '@/types/platform';
-import { playerOverlapsRect, stepPlayerMobilityBuffs, stepPlayerSlowAndRoot } from '@/types/combatPhysics';
+import { playerOverlapsRect, stepPlayerMobilityBuffs, stepPlayerSlowAndRoot, stepProjectileMotion } from '@/types/combatPhysics';
+import { projectileProperties, type Projectile, type ProjectileLaunch } from '@/types/projectile';
 import type { AIFrame } from '@/ai/observation/world';
 import { applyDamageRaw, damageAfterReduction } from '@/engine/round/combat';
 
@@ -112,6 +113,25 @@ export function silenceLoss(frame: AIFrame, p: Player, start: number, duration: 
   const charge = p.isChargingSkill ? Math.min(1, (frame.world.now + start - (p.skillChargeStartTime ?? frame.world.now)) / 1750) : 0;
   const interrupted = Math.max(charge, Math.min(1, p.archerBurstRemaining ?? 0));
   return c.attackDamage * Math.max(interrupted, blocked / c.attackCooldown);
+}
+
+// Share flight distances across movement candidates. Each candidate keeps its own search cursor.
+export function straightShotArrival(frame: AIFrame, shot: ProjectileLaunch, targets: readonly Point[], last: number) {
+  const projectile: Projectile = {
+    ...projectileProperties(shot.type, shot.velocityX, shot.velocityY), ...shot,
+    id: 'forecast', ownerId: 1, x: 0, y: 0, createdAt: 0, lastHitTime: {},
+  };
+  const reach = new Float64Array(last + 1);
+  for (let i = 1; i <= last; i++) {
+    stepProjectileMotion(projectile, projectile, frame.times[i] * 1000, frame.times[i] - frame.times[i - 1]);
+    reach[i] = Math.abs(projectile.x) + (PLAYER_SIZE + projectile.width) / 2;
+  }
+  return (step: number, x: number, previous: number) => {
+    let i = Math.max(step, previous);
+    while (i > step && Math.abs(targets[i - 1].x - x) <= reach[i - step]) i--;
+    while (i <= last && Math.abs(targets[i].x - x) > reach[i - step + 1]) i++;
+    return i;
+  };
 }
 
 export function overlapWeight(distance: number, reach: number, error: number) {

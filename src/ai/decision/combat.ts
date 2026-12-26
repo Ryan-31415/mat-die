@@ -28,6 +28,7 @@ LIGHTNING_WARNING_MS,
 stepProjectileMotion,
 NINJA_DASH_DISTANCE,
 NINJA_PARRY_MS,
+playerMoveSpeed,
 playerOverlapsRect,
 shieldFacesX,
 stepPlayerMobilityBuffs,
@@ -362,8 +363,12 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         const contact = playerOverlapsRect(targetAt(frame.times[1]), zone) ||
           understanding >= 0.5 && horizon > 0 && playerOverlapsRect(targetAt(horizon), zone);
         const denial = contact ? silenceLoss(frame, opponent, frame.world.deltaTime, 400) : 0;
-        skill = contact && (denial > 0 || playerOverlapsRect(launch, zone) || player.mana >= character.skill.manaCost * 2);
-        trace?.('combat', { alternative, action: 'space', contact, denial, skill });
+        // The zone appears after this tick's attack. The first boosted launch is next tick at the earliest.
+        const recovery = Math.min(horizon, Math.max(frame.world.deltaTime, player.attackCooldownRemaining - frame.world.deltaTime) / 1000);
+        const reach = Math.min(150, playerMoveSpeed(player, now) * recovery);
+        const canEnter = playerOverlapsRect({ x: clampPlayerX(launch.x + launchFacing * reach), y: launch.y }, zone);
+        skill = contact && (denial > 0 || canEnter || player.mana >= character.skill.manaCost * 2);
+        trace?.('combat', { alternative, action: 'space', contact, denial, canEnter, skill });
         break;
       }
     }

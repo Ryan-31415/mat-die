@@ -1,15 +1,16 @@
 import { expect, it } from 'vitest';
-import { createAISettings } from '@/types/ai';
-import { CHARACTERS, createInitialPlayer } from '@/types/game';
+import { createAISettings, NEUTRAL_AI_TRAITS } from '@/types/ai';
+import { CHARACTERS, createInitialPlayer, PLAYER_SIZE } from '@/types/game';
 import { createPerceptionMemory, perceiveWorld } from '../observation/perception';
 import { prepareAIFrame, type AIWorld } from '../observation/world';
-import { createHazardZone } from '@/types/projectile';
+import { basicProjectileLaunches, createProjectile, createHazardZone, projectileProperties } from '@/types/projectile';
 import { applyDamageRaw } from '@/engine/round/combat';
 import { createRound, LOGIC_TICK_MS } from '@/engine/round';
 import { EMPTY_INPUT } from '@/engine/input';
 import { chooseCombat } from '../decision/combat';
+import { createMovementEvaluator } from '../decision/movementEvaluation';
 import { createOpponentModel } from '../difficulty/learning';
-import { atTime, basicPower, contactLoss, contactSequence, projectedStates, silenceLoss, swapValue, verticalOptions } from './combatValue';
+import { atTime, basicPower, contactLoss, contactSequence, projectedStates, silenceLoss, straightShotArrival, swapValue, verticalOptions } from './combatValue';
 
 function fixture(): AIWorld {
   return {
@@ -33,6 +34,66 @@ it.each(['gladiator', 'ninja', 'reaper'] as const)('%s attacks facing away only 
     expect(attack).toBe(gap === 37);
     expect(after.players[2 - side].health < target.health).toBe(attack);
   }
+});
+
+it('requires current facing for immediate fire and allows a later turn during recovery', () => {
+  const world = fixture(), [player, opponent] = world.players;
+  Object.assign(player, { x: 350, y: 440, facingRight: true, isGrounded: true });
+  Object.assign(opponent, { x: 550, y: 440, isGrounded: true });
+  const evaluator = () => createMovementEvaluator({
+    frame: prepareAIFrame(world), player, opponent, id: player.character!.id,
+    model: createOpponentModel(), goal: { x: 400, y: 440 }, strategy: 'pressure', ninjaSpacing: false,
+    prediction: 1, parameters: createAISettings('perfect').parameters, traits: NEUTRAL_AI_TRAITS,
+  });
+  const damage = (direction: -1 | 0 | 1) => evaluator().evaluate({ direction, jump: false, drop: false }).outgoing;
+  expect(damage(1)).toBeGreaterThan(0);
+  expect(damage(0)).toBeGreaterThan(0);
+  expect(damage(-1)).toBeGreaterThan(0);
+  expect(damage(-1)).toBeLessThan(damage(0));
+  player.attackCooldownRemaining = 300;
+  expect(damage(-1)).toBeGreaterThan(0);
+});
+
+it.each([-1, 1])('requires horizontal contact within the forecast in direction %i', direction => {
+  const frame = prepareAIFrame(fixture());
+  const shot = basicProjectileLaunches(frame.world.players[0], 1)[0];
+  const radius = (PLAYER_SIZE + projectileProperties(shot.type).width) / 2;
+  const path = Array.from(frame.times, (_, i) => ({ x: 300 + direction * (radius + 35 + 6 * i), y: 0 }));
+  const arrival = straightShotArrival(frame, shot, path, 5);
+  // At 14 px/tick only the fifth step catches the retreating target.
+  expect(arrival(1, 300, 1)).toBe(5);
+  expect(arrival(2, 300, 5)).toBeGreaterThan(5);
+  expect(arrival(2, path[2].x, 6)).toBe(2);
+  expect(arrival(1, 300 + direction * 30, 5)).toBe(1);
+});
+
+it('uses accelerated flight for a straight rocket', () => {
+  const frame = prepareAIFrame(fixture());
+  const shot = basicProjectileLaunches(createInitialPlayer(1, CHARACTERS.rocketeer, 10000), 1)[0];
+  const path = Array.from(frame.times, () => ({ x: 400, y: 0 }));
+  const arrival = straightShotArrival(frame, shot, path, frame.steps);
+  expect(arrival(1, 0, 1)).toBeLessThan(Math.ceil((400 - (PLAYER_SIZE + projectileProperties(shot.type).width) / 2) / Math.abs(shot.velocityX) * 60));
+});
+
+it('projects repeated impacts and knockback independently for each movement candidate', () => {
+  const world = fixture(), [player, opponent] = world.players;
+  Object.assign(player, { x: 350, y: 240 });
+  const shot = createProjectile('large-snowball', 2, 370, 260, 60, 0, 1, { now: world.now, random: () => 0 });
+  const frame = prepareAIFrame({ ...world, projectiles: [shot] });
+  frame.paths[0].endStep = 5;
+  const { evaluate } = createMovementEvaluator({
+    frame, player, opponent, id: player.character!.id, model: createOpponentModel(),
+    goal: player, strategy: 'pressure', ninjaSpacing: false, prediction: 1,
+    parameters: createAISettings('perfect').parameters, traits: NEUTRAL_AI_TRAITS,
+  });
+  const idle = () => evaluate({ direction: 0, jump: false, drop: false }, false, false, undefined, true);
+  expect(idle().trajectory![2].x).toBeGreaterThan(player.x);
+  shot.knockback = 0;
+  expect(idle().incoming).toBe(2);
+  expect(idle().incoming).toBe(2);
+  expect(shot.lastHitTime).toEqual({});
+  shot.lastHitTime[player.id] = world.now;
+  expect(idle().incoming).toBe(1);
 });
 
 it('shares a projection only within a frame and preserves expiration at the horizon', () => {
@@ -81,6 +142,22 @@ it('values only the extra silence window and respects the ground grace period', 
   Object.assign(target, { isGrounded: false, lastGroundedTime: 9901, isJumping: false });
   expect(verticalOptions(target, 10000).jump).toBe(true);
   expect(verticalOptions(target, 10001).jump).toBe(false);
+});
+
+it('values entry before the next attack even when silence cannot interrupt a cast', () => {
+  const world = fixture(), [self, target] = world.players;
+  Object.assign(self, { x: 300, facingRight: true, mana: 40, attackCooldownRemaining: 300 });
+  Object.assign(target, { x: 380, y: self.y, mana: 0, skillCooldownRemaining: 3000 });
+  const cast = () => chooseCombat(prepareAIFrame(world), self, target, createOpponentModel(),
+    { direction: 0, jump: false, drop: false }, true, false, 'pressure', () => target).skill;
+  expect(cast()).toBe(true);
+  self.attackCooldownRemaining = 0;
+  expect(cast()).toBe(true);
+  self.rootDuration = 500;
+  expect(cast()).toBe(false);
+  self.rootDuration = 0;
+  target.x = 700;
+  expect(cast()).toBe(false);
 });
 
 it('keeps launch power when a packet zone disappears before the swap', () => {

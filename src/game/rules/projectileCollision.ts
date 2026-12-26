@@ -7,6 +7,14 @@ export function projectilePierces(projectile: Pick<Projectile, 'type'>, _target:
   return projectile.type === 'large-snowball' || projectile.type === 'bat';
 }
 
+export function projectileHitInterval(projectile: Pick<Projectile, 'type'>): number {
+  return projectile.type === 'large-snowball' ? 50 : 100;
+}
+
+export function projectileKnockbackX(projectile: Pick<Projectile, 'velocityX' | 'knockback'>, inBlizzard: boolean): number {
+  return (projectile.velocityX > 0 ? 1 : -1) * projectile.knockback * 10 * (inBlizzard ? 1.5 : 1);
+}
+
 export function projectileImpactZone(projectile: Pick<Projectile,
   'type' | 'createsFirePool' | 'firePoolDuration' | 'damage' | 'isNapalm' | 'firePoolDamage'>) {
   if (projectile.isNapalm) return {

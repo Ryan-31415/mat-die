@@ -1,6 +1,6 @@
 import { ARENA,PLAYER_SIZE,type CharacterType,type Player } from '@/types/game';
 import { GRAVITY,JUMP_FORCE,MAX_FALL_SPEED } from '@/types/platform';
-import { checkProjectileCollision,getProjectileCollisionTime,basicProjectileLaunches,projectileProperties } from '@/types/projectile';
+import { checkProjectileCollision,getProjectileCollisionTime,basicProjectileLaunches,projectileProperties,projectilePierces,projectileHitInterval,projectileKnockbackX } from '@/types/projectile';
 import {
 fireRingOverlapsPlayer,
 coilExplosionGeometry,
@@ -23,7 +23,7 @@ import { opponentLineRisk } from '@/ai/navigation/matchup';
 import { predictOpponent,type OpponentModel } from '@/ai/difficulty/learning';
 import { type Strategy } from '@/ai/difficulty/state';
 import { hazardRisk,isMelee,support,type Point } from '@/ai/navigation/navigation';
-import { basicPower, contactLoss, contactSequence, inOwnSpace, overlapWeight, projectedStates, silenceLoss, verticalOptions } from '@/ai/prediction/combatValue';
+import { basicPower, contactLoss, contactSequence, inOwnSpace, overlapWeight, projectedStates, silenceLoss, straightShotArrival, verticalOptions } from '@/ai/prediction/combatValue';
 import { AI_DT,AI_STEPS,overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observation/world';
 import { type AIParameters,type AITraits,type AIDecisionOptions } from '@/types/ai';
 import { gaussian } from '@/ai/difficulty/random';
@@ -71,8 +71,8 @@ export function createMovementEvaluator({
   const enemyMotion = verticalOptions(opponent, now);
   const melee = isMelee(id), enemyMelee = isMelee(opponent.character!.id);
   const shot = !melee && id !== 'hunter' ? basicProjectileLaunches(player, 1)[0] : undefined;
-  const straightSpeed = shot && !shot.velocityY ? Math.abs(shot.velocityX) : 0;
-  const size = shot && straightSpeed ? projectileProperties(shot.type) : undefined;
+  const straight = shot && !shot.velocityY && shot.velocityX ? shot : undefined;
+  const size = straight && projectileProperties(straight.type);
   const selfAt = projectedStates(player, frame), enemyAt = projectedStates(opponent, frame);
   const self = (step: number) => selfAt ? selfAt(step) : player;
   const enemy = (step: number) => enemyAt ? enemyAt(step) : opponent;
@@ -124,7 +124,8 @@ export function createMovementEvaluator({
   if (profile) profile('opponentForecast', performance.now() - forecastStarted);
   const environment = options?.parameters.forecasts.environment ?? frame.forecasts?.environment;
   const projectileForecast = options?.parameters.forecasts.projectiles ?? frame.forecasts?.projectiles;
-  const lastContact = Math.min(frame.steps, Math.floor(Math.min(forecastHorizon, (projectileForecast?.horizonMs ?? Infinity) / 1000) / AI_DT));
+  const lastContact = Math.max(1, Math.min(frame.steps, Math.floor(Math.min(forecastHorizon, (projectileForecast?.horizonMs ?? Infinity) / 1000) / AI_DT + 1e-9)));
+  const arrivalAt = straight && straightShotArrival(frame, straight, targets, lastContact);
   const environmentPoint = <T extends { x: number; y: number; id: string }>(entity: T, elapsed: number, step?: number): T => {
     const error = frame.environmentErrors.get(entity.id);
     const coil = frame.coilPaths.get(entity.id);
@@ -194,12 +195,14 @@ export function createMovementEvaluator({
     const burst = player.archerBurstRemaining > 0;
     const fireAtMs = burst ? player.archerBurstCooldown ?? 0 : player.attackCooldownRemaining;
     let nextMeleeAt = player.attackCooldownRemaining;
+    let arrival = 1;
     let nextCounterAt = opponent.attackCooldownRemaining;
     let turnRisk = 0;
     const batCandidate = ownBat && createBatCandidate(frame, ownBat, player, opponent, parameters, traits);
     const direction = player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
     const approaches = direction !== 0 && Math.sign(goal.x - player.x) === direction;
     const hits = paths.length ? new Uint8Array(paths.length) : undefined;
+    let lastHits: number[] | undefined;
     let contacts: ReturnType<typeof contactSequence> | undefined;
     const guided = hasGuidedProjectiles
       ? paths.map(path => path.projectile.type === 'homing-rocket' ? { ...path.projectile } : undefined)
@@ -387,6 +390,9 @@ export function createMovementEvaluator({
           if (Math.max(x0, x1) + p.width < point.x || Math.min(x0, x1) > point.x + PLAYER_SIZE || Math.max(y0, y1) + p.height < point.y || Math.min(y0, y1) > point.y + PLAYER_SIZE) continue;
           if (checkProjectileCollision({ x: x1, y: y1, width: p.width, height: p.height }, { x: x0, y: y0 }, { ...point, width: PLAYER_SIZE, height: PLAYER_SIZE })) {
             if (self(step).isEvading || contacts?.evading(elapsed * 1000)) continue;
+            const piercing = projectilePierces(p, 'player');
+            const clock = now + (elapsed - frame.times[1]) * 1000;
+            if (piercing && clock - (lastHits?.[index] ?? p.lastHitTime[player.id] ?? 0) < projectileHitInterval(p)) continue;
             if (shieldFacesX(shieldAt, x0 + p.width / 2)) {
               hits[index] = 3;
               continue;
@@ -395,7 +401,14 @@ export function createMovementEvaluator({
             const burnTicks = Math.floor(Math.min(3, frame.times[frame.steps] - elapsed) * 4);
             const sustained = p.isNapalm && loss > 0 ? (p.burnDamage ?? p.damage * 0.075) * burnTicks : 0;
             incoming += loss + sustained;
-            risk += ((loss > 0 || p.stunDuration || p.isSwapMissile ? 100 : 0) + (loss + sustained) * 2) * (1 - elapsed * 0.4); hits[index] |= phase;
+            // Charge the avoidance priority once, but count each legal damage pulse.
+            const priority = lastHits?.[index] === undefined && (loss > 0 || p.stunDuration || p.isSwapMissile) ? 100 : 0;
+            risk += (priority + (loss + sustained) * 2) * (1 - elapsed * 0.4);
+            if (loss > 0 && p.knockback > 0) {
+              kx = projectileKnockbackX(p, blizzards.some(z => now + elapsed * 1000 - z.createdAt <= z.duration && hazardOverlapsPlayer(point, z)));
+            }
+            if (piercing && p.type !== 'bat') (lastHits ??= [])[index] = clock;
+            else hits[index] |= phase;
           }
         }
         if (profile) {
@@ -515,12 +528,13 @@ export function createMovementEvaluator({
         }
       } else if ((!melee || flying) && !archerPreparation && opponentInRange && !shieldFront && player.attackCooldownRemaining <= elapsed * 1000 &&
           !self(step).isFrozen && !self(step).isStunned) {
-        // Straight shots advance once on the launch tick. Do not project beyond either forecast.
-        const gap = Math.abs(point.x - targets[step].x) - (PLAYER_SIZE + (size?.width ?? 0)) / 2;
-        const travel = straightSpeed ? Math.max(0, Math.ceil((gap / straightSpeed - dt) / AI_DT)) : 0;
-        const arrival = step + travel <= lastContact ? step + travel : step;
-        const error = (forecast?.positionError ?? 0) * frame.times[arrival] / Math.max(frame.times[arrival], forecastHorizon);
-        const contact = overlapWeight(point.y - targets[arrival].y, size ? (PLAYER_SIZE + size.height) / 2 : 30, enemyMotion.jump || enemyMotion.flight ? error : error / 2) *
+        arrival = arrivalAt ? arrivalAt(step, point.x, arrival) : step;
+        const within = !arrivalAt || arrival <= lastContact;
+        const error = within ? (forecast?.positionError ?? 0) * frame.times[arrival] / Math.max(frame.times[arrival], forecastHorizon) : 0;
+        // Only the current input commits our facing. Later launches can turn toward the target.
+        const contact = within && (step > 1 || Math.abs(opponent.x - player.x) < PLAYER_SIZE ||
+          (targets[step].x - point.x) * (start.facingRight ? 1 : -1) >= 0) &&
+          overlapWeight(point.y - targets[arrival].y, size ? (PLAYER_SIZE + size.height) / 2 : 30, enemyMotion.jump || enemyMotion.flight ? error : error / 2) *
           overlapWeight(point.x - targets[step].x, id === 'hunter' ? 275 : player.character!.attackRange, error);
         if (contact) {
           const loss = constantLoss ?? contactLoss(enemy(arrival), basicPower(self(step), isOvertime,
