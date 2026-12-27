@@ -31,8 +31,11 @@ export function resolveCombatMovement({
   const coilId = id === 'hunter' ? singleCoilSurvivalContext(frame, player) : undefined;
   if (combat.alternatives.length > 1 || coilId) {
     const variants = combat.alternatives.map(proposal => {
+      const prior = evaluated.find(c => c.action.direction === proposal.action.direction && c.action.jump === proposal.action.jump && c.action.drop === proposal.action.drop);
+      if (prior && !coilId && !proposal.coilClear && proposal.skill === (player.isShielding || player.isChargingSkill))
+        return { proposal, motion: prior, score: prior.score - proposal.castValue };
       const motion = evaluate(proposal.action, proposal.skill, false, proposal.coilClear, !!coilId);
-      const movementNoise = evaluated.find(c => c.action.direction === proposal.action.direction && c.action.jump === proposal.action.jump && c.action.drop === proposal.action.drop)?.noise ?? best.noise;
+      const movementNoise = prior?.noise ?? best.noise;
       return { proposal, motion, score: motion.score + movementNoise - proposal.castValue };
     });
     // Newly proposed coil casts need a survival comparison before they are

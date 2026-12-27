@@ -196,7 +196,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (best.firePoint && best.firePoint.leadMs <= world.deltaTime)
       selectedArcherShot = archerShots.get(actionKey(best.action));
     const chosen = { ...best.action };
-    const threatened = evaluated[0].risk > 35;
+    // Health-capped damage can be lethal even below the usual threat threshold.
+    const threatened = evaluated[0].risk > 35 || evaluated[0].incoming >= player.health;
     const advanceRisk = Math.min(...evaluated.filter(c => c.action.direction === toward).map(c => c.risk));
     const allowLongRange = !isMelee(id) && (mapId === 'volcano' || zones.length > 0 || warnings.length > 0) && advanceRisk > best.risk + 20;
     let facingTarget = chosen.direction === toward || (chosen.direction === 0 && player.facingRight === (toward === 1));
@@ -218,7 +219,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (profile) profile('movementSelection', performance.now() - movementStarted);
     const combatStarted = profile ? performance.now() : 0;
     const proposedCombat = chooseCombat(frame, player, opponent, model, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
-      selectedArcherShot, trace, alternative);
+      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined);
     if (profile) profile('combatSelection', performance.now() - combatStarted);
     const { combat, finalAction, changedSkillMotion, finalRisk, coilDecision } = resolveCombatMovement({
       frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,
@@ -285,9 +286,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   }
   trace?.('decision', { now, strategy, keys: { ...keys }, action: { ...finalAction }, risk: finalRisk,
     attack: combat.attack, skill: combat.skill, ultimate: combat.ultimate, forcedMovement,
-    observed: { self: { x: player.x, y: player.y }, opponent: { x: opponent.x, y: opponent.y }, timeRemaining: world.roundTimeRemaining },
+    observed: { self: { x: player.x, y: player.y }, opponent: { x: opponent.x, y: opponent.y }, timeRemaining: world.roundTimeRemaining, knowledge: world.knowledge },
     stagnation: memory.stagnation?.kind, alternative, alternateProposed: !!proposal, archerShot: selectedArcherShot?.kind,
-    candidates: evaluated.map(({ action, risk, benefit, score }) => ({ action: { ...action }, risk, benefit, score })) });
+    candidates: evaluated.map(({ action, risk, benefit, score, incoming, outgoing, control }) =>
+      ({ action: { ...action }, risk, benefit, score, incoming, outgoing, control })) });
   if (memory.stagnation) {
     const state = memory.stagnation;
     const movement = movementKeys(keys, player.id === 1 ? 1 : 2);

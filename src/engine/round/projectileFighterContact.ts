@@ -1,6 +1,6 @@
 import { ARCHER_DISTANCE_BONUS_MS } from '@/types/projectile';
 import { Player,PLAYER_SIZE } from '@/types/game';
-import { Projectile,HazardZone,getProjectileCollisionTime,projectilePierces } from '@/types/projectile';
+import { Projectile,HazardZone,getProjectileCollisionTime,projectilePierces,projectileKnockbackX } from '@/types/projectile';
 import {
 recordHit,
 diagnosticPlayerKey,
@@ -328,20 +328,11 @@ export function resolveProjectileFighterContact({
           markAttackStatus(diagnostics, proj.id);
         }
         if (proj.knockback > 0) {
-          const knockbackDir = proj.velocityX > 0 ? 1 : -1;
-          // Apply smooth knockback force instead of instant teleport
-          let kbForce = proj.knockback * 10;
-
-          // Ice Mage Blizzard: Increased knockback
           const inBlizzard = hazardZones.some(z =>
             z.type === 'blizzard' &&
             circleIntersectsRect(z, { x: currentTarget.x, y: currentTarget.y, width: PLAYER_SIZE, height: PLAYER_SIZE })
           );
-          if (inBlizzard) {
-            kbForce *= 1.5;
-          }
-
-          currentTarget.knockbackVelocityX = knockbackDir * kbForce;
+          currentTarget.knockbackVelocityX = projectileKnockbackX(proj, inBlizzard);
         }
 
         // Hacker Position Swap
