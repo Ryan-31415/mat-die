@@ -37,6 +37,24 @@ it.each(['gladiator', 'ninja', 'reaper'] as const)('%s attacks facing away only 
   }
 });
 
+it('keeps a blocked swing active until shield mana runs out', () => {
+  const world = fixture(), [player, opponent] = world.players;
+  Object.assign(player, { character: CHARACTERS.gladiator, x: 350, y: 440, facingRight: true, isGrounded: true, isShielding: true, mana: 0.01 });
+  Object.assign(opponent, { x: 550, y: 440, isGrounded: true });
+  const incoming = () => createMovementEvaluator({
+    frame: prepareAIFrame({ ...world, attackHitboxes: [{
+      id: 'swing', ownerId: 2, x: 340, y: 420, width: 150, height: 150, damage: 10,
+      duration: 300, createdAt: world.now, knockback: 0, canDeflectProjectiles: false,
+    }] }),
+    player, opponent, id: 'gladiator',
+    model: createOpponentModel(), goal: { x: 400, y: 440 }, strategy: 'pressure', ninjaSpacing: false,
+    prediction: 1, parameters: createAISettings('perfect').parameters, traits: NEUTRAL_AI_TRAITS,
+  }).evaluate({ direction: 0, jump: false, drop: false }, true).incoming;
+  expect(incoming()).toBeGreaterThan(0);
+  player.mana = 100;
+  expect(incoming()).toBe(0);
+});
+
 it('requires current facing for immediate fire and allows a later turn during recovery', () => {
   const world = fixture(), [player, opponent] = world.players;
   Object.assign(player, { x: 350, y: 440, facingRight: true, isGrounded: true });
@@ -261,6 +279,16 @@ it('retains launch power but resolves mitigation, ice and hazard immunity at con
   expect(contactLoss(atTime(b, 101), power, a)).toBe(0);
   expect(contactLoss(atTime(b, 101), power)).toBeCloseTo(13.75 * 1.25);
   expect(b.dodgesRemaining).toBe(1);
+});
+
+it('recognizes flying Reaper immunity with hidden timers', () => {
+  const params = createAISettings('perfect').parameters;
+  params.information.statusTimers = false;
+  params.estimation.properties.mode = 'estimated';
+  const world = fixture();
+  Object.assign(world.players[1], { character: CHARACTERS.reaper, isFlying: true, invulnerableDuration: 1500 });
+  const observed = perceiveWorld(world, params, createPerceptionMemory(), world.now, () => 0.5, 1);
+  expect(observed.world.players[1]).toMatchObject({ isInvulnerable: true, invulnerableDuration: 0 });
 });
 
 it.each(['statuses', 'statusTimers'] as const)('masks timers before deriving values and remembering them without %s', mask => {

@@ -64,7 +64,7 @@ function visiblePlayer(raw: Player, world: AIWorld, previous: AIWorld | undefine
     p.freezeGauge = raw.freezeGauge; p.dodgesRemaining = raw.dodgesRemaining;
     p.poisonArrowsRemaining = raw.poisonArrowsRemaining;
     p.archerBurstRemaining = raw.archerBurstRemaining ?? 0;
-    p.isInvulnerable = p.invulnerableDuration > 0 && (p.isFlying || character?.id !== 'reaper');
+    p.isInvulnerable = character?.id === 'reaper' ? p.isFlying : p.invulnerableDuration > 0;
     p.isChargingSkill = raw.isChargingSkill;
     if (p.isChargingSkill && timersVisible) {
       // Read the visible charge bar to 2%, then keep its observed onset after the bar fills.

@@ -434,8 +434,8 @@ export function createMovementEvaluator({
       // Resolve existing contacts in engine order. Forecast opportunities never consume defenses.
       if (!invulnerable && opponentInRange && hitboxes.length) for (const hitbox of hitboxes) if (!struck!.has(hitbox.id) && now + (elapsed - frame.times[1]) * 1000 - hitbox.createdAt <= hitbox.duration && overlapsPlayer(point, hitbox) &&
         !self(step).isEvading && !contacts?.evading(elapsed * 1000)) {
-        struck!.add(hitbox.id);
         if (shieldFacesX(shieldAt, hitbox.sourceX ?? opponent.x + PLAYER_SIZE / 2)) continue;
+        struck!.add(hitbox.id);
         const loss = (contacts ??= contactSequence()).hit(self(step), elapsed * 1000, hitbox.damage, opponent);
         incoming += loss;
         risk += loss * 6;
