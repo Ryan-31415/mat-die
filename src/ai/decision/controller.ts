@@ -196,7 +196,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (best.firePoint && best.firePoint.leadMs <= world.deltaTime)
       selectedArcherShot = archerShots.get(actionKey(best.action));
     const chosen = { ...best.action };
-    const threatened = evaluated[0].risk > 35;
+    // Health-capped damage can be lethal even below the usual threat threshold.
+    const threatened = evaluated[0].risk > 35 || evaluated[0].incoming >= player.health;
     const advanceRisk = Math.min(...evaluated.filter(c => c.action.direction === toward).map(c => c.risk));
     const allowLongRange = !isMelee(id) && (mapId === 'volcano' || zones.length > 0 || warnings.length > 0) && advanceRisk > best.risk + 20;
     let facingTarget = chosen.direction === toward || (chosen.direction === 0 && player.facingRight === (toward === 1));

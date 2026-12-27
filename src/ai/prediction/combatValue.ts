@@ -3,7 +3,7 @@ import { PLAYER_SIZE } from '@/types/game';
 import { COYOTE_TIME } from '@/types/platform';
 import { playerOverlapsRect, stepPlayerMobilityBuffs, stepPlayerSlowAndRoot, stepProjectileMotion } from '@/types/combatPhysics';
 import { projectileProperties, type Projectile, type ProjectileLaunch } from '@/types/projectile';
-import type { AIFrame } from '@/ai/observation/world';
+import { AI_DT, type AIFrame } from '@/ai/observation/world';
 import { applyDamageRaw, damageAfterReduction } from '@/engine/round/combat';
 
 type Point = Pick<Player, 'x' | 'y'>;
@@ -23,17 +23,18 @@ function changesBy(p: Player, ms: number) {
     p.stunDuration && p.stunDuration <= ms || p.frozenDuration && p.frozenDuration <= ms ||
     p.markDuration && p.markDuration <= ms || p.hackedDuration && p.hackedDuration <= ms ||
     p.mageUltimateDuration && p.mageUltimateDuration <= ms ||
-    p.regenDuration || p.isPoisoned || p.isBurning || p.rootDuration || p.slowDuration;
+    p.regenDuration || p.isPoisoned || p.isBurning || p.rootDuration;
 }
 
 export function projectedStates(p: Player, frame: AIFrame) {
+  // Slowing affects movement, but by itself cannot change damage or disable an attack.
   if (!changesBy(p, frame.times[frame.steps] * 1000)) return undefined;
   const states: Player[] = [];
   return (step: number) => states[step] ??= atTime(p, frame.times[step] * 1000);
 }
 
 export function atTime(p: Player, ms: number) {
-  if (!changesBy(p, ms)) return p;
+  if (!p.slowDuration && !changesBy(p, ms)) return p;
   const next = { ...p };
   stepPlayerMobilityBuffs(next, ms);
   stepPlayerSlowAndRoot(next, ms);
@@ -115,22 +116,43 @@ export function silenceLoss(frame: AIFrame, p: Player, start: number, duration: 
   return c.attackDamage * Math.max(interrupted, blocked / c.attackCooldown);
 }
 
-// Share flight distances across movement candidates. Each candidate keeps its own search cursor.
+// The engine sweeps the projectile against the target's post-movement rectangle.
 export function straightShotArrival(frame: AIFrame, shot: ProjectileLaunch, targets: readonly Point[], last: number) {
   const projectile: Projectile = {
     ...projectileProperties(shot.type, shot.velocityX, shot.velocityY), ...shot,
     id: 'forecast', ownerId: 1, x: 0, y: 0, createdAt: 0, lastHitTime: {},
   };
-  const reach = new Float64Array(last + 1);
-  for (let i = 1; i <= last; i++) {
-    stepProjectileMotion(projectile, projectile, frame.times[i] * 1000, frame.times[i] - frame.times[i - 1]);
-    reach[i] = Math.abs(projectile.x) + (PLAYER_SIZE + projectile.width) / 2;
+  const width = PLAYER_SIZE + projectile.width, halfHeight = (PLAYER_SIZE + projectile.height) / 2;
+  function distances(first: number) {
+    const p = { ...projectile };
+    const reach = new Float64Array(last + 1);
+    reach[0] = width / 2;
+    for (let i = 1; i <= last; i++) {
+      stepProjectileMotion(p, p, frame.times[i] * 1000, i === 1 ? first : AI_DT);
+      reach[i] = Math.abs(p.x) + width / 2;
+    }
+    return reach;
   }
-  return (step: number, x: number, previous: number) => {
-    let i = Math.max(step, previous);
-    while (i > step && Math.abs(targets[i - 1].x - x) <= reach[i - step]) i--;
-    while (i <= last && Math.abs(targets[i].x - x) > reach[i - step + 1]) i++;
-    return i;
+  const future = distances(AI_DT);
+  const immediate = frame.times[1] === AI_DT ? future : distances(frame.times[1]);
+  // Reuse only the horizontal entry, never a later vertical hit or a miss.
+  let monotone = true, entry = 1;
+  for (let i = 2; i <= last; i++) {
+    if (Math.abs(targets[i].x - targets[i - 1].x) > Math.abs(shot.velocityX) * AI_DT) { monotone = false; break; }
+  }
+  return (step: number, origin: Point, facingRight: boolean) => {
+    if (step > last) return last + 1;
+    const reach = step === 1 ? immediate : future;
+    const direction = facingRight ? 1 : -1;
+    entry = monotone ? Math.max(step, entry) : step;
+    while (entry > step && (targets[entry - 1].x - origin.x) * direction <= reach[entry - step]) entry--;
+    while (entry <= last && (targets[entry].x - origin.x) * direction > reach[entry - step + 1]) entry++;
+    for (let i = entry; i <= last; i++) {
+      const x = (targets[i].x - origin.x) * direction;
+      if (x < reach[i - step] - width && monotone) break;
+      if (x >= reach[i - step] - width && x <= reach[i - step + 1] && Math.abs(targets[i].y - origin.y) <= halfHeight) return i;
+    }
+    return last + 1;
   };
 }
 

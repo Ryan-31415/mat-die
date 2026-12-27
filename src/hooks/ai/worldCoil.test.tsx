@@ -87,6 +87,7 @@ describe('shared existing projectile paths stop at the real coil phase', () => {
     expect(frame.paths[0].coilContacts).toHaveLength(1);
     expect(frame.paths[1].coilContacts).toHaveLength(1);
     expect(frame.paths[2].coilContacts).toEqual([]);
+    expect(frame.coilSnapshots.get(1)?.[0]).toMatchObject({ health: 5, pendingDamage: 20 });
     step();
     expect(game.result.current.gameState.hazardZones.some(zone => zone.id === 'coil')).toBe(false);
     expect(game.result.current.gameState.projectiles.map(p => p.id)).toEqual(['later']);

@@ -49,9 +49,7 @@ export function directShotOutcome(frame: AIFrame, owner: Player, opponent: Playe
       if (vineTime < coilTime) return { kind: 'vine', ...outcome };
       // Existing observed shots precede this prospective new shot. A coil they
       // already kill still intercepts it, but clearing it adds no marginal HP.
-      const pending = frame.paths.reduce((sum, path) => sum + path.coilContacts.reduce((damage, contact) =>
-        damage + (contact.step === step && contact.coilId === coil.id ? contact.rawDamage : 0), 0), 0);
-      const remainingHealth = coil.health === undefined ? undefined : Math.max(0, coil.health - pending);
+      const remainingHealth = coil.health === undefined ? undefined : Math.max(0, coil.health - coil.pendingDamage);
       return { kind: 'coil', ...outcome, coilId: coil!.id, rawDamage: shot.damage, remainingHealth,
         marginalDamage: remainingHealth === undefined ? undefined : Math.min(remainingHealth, Math.max(0, shot.damage)) };
     }

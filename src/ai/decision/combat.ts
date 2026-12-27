@@ -137,7 +137,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   };
   let attack = false;
   const rocketFacing = launchFacing;
-  const normalRocket = id === 'rocketeer' && facingTarget && targetVulnerable
+  const normalRocket = id === 'rocketeer' && facingTarget && targetVulnerable && player.attackCooldownRemaining <= frame.world.deltaTime
     ? rocketeerShot(frame, launch, opponent, targetAt, false, rocketFacing, allowLongRange) : null;
   const guidedRocket = id === 'rocketeer' && facingTarget && targetVulnerable && !opponent.isInvisible &&
     player.mana >= character.skill.manaCost && player.skillCooldownRemaining <= frame.world.deltaTime

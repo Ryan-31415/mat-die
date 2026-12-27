@@ -55,21 +55,21 @@ describe('spectate engine', () => {
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
   }, 30000);
-  it('reduces stagnation on the reported ice-mage / hacker seed against the current baseline', () => {
+  it.each(['expert', 'perfect'] as const)('checks stagnation and replay on the reported ice-mage / hacker seed (%s vs perfect)', difficulty => {
     const config = defaultConfig();
     config.seed = 152023400;
     config.characters = ['ice-mage', 'hacker'];
     config.maxRounds = 1;
-    config.ai = [selectAIPreset(config.ai[0], 'expert'), selectAIPreset(config.ai[1], 'perfect')];
+    config.ai = [selectAIPreset(config.ai[0], difficulty), selectAIPreset(config.ai[1], 'perfect')];
+    const perfect = difficulty === 'perfect';
     for (const ai of config.ai) ai.stagnationEnabled = false;
     const baseline = createSpectateSession(config);
     const baselineTracker = createMatchStagnation(baseline.state);
     for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
     const round = baseline.replay().rounds[0];
-    expect(round.ticks).toBe(3529);
-    // Fixed seed with stagnation disabled after projectile travel and knockback evaluation.
-    expect(round.winner).toBe(1);
-    expect(round.finalHealth).toEqual([19.75, 0]);
+    expect(round.ticks).toBe(perfect ? 3600 : 1987);
+    expect(round.winner).toBe(perfect ? 1 : 2);
+    expect(round.finalHealth).toEqual(perfect ? [66.5, 4.969999999999914] : [0, 69.44999999999995]);
     expect(round.stagnationEvents).toBeUndefined();
     const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
     while (!baselinePlayback.ended) baselinePlayback.step();

@@ -39,9 +39,7 @@ export function coilExposure(frame: AIFrame, player: Player, coilId: string, poi
       return { damage, lethalAtMs, blastContact, uncertain: true };
     const health = snapshot.health, coil = { ...snapshot };
     const now = frame.world.now + Math.max(0, elapsed - frame.times[1] * 1000);
-    const pending = frame.paths.reduce((sum, path) => sum + path.coilContacts.reduce((total, contact) =>
-      total + (contact.step === step && contact.coilId === coilId ? contact.rawDamage : 0), 0), 0);
-    const destroyed = health - pending - (clear?.step === step ? clear.rawDamage : 0) <= 0;
+    const destroyed = health - snapshot.pendingDamage - (clear?.step === step ? clear.rawDamage : 0) <= 0;
     const expired = now - coil.createdAt > coil.duration;
     if (destroyed || expired) {
       const blast = coilExplosionGeometry(coil, destroyed ? 'destroyed' : 'expired');
@@ -83,9 +81,7 @@ export function rootedCoilRescue(frame: AIFrame, player: Player, launch: Player,
     const snapshot = frame.coilSnapshots.get(step)?.find(z => z.id === outcome.coilId);
     if (!snapshot || snapshot.health === undefined) return false;
     const coil = { ...snapshot };
-    const pending = frame.paths.reduce((sum, path) => sum + path.coilContacts.reduce((damage, contact) =>
-      damage + (contact.step === step && contact.coilId === coil.id ? contact.rawDamage : 0), 0), 0);
-    const remaining = coil.health - pending;
+    const remaining = snapshot.health - snapshot.pendingDamage;
     const destroyed = remaining <= 0, expired = now - coil.createdAt > coil.duration;
     const damage = coil.damage * (1 - player.damageReduction);
     if (step === outcome.step) {

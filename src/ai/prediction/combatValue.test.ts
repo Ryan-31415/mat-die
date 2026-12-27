@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { decideAI } from '../decision/controller';
 import { createAISettings, NEUTRAL_AI_TRAITS } from '@/types/ai';
 import { CHARACTERS, createInitialPlayer, PLAYER_SIZE } from '@/types/game';
 import { createPerceptionMemory, perceiveWorld } from '../observation/perception';
@@ -54,6 +55,82 @@ it('requires current facing for immediate fire and allows a later turn during re
   expect(damage(-1)).toBeGreaterThan(0);
 });
 
+it('keeps the approach direction until a platform transfer allows a turn', () => {
+  const world = fixture(), [player, opponent] = world.players;
+  world.platforms = [
+    { id: 'upper', type: 'one-way', x: 382, y: 350, width: 180, height: 15 },
+    { id: 'lower', type: 'one-way', x: 160, y: 480, width: 185, height: 15 },
+  ];
+  Object.assign(player, { x: 350, y: 310, isGrounded: true, facingRight: true });
+  Object.assign(opponent, { x: 360, y: 310, isGrounded: true });
+  const damage = (ticks: number, goalY = 440) => {
+    const parameters = createAISettings('perfect').parameters;
+    parameters.forecasts.opponent.horizonMs = ticks * world.deltaTime;
+    const frame = prepareAIFrame(world, { forecasts: parameters.forecasts, random: () => 0.5 });
+    return createMovementEvaluator({
+      frame, player, opponent, id: player.character!.id, model: createOpponentModel(),
+      goal: { x: 340, y: goalY }, strategy: 'pressure', ninjaSpacing: false,
+      prediction: 1, parameters, traits: NEUTRAL_AI_TRAITS,
+    }).evaluate({ direction: -1, jump: false, drop: false }).outgoing;
+  };
+  // Even a shot overlapping the opponent at spawn needs a valid attack input.
+  expect(damage(1)).toBe(0);
+  expect(damage(2)).toBe(0);
+  expect(damage(3)).toBeGreaterThan(0);
+  world.platforms[0].x = 300;
+  expect(damage(2, 310)).toBeGreaterThan(0);
+});
+
+it('counts alternative launches as at most one shot and loses opportunities during recovery', () => {
+  const world = fixture();
+  world.players = [createInitialPlayer(1, CHARACTERS.rocketeer, world.now), world.players[1]];
+  const [player, opponent] = world.players;
+  Object.assign(player, { x: 300, y: 440, facingRight: true, isGrounded: true });
+  Object.assign(opponent, { x: 550, y: 440, isGrounded: true });
+  const outgoing = (cooldown: number) => {
+    player.attackCooldownRemaining = cooldown;
+    return createMovementEvaluator({
+      frame: prepareAIFrame(world), player, opponent, id: player.character!.id,
+      model: createOpponentModel(), goal: opponent, strategy: 'pressure', ninjaSpacing: false,
+      prediction: 1, parameters: createAISettings('perfect').parameters, traits: NEUTRAL_AI_TRAITS,
+    }).evaluate({ direction: 1, jump: false, drop: false }).outgoing;
+  };
+  const ready = outgoing(0), delayed = outgoing(500);
+  expect(ready).toBeLessThanOrEqual(player.character!.attackDamage + 1e-9);
+  expect(delayed).toBeGreaterThan(0);
+  expect(delayed).toBeLessThan(ready);
+  expect(outgoing(900)).toBe(0);
+});
+
+it('waits for a ready input and requires contact inside both forecasts', () => {
+  const world = fixture(), [player, opponent] = world.players;
+  Object.assign(player, { x: 300, y: 440, facingRight: true, attackCooldownRemaining: world.deltaTime / 2 });
+  Object.assign(opponent, { x: 335, y: 440 });
+  const action = { direction: 0, jump: false, drop: false } as const;
+  const model = createOpponentModel();
+  const estimate = (opponentTicks: number, projectileTicks: number) => {
+    const parameters = createAISettings('perfect').parameters;
+    parameters.forecasts.opponent.horizonMs = opponentTicks * world.deltaTime;
+    parameters.forecasts.projectiles.horizonMs = projectileTicks * world.deltaTime;
+    const frame = prepareAIFrame(world, { forecasts: parameters.forecasts, random: () => 0.5 });
+    const { evaluate, targetAt } = createMovementEvaluator({
+      frame, player, opponent, id: player.character!.id, model, goal: player,
+      strategy: 'pressure', ninjaSpacing: false, prediction: 1, parameters, traits: NEUTRAL_AI_TRAITS,
+    });
+    expect(chooseCombat(frame, player, opponent, model, action, true, false, 'pressure', targetAt).attack).toBe(false);
+    return evaluate(action);
+  };
+  expect(estimate(1, 2).outgoing).toBe(0);
+  expect(estimate(2, 1).outgoing).toBe(0);
+  const early = estimate(4, 4);
+  player.attackCooldownRemaining += 2 * world.deltaTime;
+  const late = estimate(4, 4);
+  // Only the last launch remains. Its damage is unchanged, but it arrives at the horizon.
+  expect(late.outgoing).toBeGreaterThan(0);
+  expect(early.outgoing).toBeCloseTo(3 * late.outgoing);
+  expect(early.benefit / early.outgoing).toBeCloseTo(2 * late.benefit / late.outgoing);
+});
+
 it.each([-1, 1])('requires horizontal contact within the forecast in direction %i', direction => {
   const frame = prepareAIFrame(fixture());
   const shot = basicProjectileLaunches(frame.world.players[0], 1)[0];
@@ -61,10 +138,37 @@ it.each([-1, 1])('requires horizontal contact within the forecast in direction %
   const path = Array.from(frame.times, (_, i) => ({ x: 300 + direction * (radius + 35 + 6 * i), y: 0 }));
   const arrival = straightShotArrival(frame, shot, path, 5);
   // At 14 px/tick only the fifth step catches the retreating target.
-  expect(arrival(1, 300, 1)).toBe(5);
-  expect(arrival(2, 300, 5)).toBeGreaterThan(5);
-  expect(arrival(2, path[2].x, 6)).toBe(2);
-  expect(arrival(1, 300 + direction * 30, 5)).toBe(1);
+  const facing = direction > 0;
+  expect(arrival(1, { x: 300, y: 0 }, facing)).toBe(5);
+  expect(arrival(2, { x: 300, y: 0 }, facing)).toBeGreaterThan(5);
+  expect(arrival(2, path[2], facing)).toBe(2);
+  expect(arrival(1, { x: 300 + direction * 30, y: 0 }, facing)).toBe(1);
+  expect(arrival(1, { x: 300, y: 0 }, !facing)).toBeGreaterThan(5);
+});
+
+it('keeps checking height through the swept contact window without leaking the last candidate', () => {
+  const frame = prepareAIFrame(fixture());
+  const shot = basicProjectileLaunches(frame.world.players[0], 1)[0];
+  const path = Array.from(frame.times, (_, i) => ({ x: 400, y: i < 7 ? 100 : 40 }));
+  const arrival = straightShotArrival(frame, shot, path, 12);
+  expect(arrival(1, { x: 300, y: 40 }, true)).toBe(7);
+  expect(arrival(1, { x: 300, y: 0 }, true)).toBeGreaterThan(12);
+  expect(arrival(1, { x: 300, y: 100 }, true)).toBe(5);
+  expect(arrival(1, { x: 300, y: 40 }, true)).toBe(7);
+  expect(straightShotArrival(frame, shot, path, 6)(1, { x: 300, y: 40 }, true)).toBeGreaterThan(6);
+});
+
+it('uses the long first callback once and handles discontinuous target motion', () => {
+  const frame = prepareAIFrame({ ...fixture(), deltaTime: 50 });
+  const shot = basicProjectileLaunches(frame.world.players[0], 1)[0];
+  const gap = (PLAYER_SIZE + projectileProperties(shot.type).width) / 2 + 35;
+  const origin = { x: 300, y: 0 };
+  const path = Array.from(frame.times, () => ({ x: origin.x + gap, y: 0 }));
+  const arrival = straightShotArrival(frame, shot, path, 5);
+  expect(arrival(1, origin, true)).toBe(1);
+  expect(arrival(2, origin, true)).toBe(4);
+  path[2].x = 100;
+  expect(straightShotArrival(frame, shot, path, 5)(2, origin, true)).toBe(4);
 });
 
 it('uses accelerated flight for a straight rocket', () => {
@@ -72,7 +176,22 @@ it('uses accelerated flight for a straight rocket', () => {
   const shot = basicProjectileLaunches(createInitialPlayer(1, CHARACTERS.rocketeer, 10000), 1)[0];
   const path = Array.from(frame.times, () => ({ x: 400, y: 0 }));
   const arrival = straightShotArrival(frame, shot, path, frame.steps);
-  expect(arrival(1, 0, 1)).toBeLessThan(Math.ceil((400 - (PLAYER_SIZE + projectileProperties(shot.type).width) / 2) / Math.abs(shot.velocityX) * 60));
+  expect(arrival(1, { x: 0, y: 0 }, true)).toBeLessThan(Math.ceil((400 - (PLAYER_SIZE + projectileProperties(shot.type).width) / 2) / Math.abs(shot.velocityX) * 60));
+});
+
+it('keeps a lethal delayed contact threatening when remaining health caps its loss', () => {
+  const world = fixture(), [player] = world.players;
+  Object.assign(player, { x: 350, y: 240, health: 3 });
+  const coil = createHazardZone('tesla-coil', 2, player.x, player.y, 4, 30000, { now: world.now, random: () => 0 });
+  world.hazardZones = [{ ...coil, damage: 4, attackCooldown: 1000, lastAttack: world.now - 900 }];
+  const threats: boolean[] = [];
+  for (const health of [3, 100]) {
+    player.health = health;
+    decideAI(prepareAIFrame(world), player, undefined, undefined, undefined, undefined, undefined, (stage, event) => {
+      if (stage === 'combat' && event.stage === 'proposal') threats.push(Boolean(event.threatened));
+    });
+  }
+  expect(threats).toEqual([true, false]);
 });
 
 it('projects repeated impacts and knockback independently for each movement candidate', () => {
@@ -88,17 +207,42 @@ it('projects repeated impacts and knockback independently for each movement cand
   });
   const idle = () => evaluate({ direction: 0, jump: false, drop: false }, false, false, undefined, true);
   expect(idle().trajectory![2].x).toBeGreaterThan(player.x);
+  // Knockback carries us past the goal. Steering back cannot erase the displacement in a single callback.
+  const goal = { x: player.x + 8, y: player.y };
+  const moving = createMovementEvaluator({
+    frame, player, opponent, id: player.character!.id, model: createOpponentModel(),
+    goal, strategy: 'pressure', ninjaSpacing: false, prediction: 1,
+    parameters: createAISettings('perfect').parameters, traits: NEUTRAL_AI_TRAITS,
+  }).evaluate({ direction: 1, jump: false, drop: false }, false, false, undefined, true).trajectory!;
+  expect(moving[2].x).toBeGreaterThan(goal.x);
+  expect(moving[3].x).toBeGreaterThan(moving[2].x);
   shot.knockback = 0;
-  expect(idle().incoming).toBe(2);
-  expect(idle().incoming).toBe(2);
+  const round = createRound({ players: [CHARACTERS.hacker, CHARACTERS.gladiator], roundTimeLimit: 60, seed: 731, startTime: world.now });
+  Object.assign(round.state.players[0], player);
+  round.state.projectiles.push({ ...shot, lastHitTime: { [player.id]: world.now } });
+  for (let tick = 0; tick < frame.paths[0].endStep; tick++) round.step(EMPTY_INPUT);
+  const damage = player.health - round.state.players[0].health;
+  expect(damage).toBe(5);
+  const forecast = idle();
+  expect(forecast.incoming).toBe(damage);
+  expect(idle().incoming).toBe(damage);
   expect(shot.lastHitTime).toEqual({});
   shot.lastHitTime[player.id] = world.now;
-  expect(idle().incoming).toBe(1);
+  expect(idle().incoming).toBe(damage);
+  frame.paths[0].endStep = 1;
+  const first = idle();
+  expect(first.incoming).toBe(1);
+  expect(forecast.risk).toBeGreaterThan(first.risk);
+  expect(forecast.risk).toBeLessThan(2 * first.risk);
 });
 
 it('shares a projection only within a frame and preserves expiration at the horizon', () => {
   const frame = prepareAIFrame(fixture()), p = frame.world.players[1];
   expect(projectedStates(p, frame)).toBeUndefined();
+  Object.assign(p, { isSlowed: true, slowDuration: 100 });
+  expect(projectedStates(p, frame)).toBeUndefined();
+  expect(atTime(p, 100).isSlowed).toBe(false);
+  expect(p.isSlowed).toBe(true);
   Object.assign(p, { buffDuration: frame.times[frame.steps] * 1000, damageReduction: 0.15 });
   const state = projectedStates(p, frame)!;
   expect(state(frame.steps - 1).damageReduction).toBe(0.15);

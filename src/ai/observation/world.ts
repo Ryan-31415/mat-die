@@ -49,6 +49,7 @@ export interface ProjectilePath {
   forecastError?: ForecastError;
 }
 export interface PredictedPool { ownerId: 1 | 2; x: number; y: number; width: number; height: number; type?: HazardZone['type']; impactTime: number; damage?: number; duration?: number; sourceProjectileId?: string }
+type CoilSnapshot = HazardZone & { pendingDamage: number };
 export interface AIFrame {
   world: AIWorld;
   paths: ProjectilePath[];
@@ -63,7 +64,7 @@ export interface AIFrame {
   forecasts?: AIForecasts;
   environmentErrors: Map<string, ForecastError>;
   coilPaths: Map<string, Float64Array>;
-  coilSnapshots: ReadonlyMap<number, readonly HazardZone[]>;
+  coilSnapshots: ReadonlyMap<number, readonly CoilSnapshot[]>;
   opponentError?: ForecastError;
 }
 export const activeVine = (v: VineShield, now: number) => v.hp > 0 && v.destroyedAt === undefined && now - v.createdAt <= v.duration;
@@ -124,7 +125,7 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
   const destroyedVines = new Set<string>();
   let coils = world.hazardZones.filter(zone => zone.type === 'tesla-coil').map(zone => ({ ...zone }));
   const coilDamage = new Map<string, number>();
-  const coilSnapshots = new Map<number, readonly HazardZone[]>();
+  const coilSnapshots = new Map<number, readonly CoilSnapshot[]>();
   // Step first, so a vine absorbs only one projectile rather than becoming infinite cover.
   for (let step = 1; step <= steps; step++) {
     const t = times[step];
@@ -134,8 +135,8 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
     const contactCoils = coils.length && (!environment || step === 1 || t * 1000 <= environment.horizonMs)
       ? coils.map(coil => {
         const error = environmentErrors.get(coil.id);
-        const point = { ...coil, y: coilPaths.get(coil.id)?.[step - 1] ?? coil.y };
-        return environment && error ? forecastPoint(point, environment, error, t) : point;
+        const point = { ...coil, y: coilPaths.get(coil.id)?.[step - 1] ?? coil.y, pendingDamage: 0 };
+        return environment && error && (error.x || error.y) ? forecastPoint(point, environment, error, t) : point;
       }) : [];
     if (contactCoils.length) coilSnapshots.set(step, contactCoils);
     for (let index = 0; index < paths.length; index++) {
@@ -149,7 +150,8 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
       const p = stepProjectileMotion(simulated[index], world.players[simulated[index].ownerId - 1], sampleNow, motionDt,
         { x: target.x + target.velocityX * sampleTime, y: target.y + target.velocityY * sampleTime, isInvisible: target.isInvisible });
       simulatedTimes[index] = sampleTime;
-      const projected = options ? forecastPoint(p, options.forecasts.projectiles, errors[index], t) : p;
+      const offset = errors[index];
+      const projected = options && (offset.x || offset.y) ? forecastPoint(p, options.forecasts.projectiles, offset, t) : p;
       path.x[step] = projected.x; path.y[step] = projected.y;
       path.returning[step] = p.returnPhase === 'returning' ? 1 : 0;
       if (sampleNow - p.createdAt > p.lifetime) { path.endStep = step - 1; continue; }
@@ -172,7 +174,7 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
         const error = environmentErrors.get(candidate.id);
         const at = forecast && error ? forecastTime(forecast, error, t) : t;
         if (destroyedVines.has(candidate.id) || now + at * 1000 - candidate.createdAt > candidate.duration) continue;
-        const obstacle = forecast && error ? forecastPoint(candidate, forecast, error, t) : candidate;
+        const obstacle = forecast && error && (error.x || error.y) ? forecastPoint(candidate, forecast, error, t) : candidate;
         const contact = getProjectileCollisionTime(projected, previous, obstacle);
         if (contact !== null && contact < vineTime && contact < Math.min(bodyBlockTime, swordTime)) { vine = candidate; vineTime = contact; }
       }
@@ -203,7 +205,9 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
       const coil = coilTime < Math.min(bodyBlockTime, swordTime, vineTime) ? coilCandidate : undefined;
       if (coil) {
         path.coilContacts.push({ coilId: coil.id, step, rawDamage: p.damage });
-        coilDamage.set(coil.id, (coilDamage.get(coil.id) ?? 0) + p.damage);
+        // All candidates see the same hits before this tick's coil removal.
+        coil.pendingDamage += p.damage;
+        coilDamage.set(coil.id, coil.pendingDamage);
         const impact = projectileImpactZone(p);
         if (impact) {
           const size = impact.type === 'blizzard' ? POOL_SIZE.blizzard
