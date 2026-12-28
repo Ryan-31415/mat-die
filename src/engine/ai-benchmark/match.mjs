@@ -17,6 +17,7 @@ const ALL_KEYS_FALSE = keys => BEHAVIOR_KEYS.every(key => !keys[key]);
 function controller(engine, side, agent, timing, trace, versions, behavior, detail) {
   const api = agent.version && versions ? versions[agent.version] : engine;
   const settings = engine.createAISettings(agent.difficulty);
+  if (agent.tacticalFailure) settings.tacticalFailure = agent.tacticalFailure;
   return {
     initial: () => api.createDifficultyRuntime(api.createDifficultySession(agent.seed)),
     reset: previous => api.createDifficultyRuntime(previous.session),

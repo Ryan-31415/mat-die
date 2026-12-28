@@ -1,3 +1,4 @@
+import type { FailureMemory } from '@/ai/stagnation/failure';
 import type { TacticalAdaptation } from '@/ai/navigation/tacticalAdaptation';
 import type { Player } from '@/types/game';
 import type { KeyboardState } from '@/engine/input';
@@ -9,6 +10,8 @@ import type { StagnationMemory } from '@/ai/stagnation/types';
 
 export interface AIMemory {
   stagnation?: StagnationMemory;
+  tacticalFailure?: FailureMemory;
+  attackOpportunity?: boolean;
   goal?: { x: number; y: number };
   goalUntil: number;
   goalSignature: string;

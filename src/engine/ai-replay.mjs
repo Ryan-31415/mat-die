@@ -55,11 +55,12 @@ export async function regenerateReplay({ from, matchId, sourceRoot, aiVersion, o
     'Engine bundle hash mismatch; use --source-root with the original checkout and dependencies');
   const engine = loadEngine(source);
   const versus = metadata.config.matchups === 'versus';
+  const tactical = metadata.config.matchups === 'tactical-comparison';
   for (const agent of [row.p1, row.p2]) {
     assert(Object.hasOwn(engine.CHARACTERS, agent.character), 'Unknown character');
     assert(engine.AI_PRESET_IDS.includes(agent.difficulty), 'Unknown difficulty');
     assert(Number.isInteger(agent.seed) && agent.seed >= 0 && agent.seed <= 0xffffffff, 'Invalid AI seed');
-    assert(agent.version === undefined || (versus && agent.version === 'baseline'), 'Unknown AI version');
+    assert(agent.version === undefined || ((versus || tactical) && agent.version === 'baseline'), 'Unknown AI version');
   }
   assert(Object.hasOwn(engine.MAPS, row.map), 'Unknown map');
   assert(Number.isInteger(row.environmentSeed) && row.environmentSeed >= 0 &&
@@ -67,14 +68,15 @@ export async function regenerateReplay({ from, matchId, sourceRoot, aiVersion, o
   assert(!versus || Number(row.p1.version === 'baseline') + Number(row.p2.version === 'baseline') === 1,
     'Versus match must contain exactly one baseline agent');
   let versions;
-  if (versus) {
-    assert(aiVersion, 'Versus replay requires --ai-version with the original baseline checkout or bundle');
+  if (versus || tactical && (row.p1.version === 'baseline' || row.p2.version === 'baseline')) {
+    assert(aiVersion, versus ? 'Versus replay requires --ai-version with the original baseline checkout or bundle'
+      : 'Tactical comparison replay requires --ai-version for a baseline agent');
     assert(typeof metadata.aiVersionSha256 === 'string', 'Missing baseline bundle hash');
     const baseline = await loadAIVersion(aiVersion);
     assert.equal(baseline.bundleSha256, metadata.aiVersionSha256, 'Baseline AI bundle hash mismatch');
     versions = { baseline: baseline.api };
   } else {
-    assert(!aiVersion, '--ai-version is only valid for versus matches');
+    assert(!aiVersion, '--ai-version is only valid when the selected match uses a baseline AI');
   }
 
   // The original tick count also bounds an originally unlimited round, so a

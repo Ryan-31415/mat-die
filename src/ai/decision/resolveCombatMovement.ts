@@ -26,7 +26,7 @@ export function resolveCombatMovement({
   frame, player, id, traits, evaluated, best, evaluate, combat, profile,
 }: CombatMovement) {
   const couplingStarted = profile ? performance.now() : 0;
-  let coupledRisk: number | undefined;
+  let coupledMotion: Candidate | undefined;
   let coilDecision: AIDecision['coilDecision'];
   const coilId = id === 'hunter' ? singleCoilSurvivalContext(frame, player) : undefined;
   if (combat.alternatives.length > 1 || coilId) {
@@ -85,7 +85,7 @@ export function resolveCombatMovement({
       }
     }
     combat = { ...combat, ...selected.proposal };
-    coupledRisk = selected.motion.risk;
+    coupledMotion = selected.motion;
   }
   const finalAction = combat.action;
   const changedMovement = finalAction.direction !== best.action.direction || finalAction.jump !== best.action.jump || finalAction.drop !== best.action.drop;
@@ -93,9 +93,10 @@ export function resolveCombatMovement({
     id === 'scientist' && (combat.skill || player.isChargingSkill);
   // Re-evaluation must not consume another personality/noise sample. Combat
   // proposals are immutable; the reported risk belongs to the executed intent.
-  const finalRisk = coupledRisk ?? (changedSkillMotion ? evaluate(finalAction, combat.skill, false).risk
-    : changedMovement ? evaluated.find(c => c.action.direction === finalAction.direction && c.action.jump === finalAction.jump && c.action.drop === finalAction.drop)?.risk
-      ?? evaluate(finalAction, combat.skill, false).risk : best.risk);
+  const finalMotion = coupledMotion ?? (changedSkillMotion ? evaluate(finalAction, combat.skill, false)
+    : changedMovement ? evaluated.find(c => c.action.direction === finalAction.direction && c.action.jump === finalAction.jump && c.action.drop === finalAction.drop)
+      ?? evaluate(finalAction, combat.skill, false) : best);
+  const finalRisk = finalMotion.risk;
   if (profile) profile('combatCoupling', performance.now() - couplingStarted);
-  return { combat, finalAction, changedSkillMotion, finalRisk, coilDecision };
+  return { combat, finalAction, changedSkillMotion, finalRisk, finalMotion, coilDecision };
 }

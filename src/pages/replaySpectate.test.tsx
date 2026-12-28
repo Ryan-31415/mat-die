@@ -163,6 +163,27 @@ describe('Spectate replay', () => {
     expect(screen.getByText('P2: 전략적 대기')).toBeTruthy();
   });
 
+  it('seeks to applied tactical inputs and distinguishes an expired retry from progress', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    const shot = { kind: 'missed-opportunity', mode: 'recheck' };
+    loadReplay({ ...syntheticReplay(600), stagnationEvents: [[], [
+      { tick: 60, kind: 'static', failure: { ...shot, phase: 'applied' } },
+      { tick: 132, kind: 'static', failure: { ...shot, phase: 'expired' } },
+      { tick: 200, kind: 'normal', failure: { kind: 'oscillation', mode: 'move', phase: 'improved' } },
+    ]] });
+    await flushAsync();
+    fireEvent.click(screen.getByText('전술적 교착 기록 (AI 관측 기준)'));
+    const seek = (name: RegExp, tick: number) => {
+      fireEvent.click(screen.getByRole('button', { name }));
+      act(() => { vi.advanceTimersByTime(100); });
+      expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(tick));
+    };
+    seek(/공격 기회 상실.*공격 재검토.*입력 적용/, 60);
+    seek(/공격 재검토.*진전 없이 종료/, 132);
+    seek(/반복 이동.*이동 목표 변경.*진전 확인/, 200);
+  });
+
   it('rejects malformed replays with a visible error', async () => {
     vi.useFakeTimers();
     openReplay();

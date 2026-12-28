@@ -1,5 +1,5 @@
 import { LOGIC_TICK_MS } from '@/engine/round';
-import { STAGNATION_LABELS, stagnationAt, type StagnationEvents } from '@/engine/spectate/stagnation';
+import { FAILURE_LABELS, FAILURE_MODES, FAILURE_PHASES, STAGNATION_LABELS, stagnationAt, type StagnationEvents } from '@/engine/spectate/stagnation';
 
 interface Props {
   events: StagnationEvents;
@@ -26,6 +26,14 @@ export default function StagnationTimeline({ events, ticks, tick, truncated, see
               width: (100 * ((sideEvents[j + 1]?.tick ?? ticks) - event.tick) / Math.max(1, ticks)) + '%' }}
             onClick={() => onSeek(event.tick)}/>)}
       </div>
+      {sideEvents.some(event => event.failure) && <ol className="max-h-28 overflow-auto">
+        {sideEvents.filter(event => event.failure).map(event => <li key={event.tick}>
+          <button type="button" disabled={seeking} onClick={() => onSeek(event.tick)}>
+            {(event.tick * LOGIC_TICK_MS / 1000).toFixed(1)}초 · {FAILURE_LABELS[event.failure!.kind]}
+            {event.failure?.mode && ' · ' + FAILURE_MODES[event.failure.mode]} · {FAILURE_PHASES[event.failure!.phase]}
+          </button>
+        </li>)}
+      </ol>}
     </div>)}
   </details>;
 }

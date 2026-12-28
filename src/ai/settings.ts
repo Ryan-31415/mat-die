@@ -49,11 +49,14 @@ export interface AIParameters {
 export interface AISettings {
   /** Internal comparison switch; normal gameplay defaults to enabled. */
   stagnationEnabled?: boolean;
+  /** Defaults to active. Internal off/observe modes preserve the B policy. */
+  tacticalFailure?: 'off' | 'observe' | 'active';
   difficulty: AIPreset | 'custom'; lastPreset: AIPreset; parameters: AIParameters;
   traits: Record<AITrait, { automatic: boolean; value: number }>;
 }
 export interface AIDecisionOptions {
   parameters: AIParameters; traits: AITraits; random: () => number; stagnationEnabled?: boolean;
+  tacticalFailure?: AISettings['tacticalFailure'];
   /** Independent preview of the current RNG state; only the chosen plan consumes draws. */
   randomPreview?: () => () => number;
 }

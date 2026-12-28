@@ -52,7 +52,7 @@ export function createSpectateSession(input: SpectateConfig) {
       current.inputs[i].push(keyMask(state.keys));
       if (state.memory?.stagnation) {
         current.stagnationEvents ??= [[], []];
-        if (!recordStagnationEvent(current.stagnationEvents[i], current.inputs[i].length, state.memory.stagnation)) current.stagnationTruncated = true;
+        if (!recordStagnationEvent(current.stagnationEvents[i], current.inputs[i].length, state.memory.stagnation, state.memory.tacticalFailure)) current.stagnationTruncated = true;
       }
       return { keys: state.keys, state };
     },
