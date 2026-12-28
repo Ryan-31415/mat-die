@@ -1,9 +1,12 @@
 import { PLAYER_SIZE, type Player } from '@/types/game';
 import type { AIParameters, AITraits } from '@/types/ai';
 import type { AIFrame } from '@/ai/observation/world';
-import type { Strategy } from '@/ai/difficulty/state';
-import { hazardRisk, navigationGoal, support, type Point } from '@/ai/navigation/navigation';
-import { CONFIRM_MS, DEEP_MS, type StagnationMemory, type StagnationSample } from './types';
+import type { OpponentModel } from '@/ai/difficulty/learning';
+import { contactSnapshot, observeDamage } from './contact';
+import type { FailureSample } from './failure';
+import type { AIMemory, Strategy } from '@/ai/difficulty/state';
+import { hazardRisk, isMelee, navigationGoal, support, type Point } from '@/ai/navigation/navigation';
+import { CONFIRM_MS, DEEP_MS, SAMPLE_MS, type StagnationMemory, type StagnationSample } from './types';
 
 export function observeStagnation(frame: AIFrame, player: Player, opponent: Player, parameters: AIParameters, trace?: import('@/ai/decision/trace').DecisionTrace): StagnationSample {
   const { now, roundTimeRemaining } = frame.world;
@@ -27,6 +30,51 @@ export function observeStagnation(frame: AIFrame, player: Player, opponent: Play
   return { now, x: player.x, y: player.y, enemyX: opponent.x, enemyY: opponent.y,
     health: player.health, enemyHealth, ownThreat, enemyThreat,
     distance: Math.hypot(player.x - opponent.x, player.y - opponent.y), waiting };
+}
+
+// predictOpponent clamps a past jump time to zero. Only reconsider that assumption
+// after multiple grounded observations. The learned model itself stays intact.
+function overdueJump(model: OpponentModel, now: number, self: Player, enemy: Player) {
+  return self.isGrounded && enemy.isGrounded && Math.abs(self.y - enemy.y) < PLAYER_SIZE &&
+    model.jumpCadenceCount >= 3 && model.lastJumpAt !== undefined && model.jumpInterval > 0 &&
+    now - model.lastJumpAt - model.jumpInterval >= 2 * SAMPLE_MS;
+}
+
+export function observeFailure(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel,
+  previous: AIMemory | undefined, stagnation: StagnationMemory, strategy: Strategy, protectedGoal: boolean, allowMelee = true, exactZones = true): FailureSample {
+  const { now, platforms } = frame.world;
+  const observation = stagnation.last;
+  const constrained = player.isFrozen || player.isStunned || player.rootDuration > 0 ||
+    player.isFlying || player.isDashing || player.isEvading || player.isHacked ||
+    Math.abs(player.knockbackVelocityX) > 1 || Math.abs(player.knockbackVelocityY) > 1;
+  const prior = previous?.tacticalFailure?.last.world;
+  const damage = observeDamage(frame.world, prior, player, allowMelee, exactZones);
+  const enemyDamage = observation.enemyHealth === undefined ? undefined : observeDamage(frame.world, prior, opponent, allowMelee, exactZones);
+  const exposed = frame.zones.some(z => z.ownerId !== player.id && hazardRisk(player, z) > 0) ||
+    frame.world.lightningStrikes.some(s => !s.struck && Math.abs(player.x - s.x) < 80);
+  return {
+    now, x: player.x, y: player.y, distance: observation.distance,
+    platform: player.isGrounded ? support(player, platforms)?.id : undefined,
+    health: player.health / player.maxHealth,
+    enemyHealth: observation.enemyHealth === undefined ? undefined : observation.enemyHealth / opponent.maxHealth,
+    mana: player.mana,
+    cooldown: player.attackCooldownRemaining,
+    strategy,
+    waiting: observation.waiting || protectedGoal ||
+      (strategy === 'kite' && player.mana < player.character!.skill.manaCost &&
+        player.mana > (previous?.tacticalFailure?.last.mana ?? player.mana)),
+    constrained,
+    exposed: exposed || observation.enemyThreat,
+    world: contactSnapshot(frame.world), damage, enemyDamage, ongoingDamage: player.isPoisoned || player.isBurning,
+    ownAttack: player.isAttacking || player.attackCooldownRemaining > (previous?.tacticalFailure?.last.cooldown ?? Infinity),
+    ownPayload: observation.ownThreat || previous?.tacticalFailure?.last.ownAttack === true,
+    enemyControlled: opponent.isFrozen || opponent.isStunned || opponent.rootDuration > 0,
+    opportunity: previous?.attackOpportunity === true && player.attackCooldownRemaining <= frame.world.deltaTime,
+    overdueJump: !isMelee(player.character!.id) && overdueJump(model, now, player, opponent),
+    outOfRange: observation.distance > player.character!.attackRange + PLAYER_SIZE / 2,
+    stationary: stagnation.kind === 'static' && player.isGrounded && opponent.isGrounded,
+    contactAt: stagnation.lastContactAt,
+  };
 }
 
 export function stagnationPressure(memory: StagnationMemory | undefined, frame: AIFrame, player: Player,

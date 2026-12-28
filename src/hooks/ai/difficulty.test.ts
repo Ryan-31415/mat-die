@@ -216,7 +216,16 @@ describe('difficulty scheduling and compatibility', () => {
         w.players[1], createOpponentModel(), undefined, { parameters: settings.parameters, traits: NEUTRAL_AI_TRAITS, random: () => 0.5 });
       const runtime = stepDifficulty(w, settings, createDifficultyRuntime(createDifficultySession(731)));
       expect(runtime.keys).toEqual(legacy.keys);
-      expect(runtime.memory).toEqual(legacy.memory);
+      // The restricted path stores the perceived form, which has different
+      // default fields from the raw-world observer used as the reference.
+      const withoutContactSnapshot = (memory: typeof runtime.memory) => {
+        if (!memory?.tacticalFailure) return memory;
+        return { ...memory, tacticalFailure: {
+          ...memory.tacticalFailure, last: { ...memory.tacticalFailure.last, world: undefined },
+        } };
+      };
+      expect(runtime.memory?.tacticalFailure?.last.world?.now).toBe(w.now);
+      expect(withoutContactSnapshot(runtime.memory)).toEqual(withoutContactSnapshot(legacy.memory));
       expect(resolveTraits(settings, runtime.session)).toEqual(NEUTRAL_AI_TRAITS);
     }
   });

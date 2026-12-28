@@ -94,6 +94,35 @@ describe('spectate engine', () => {
     while (!playback.ended) playback.step();
     expect(playback.verify()).toBe(true);
   }, 120000);
+  it('reduces the reported stall against the B policy and replays the applied intervention', () => {
+    const config = defaultConfig();
+    config.seed = 152023400;
+    config.characters = ['ice-mage', 'hacker'];
+    config.maxRounds = 1;
+    config.ai = [selectAIPreset(config.ai[0], 'perfect'), selectAIPreset(config.ai[1], 'perfect')];
+    const play = () => {
+      const session = createSpectateSession(config);
+      const tracker = createMatchStagnation(session.state);
+      for (let i = 0; i < 3600 && session.state.isRoundActive; i++) {
+        session.step();
+        recordMatchStagnation(tracker, session.state);
+      }
+      return { session, metrics: matchStagnationSummary(tracker)! };
+    };
+    const { session, metrics } = play();
+    for (const ai of config.ai) ai.tacticalFailure = 'off';
+    const baseline = play().metrics;
+    expect(metrics.nonStrategicRate).toBeLessThan(baseline.nonStrategicRate);
+    expect(metrics.nonStrategicMs).toBeLessThan(baseline.nonStrategicMs);
+    expect(metrics.longestStagnationMs).toBeLessThan(baseline.longestStagnationMs);
+    const replay = parseReplay(JSON.parse(JSON.stringify(session.replay())));
+    expect(replay.rounds[0].stagnationEvents?.flat().some(event =>
+      event.failure?.phase === 'applied' && event.failure.mode === 'recheck')).toBe(true);
+    const playback = createPlaybackRound(replay, 0);
+    while (!playback.ended) playback.step();
+    expect(playback.verify()).toBe(true);
+  }, 60_000);
+
   it('checks partial schema 1 tick counts, winner and final health', () => {
     const ticks = 60;
     const legacy = { schemaVersion: 1, map: 'default', environmentSeed: 731,

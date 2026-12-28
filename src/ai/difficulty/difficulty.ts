@@ -15,7 +15,8 @@ import { createPerceptionMemory,perceiveWorld,type PerceptionMemory } from '@/ai
 import { gaussian,seededRandom } from '@/ai/difficulty/random';
 import type { AIMemory } from '@/ai/difficulty/state';
 import { prepareAIFrame,type AIWorld } from '@/ai/observation/world';
-import { confirmStagnationInput } from '@/ai/stagnation/tracker';
+import { confirmFailureInput } from '@/ai/stagnation/failure';
+import { movementKeys, confirmStagnationInput } from '@/ai/stagnation/tracker';
 
 export type AITimingObserver = (phase: 'perception' | 'learning' | 'frame' | 'decision' | 'input', durationMs: number) => void;
 
@@ -127,14 +128,16 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     const traits = resolveTraits(settings, previous.session);
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
-    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, { parameters, traits, random: rng.next, randomPreview: () => seededRandom(rng.state()).next, stagnationEnabled: settings.stagnationEnabled }, diagnosePosition, internalProfile, trace);
+    const policy = { parameters, traits, tacticalFailure: settings.tacticalFailure, stagnationEnabled: settings.stagnationEnabled };
+    const decision = decideAI(frame, latest.players[observerId - 1], model, memory, {
+      ...policy, random: rng.next, randomPreview: () => seededRandom(rng.state()).next,
+    }, diagnosePosition, internalProfile, trace);
     if (capture) {
       const observed = latest, prior = memory, learned = model;
       capture(() => {
         const replay = seededRandom(seed);
         const decision = decideAI(prepareAIFrame(observed, { forecasts, random: replay.next }), observed.players[observerId - 1],
-          learned, prior, { parameters, traits, random: replay.next, randomPreview: () => seededRandom(replay.state()).next,
-            stagnationEnabled: settings.stagnationEnabled });
+          learned, prior, { ...policy, random: replay.next, randomPreview: () => seededRandom(replay.state()).next });
         return { decision, randomState: replay.state() };
       }, { decision, randomState: rng.state() });
     }
@@ -172,6 +175,14 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     });
     inputs = flushInputs(inputs, keys, activeTime, trace);
     if (profile) profile('input', performance.now() - inputStarted);
+  }
+  if (memory?.tacticalFailure?.trial) {
+    const state = memory.tacticalFailure;
+    const confirmed = confirmFailureInput(state, movementKeys(keys, observerId), world.now, observerId === 1 ? keys.f : keys.shift);
+    if (confirmed !== state) {
+      memory = { ...memory, tacticalFailure: confirmed };
+      trace?.('input', { stage: 'tactical-failure', result: 'applied', now: world.now, kind: confirmed.trial?.kind });
+    }
   }
   if (memory?.stagnation?.pendingAttempt) {
     const confirmed = confirmStagnationInput(memory.stagnation, keys, observerId, world.now);

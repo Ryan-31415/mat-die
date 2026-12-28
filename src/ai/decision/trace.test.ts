@@ -18,30 +18,42 @@ describe('optional decision evidence', () => {
         sandstormDirection: 'right', sandstormTimer: 0, lightningStrikes: [], soulZones: [], vineShields: [],
       };
       const settings = createAISettings(tier);
+      settings.tacticalFailure = 'active';
       settings.parameters.information = { ...settings.parameters.information, attackCooldowns: false };
       const [first, second] = fixture.players;
       const changed: AIWorld = { ...fixture, players: side === 1
         ? [first, { ...second, attackCooldownRemaining: 9999 }]
         : [{ ...first, attackCooldownRemaining: 9999 }, second] };
       let replayed = 0;
-      const run = (source: AIWorld, collect: boolean) => {
+      const run = (source: AIWorld, collect: boolean, mode = settings.tacticalFailure) => {
         let state = createDifficultyRuntime(createDifficultySession(731));
-        const events: unknown[] = [];
-        for (let i = 0; i < 48; i++) {
-          state = stepDifficulty({ ...source, now: source.now + i * source.deltaTime }, settings, state, side,
+        // Compare the full trace, but only replay the last captured decision
+        // so the matured fixture does not rerun the planner on every tick.
+        let verifyLastReplay: (() => void) | undefined;
+        const events: { stage: string; event: Record<string, unknown> }[] = [];
+        for (let i = 0; i < (tier === 'perfect' ? 230 : 48); i++) {
+          state = stepDifficulty({ ...source, now: source.now + i * source.deltaTime }, { ...settings, tacticalFailure: mode }, state, side,
             undefined, undefined, undefined, collect ? (stage, event) => events.push({ stage, event }) : undefined,
             collect ? (replay, expected) => {
               replayed++;
-              expect(replay()).toEqual(expected);
+              verifyLastReplay = () => expect(replay()).toEqual(expected);
             } : undefined);
         }
+        verifyLastReplay?.();
         return { state, events };
       };
       const traced = run(fixture, true);
       expect(replayed).toBeGreaterThan(0);
+      const decisions = traced.events.filter(entry => entry.stage === 'decision');
+      expect(decisions).toHaveLength(replayed);
+      expect(decisions.every(({ event }) => Array.isArray(event.candidates) && event.tacticalFailure)).toBe(true);
       expect(traced.state).toEqual(run(fixture, false).state);
       expect(run(changed, true)).toEqual(traced);
-      expect(traced.events).toEqual(expect.arrayContaining([expect.objectContaining({ stage: 'decision' })]));
+      const observed = run(fixture, false, 'observe').state;
+      const off = run(fixture, false, 'off').state;
+      expect(observed.keys).toEqual(off.keys);
+      expect(observed.inputs).toEqual(off.inputs);
+      expect(observed.session.randomState).toBe(off.session.randomState);
     }
   });
 });

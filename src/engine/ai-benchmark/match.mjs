@@ -17,6 +17,7 @@ const ALL_KEYS_FALSE = keys => BEHAVIOR_KEYS.every(key => !keys[key]);
 function controller(engine, side, agent, timing, trace, versions, behavior, detail) {
   const api = agent.version && versions ? versions[agent.version] : engine;
   const settings = engine.createAISettings(agent.difficulty);
+  if (agent.tacticalFailure) settings.tacticalFailure = agent.tacticalFailure;
   return {
     initial: () => api.createDifficultyRuntime(api.createDifficultySession(agent.seed)),
     reset: previous => api.createDifficultyRuntime(previous.session),
@@ -135,7 +136,7 @@ function runMatch(engine, job, versions, detail) {
     records[id] = BEHAVIOR_KEYS.reduce((mask, key, bit) => keys[key] ? mask | 1 << bit : mask, 0);
   }));
   const started = performance.now();
-  const stagnation = createMatchStagnation(game.state);
+  const stagnation = createMatchStagnation(game.state, job.stagnationV2 ? engine.benchmarkPosition : undefined);
   while (game.state.isRoundActive && game.tick < limit) {
     const before = detail ? game.state : undefined;
     detail?.begin(game.tick + 1);

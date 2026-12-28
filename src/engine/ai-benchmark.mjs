@@ -70,10 +70,13 @@ async function selfTest(source, engine) {
     assert(player.aiTiming.decision.totalMs >= 0);
     const timing = player.aiTiming;
     assert(timing.goal.count <= player.decisions);
-    assert(timing.movementSelection.count <= timing.goal.count);
+    // Frozen/stunned observations can end before planning. Each finalized
+    // decision evaluates the ordinary plan and at most one counterfactual.
+    assert(timing.finalization.count <= timing.goal.count);
+    assert(timing.movementSelection.count >= timing.finalization.count);
+    assert(timing.movementSelection.count <= timing.finalization.count * 2);
     assert.equal(timing.combatSelection.count, timing.movementSelection.count);
     assert.equal(timing.combatCoupling.count, timing.movementSelection.count);
-    assert.equal(timing.finalization.count, timing.movementSelection.count);
     assert(timing.candidateEvaluation.count >= timing.movementSelection.count * 3);
     for (const phase of AI_INTERNAL_TIMING_PHASES) {
       assert.equal(timing[phase].histogram.reduce((sum, n) => sum + n, 0), timing[phase].count);
