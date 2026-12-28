@@ -8,9 +8,10 @@ function attackLine(player: Player, enemy: Player, platforms: AIWorld['platforms
   const facing = { ...player, facingRight: enemy.x >= player.x };
   const melee = basicMeleeGeometry(facing);
   if (melee) return playerOverlapsRect(enemy, melee);
-  const start = { x: player.x + PLAYER_SIZE / 2, y: player.y + PLAYER_SIZE / 2 };
+  const center = { x: player.x + PLAYER_SIZE / 2, y: player.y + PLAYER_SIZE / 2 };
   return basicProjectileLaunches(facing, player.character.attackDamage).some(shot => {
     const shape = projectileProperties(shot.type);
+    const start = { x: center.x - shape.width / 2, y: center.y - shape.height / 2 };
     if (!shot.velocityX) return false;
     const travel = Math.min(shape.lifetime / 1000, player.character!.attackRange / Math.abs(shot.velocityX));
     const target = { x: enemy.x, y: enemy.y, width: PLAYER_SIZE, height: PLAYER_SIZE };

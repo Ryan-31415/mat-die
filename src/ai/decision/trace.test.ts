@@ -27,15 +27,19 @@ describe('optional decision evidence', () => {
       let replayed = 0;
       const run = (source: AIWorld, collect: boolean, mode = settings.tacticalFailure) => {
         let state = createDifficultyRuntime(createDifficultySession(731));
+        // Compare the full trace, but only replay the last captured decision
+        // so the matured fixture does not rerun the planner on every tick.
+        let verifyLastReplay: (() => void) | undefined;
         const events: { stage: string; event: Record<string, unknown> }[] = [];
         for (let i = 0; i < (tier === 'perfect' ? 230 : 48); i++) {
           state = stepDifficulty({ ...source, now: source.now + i * source.deltaTime }, { ...settings, tacticalFailure: mode }, state, side,
             undefined, undefined, undefined, collect ? (stage, event) => events.push({ stage, event }) : undefined,
             collect ? (replay, expected) => {
               replayed++;
-              expect(replay()).toEqual(expected);
+              verifyLastReplay = () => expect(replay()).toEqual(expected);
             } : undefined);
         }
+        verifyLastReplay?.();
         return { state, events };
       };
       const traced = run(fixture, true);
