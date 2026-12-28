@@ -136,7 +136,7 @@ function runMatch(engine, job, versions, detail) {
     records[id] = BEHAVIOR_KEYS.reduce((mask, key, bit) => keys[key] ? mask | 1 << bit : mask, 0);
   }));
   const started = performance.now();
-  const stagnation = createMatchStagnation(game.state);
+  const stagnation = createMatchStagnation(game.state, job.stagnationV2 ? engine.benchmarkPosition : undefined);
   while (game.state.isRoundActive && game.tick < limit) {
     const before = detail ? game.state : undefined;
     detail?.begin(game.tick + 1);

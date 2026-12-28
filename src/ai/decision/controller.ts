@@ -15,7 +15,7 @@ import { archerShotOutcome,type ArcherShotOutcome } from '@/ai/tactics/archerSho
 
 import { canAdoptStagnationPlan, observeFailure, observeStagnation, stagnationGoal, stagnationPressure } from '@/ai/stagnation/policy';
 import { movementKeys, trackStagnation } from '@/ai/stagnation/tracker';
-import { rejectPlan, rejectedPlan, trackFailure } from '@/ai/stagnation/failure';
+import { rejectPlan, rejectedPlan, trackFailure, recordFailureValue, type PositionValue } from '@/ai/stagnation/failure';
 import { compareFailurePlan, failurePlan } from '@/ai/stagnation/alternatives';
 import { ATTEMPT_MS, type StagnationKind } from '@/ai/stagnation/types';
 
@@ -101,11 +101,13 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const failureMode = options?.tacticalFailure ?? 'active';
   const failure = stagnation && failureMode !== 'off'
     ? trackFailure(previous?.tacticalFailure, observeFailure(frame, player, opponent, model,
-      previous, stagnation, strategy, protectedGoal || ninjaSpacing), player.character.attackCooldown) : undefined;
+      previous, stagnation, strategy, protectedGoal || ninjaSpacing,
+      parameters.information.meleeHitboxes && parameters.hiddenAttacks !== 'none',
+      parameters.estimation.properties.mode === 'exact'), player.character.attackCooldown) : undefined;
   if (failure) memory.tacticalFailure = failure;
   else delete memory.tacticalFailure;
   const kind = failure?.trial?.kind ?? failure?.kind;
-  const defensive = kind === 'repeated-hit' || kind === 'losing-exchange' ||
+  const defensive = kind === 'pressure' || kind === 'repeated-hit' || kind === 'losing-exchange' ||
     kind === 'retreat' && (failure?.trial?.sample.exposed ?? failure?.last.exposed ?? false);
   // Only the difficulty runner supplies a reversible random stream and
   // confirms which inputs actually reach the engine.
@@ -268,6 +270,14 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   let tacticalRetained = failure?.trial?.mode === 'recheck';
   let goal = selectedGoal.goal;
   let chosenPlan: ReturnType<typeof plan>;
+  let positionValue: PositionValue | undefined;
+  const recordPositionValue = (ordinary: ReturnType<typeof plan>) => {
+    if (!failure) return;
+    const { risk, incoming, outgoing } = ordinary.evaluated[0];
+    const attack = player.attackCooldownRemaining <= 0 && ordinary.combat.attack &&
+      ordinary.finalAction.direction === 0 && !ordinary.finalAction.jump && !ordinary.finalAction.drop;
+    positionValue = { risk, incoming, outgoing, attack };
+  };
   if (proposal || legacy) {
     // Both plans see the same initial RNG stream. Gameplay uses a seeded preview;
     // callers without a preview share a tape and may consume the longer trial.
@@ -285,6 +295,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     chosenPlan = baseline.result;
     let consumed = baseline.draws;
     const ordinary = baseline.result;
+    recordPositionValue(ordinary);
     const emergency = ordinary.coilDecision || ordinary.evaluated[0].risk >= 35 || ordinary.evaluated[0].incoming >= player.health;
     if (active && emergency) {
       // The original policy may already have found a different safe dodge
@@ -299,17 +310,24 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (proposal && ordinary.finalRisk < 35) {
       const candidate = trial(proposal, true);
       const next = candidate.result;
+      const counter = next.combat.attack && !ordinary.combat.attack;
       const comparison = tacticalProposal && failure ? compareFailurePlan(ordinary.finalMotion,
-        next.finalMotion, player, proposal, failure, defensive) : undefined;
+        next.finalMotion, player, proposal, failure, defensive, counter) : undefined;
       const changed = ordinary.finalAction.direction !== next.finalAction.direction ||
         ordinary.finalAction.jump !== next.finalAction.jump || ordinary.finalAction.drop !== next.finalAction.drop;
       const preservesCombat = (!ordinary.combat.attack || next.combat.attack) &&
         (!ordinary.combat.skill || next.combat.skill) && (!ordinary.combat.ultimate || next.combat.ultimate);
       if (comparison) tacticalRetained = !!failure?.trial && comparison.safe && !changed && !next.coilDecision;
-      const adopt = comparison ? preservesCombat && !next.coilDecision && (tacticalProposal.mode === 'recheck'
+      const stopsApproach = defensive && strategy === 'approach' && ordinary.finalAction.direction !== 0 &&
+        next.finalAction.direction === 0 && !next.finalAction.jump && !next.finalAction.drop;
+      const advances = comparison && comparison.progress >= 4 && comparison.improvesCombat &&
+        next.finalAction.direction !== 0 && next.finalRisk <= ordinary.finalRisk;
+      const supported = comparison?.supported &&
+        (!(stopsApproach || kind === 'pressure') || comparison.safer || counter || advances);
+      const adopt = comparison ? supported && preservesCombat && !next.coilDecision && (tacticalProposal.mode === 'recheck'
         ? comparison.safe && next.finalRisk <= ordinary.finalRisk && next.combat.attack && !ordinary.combat.attack
         : comparison.adopt && changed) : canAdoptStagnationPlan(ordinary.finalRisk, next.finalRisk);
-      if (comparison) trace?.('movement', { stage: 'tactical-failure', ...comparison, changed, kind, adopt,
+      if (comparison) trace?.('movement', { stage: 'tactical-failure', ...comparison, changed, kind, adopt, supported, counter,
         mode: tacticalProposal?.mode, preservesCombat,
         baselineRisk: ordinary.finalRisk, candidateRisk: next.finalRisk, goal: proposal });
       if (adopt) {
@@ -327,7 +345,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       memory.stagnation.pendingAttempt = undefined;
       memory.stagnation.retryAt = now + 600;
     }
-  } else chosenPlan = plan(goal, false);
+  } else {
+    chosenPlan = plan(goal, false);
+    recordPositionValue(chosenPlan);
+  }
   const { evaluate, forecastHorizon, targetAt, currentPlatform, evaluated, best, priorMovement, sameMovementGoal, forcedMovement,
     allowLongRange, combat, finalAction, changedSkillMotion, finalRisk, finalMotion, coilDecision,
     burstDue, beforeBurstFacing, archerShots, selectedArcherShot } = chosenPlan;
@@ -370,13 +391,16 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       memory.tacticalFailure = { ...failure, outcome: undefined, trial: failure.trial
         ? { ...failure.trial, movement }
         : { ...tacticalProposal, kind: failure.kind!, strength: failure.strength, until: now + ATTEMPT_MS,
-          selectedAt: now, movement, sample: failure.last } };
+          selectedAt: now, movement, sample: { ...failure.last, world: undefined, value: positionValue } } };
     } else if (!tacticalRetained && (failure.trial || tacticalProposal)) {
       memory.tacticalFailure = { ...failure, trial: undefined, retryAt: now + 600,
         outcome: failure.trial ? 'interrupted' : failure.outcome,
         rejected: tacticalProposal ? rejectPlan(failure.rejected, tacticalProposal, now + 1800,
           failure.trial?.appliedAt !== undefined) : failure.rejected };
     }
+  }
+  if (memory.tacticalFailure && positionValue) {
+    memory.tacticalFailure = recordFailureValue(memory.tacticalFailure, positionValue);
   }
   if (failure) {
     memory.attackOpportunity = finalMotion.outgoing > 0 || !!selectedArcherShot && selectedArcherShot.kind === 'enemy';
@@ -388,6 +412,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     ...(failure ? { tacticalFailure: {
       kind, strength: failure.trial?.strength ?? failure.strength, mode: memory.tacticalFailure?.trial?.mode,
       misses: failure.misses.length, hits: failure.hits.length, waiting: failure.last.waiting, constrained: failure.last.constrained,
+      damage: failure.last.damage, positionValue,
       overdueJump: failure.last.overdueJump, outOfRange: failure.last.outOfRange, readyMs: now - failure.readySince,
       adopted: tacticalAdopted, retained: tacticalRetained, appliedAt: failure.trial?.appliedAt, outcome: memory.tacticalFailure?.outcome,
     } } : {}),

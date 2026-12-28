@@ -2,6 +2,7 @@ import { PLAYER_SIZE, type Player } from '@/types/game';
 import type { AIParameters, AITraits } from '@/types/ai';
 import type { AIFrame } from '@/ai/observation/world';
 import type { OpponentModel } from '@/ai/difficulty/learning';
+import { contactSnapshot, observeDamage } from './contact';
 import type { FailureSample } from './failure';
 import type { AIMemory, Strategy } from '@/ai/difficulty/state';
 import { hazardRisk, isMelee, navigationGoal, support, type Point } from '@/ai/navigation/navigation';
@@ -40,15 +41,17 @@ function overdueJump(model: OpponentModel, now: number, self: Player, enemy: Pla
 }
 
 export function observeFailure(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel,
-  previous: AIMemory | undefined, stagnation: StagnationMemory, strategy: Strategy, protectedGoal: boolean): FailureSample {
+  previous: AIMemory | undefined, stagnation: StagnationMemory, strategy: Strategy, protectedGoal: boolean, allowMelee = true, exactZones = true): FailureSample {
   const { now, platforms } = frame.world;
   const observation = stagnation.last;
   const constrained = player.isFrozen || player.isStunned || player.rootDuration > 0 ||
     player.isFlying || player.isDashing || player.isEvading || player.isHacked ||
     Math.abs(player.knockbackVelocityX) > 1 || Math.abs(player.knockbackVelocityY) > 1;
-  const environmentalExposure = frame.zones.some(z => z.ownerId !== player.id && hazardRisk(player, z) > 0) ||
-    frame.world.lightningStrikes.some(s => Math.abs(player.x - s.x) < 80) ||
-    !support(player, platforms) && !player.isGrounded;
+  const prior = previous?.tacticalFailure?.last.world;
+  const damage = observeDamage(frame.world, prior, player, allowMelee, exactZones);
+  const enemyDamage = observation.enemyHealth === undefined ? undefined : observeDamage(frame.world, prior, opponent, allowMelee, exactZones);
+  const exposed = frame.zones.some(z => z.ownerId !== player.id && hazardRisk(player, z) > 0) ||
+    frame.world.lightningStrikes.some(s => !s.struck && Math.abs(player.x - s.x) < 80);
   return {
     now, x: player.x, y: player.y, distance: observation.distance,
     platform: player.isGrounded ? support(player, platforms)?.id : undefined,
@@ -61,8 +64,8 @@ export function observeFailure(frame: AIFrame, player: Player, opponent: Player,
       (strategy === 'kite' && player.mana < player.character!.skill.manaCost &&
         player.mana > (previous?.tacticalFailure?.last.mana ?? player.mana)),
     constrained,
-    exposed: environmentalExposure || observation.enemyThreat,
-    opponentContact: observation.enemyThreat && !environmentalExposure,
+    exposed: exposed || observation.enemyThreat,
+    world: contactSnapshot(frame.world), damage, enemyDamage, ongoingDamage: player.isPoisoned || player.isBurning,
     ownAttack: player.isAttacking || player.attackCooldownRemaining > (previous?.tacticalFailure?.last.cooldown ?? Infinity),
     ownPayload: observation.ownThreat || previous?.tacticalFailure?.last.ownAttack === true,
     enemyControlled: opponent.isFrozen || opponent.isStunned || opponent.rootDuration > 0,

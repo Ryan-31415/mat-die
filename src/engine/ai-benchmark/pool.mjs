@@ -4,7 +4,7 @@ import { Worker } from 'node:worker_threads';
 import { performance } from 'node:perf_hooks';
 
 export async function runPool(source, jobs, workerCount, {
-  versions = null, warmupCount = 0, progress = () => {}, workerUrl,
+  versions = null, warmupCount = 0, progress = () => {}, workerUrl, onBatch = () => {},
 } = {}) {
   const count = Math.min(workerCount, jobs.length);
   const results = new Array(jobs.length);
@@ -40,6 +40,7 @@ export async function runPool(source, jobs, workerCount, {
               results[row.id] = row;
               completed++;
             }
+            onBatch(message.rows);
             progress(completed, jobs.length);
             if (completed === jobs.length) done();
             else assign(worker);

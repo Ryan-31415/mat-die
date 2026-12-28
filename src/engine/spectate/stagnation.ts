@@ -6,7 +6,7 @@ import type { FailureKind, FailureMemory, FailurePlan } from '@/ai/stagnation/fa
 
 export const FAILURE_LABELS: Record<FailureKind, string> = {
   static: '정적 교착', oscillation: '반복 이동', approach: '접근 실패', retreat: '후퇴 실패',
-  attack: '공격 실패', 'missed-opportunity': '공격 기회 상실', 'repeated-hit': '반복 피격', 'losing-exchange': '불리한 피해 교환',
+  pressure: '누적 피해 방어 검토', attack: '공격 실패', 'missed-opportunity': '공격 기회 상실', 'repeated-hit': '반복 피격', 'losing-exchange': '불리한 피해 교환',
 };
 export const FAILURE_PHASES = {
   detected: '감지', selected: '대안 선택', applied: '입력 적용', improved: '진전 확인',

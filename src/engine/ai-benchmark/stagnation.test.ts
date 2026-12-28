@@ -48,3 +48,22 @@ describe('objective stagnation', () => {
     expect(matchStagnationSummary(createMatchStagnation({ now: 0 }))).toBeUndefined();
   });
 });
+
+describe('stagnation V2', () => {
+  it('preserves the total and reports a new safe attack lane without repeatedly crediting a return', () => {
+    const fighter = (x: number) => ({ x, y: 0, health: 100, maxHealth: 100, mana: 0, attackCooldownRemaining: 0 });
+    const scene = (now: number, x: number) => ({ ...state(now), players: [fighter(x), fighter(300)] });
+    const initial = scene(0, 0);
+    const v1 = createMatchStagnation(initial);
+    const v2 = createMatchStagnation(initial, (s, i) => ({ line: i === 0 && s.players[0].x === 30, exposed: false }));
+    for (let now = 100; now <= 6000; now += 100) {
+      const tick = scene(now, now >= 3200 && now < 4000 || now >= 4600 ? 30 : 0);
+      recordMatchStagnation(v1, tick);
+      recordMatchStagnation(v2, tick);
+    }
+    const { v2: revised, ...legacy } = matchStagnationSummary(v2)!;
+    expect(legacy).toEqual(matchStagnationSummary(v1));
+    expect(revised).toMatchObject({ unknownMs: 600, nonStrategicMs: 2400, strategicMs: 0 });
+    expect(revised!.unknownMs + revised!.nonStrategicMs + revised!.strategicMs).toBe(legacy.stagnationMs);
+  });
+});

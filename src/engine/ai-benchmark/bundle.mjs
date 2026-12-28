@@ -2,7 +2,7 @@
 // optionally loads a second AI pipeline (any checkout directory or a frozen
 // CommonJS bundle) for direct cross-version matches.
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
@@ -60,7 +60,9 @@ function assertAIApi(api, label) {
 }
 
 export async function bundleEngine(sourceRoot = root) {
-  return esbuildBundle(ENGINE_ENTRY, sourceRoot);
+  const positionExport = existsSync(resolve(sourceRoot, 'src/engine/ai-benchmark/position.ts'))
+    ? "\nexport { benchmarkPosition } from './src/engine/ai-benchmark/position';" : '';
+  return esbuildBundle(ENGINE_ENTRY + positionExport, sourceRoot);
 }
 
 export function loadEngine(source) {
