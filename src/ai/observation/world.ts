@@ -1,3 +1,4 @@
+import type { PublicMatchContext } from '@/engine/matchProgress';
 import { ARENA,PLAYER_SIZE,type Player } from '@/types/game';
 import type { AIForecasts } from '@/types/ai';
 import { forecastPoint,forecastTime,sampleForecastError,type ForecastError } from '@/ai/prediction/forecast';
@@ -30,6 +31,8 @@ export interface AIWorld {
   deltaTime: number;
   isOvertime: boolean;
   roundTimeRemaining: number;
+  hasTimeLimit?: boolean;
+  matchContext?: PublicMatchContext;
   sandstormActive: boolean;
   sandstormDirection: 'left' | 'right';
   sandstormTimer: number;

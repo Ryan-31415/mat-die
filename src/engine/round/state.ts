@@ -1,3 +1,4 @@
+import type { PublicMatchContext } from '@/engine/matchProgress';
 import { type CombatVisualState } from '@/types/combatVisual';
 import { Player,Character } from '@/types/game';
 import { Projectile,HazardZone,AttackHitbox,ExplosionEffect } from '@/types/projectile';
@@ -21,6 +22,8 @@ export interface GameEngineState {
   hazardZones: HazardZone[];
   attackHitboxes: AttackHitbox[];
   roundTimeRemaining: number;
+  hasTimeLimit?: boolean;
+  matchContext?: PublicMatchContext;
   isRoundActive: boolean;
   roundWinner: 1 | 2 | 'draw' | null;
   isPaused: boolean;
@@ -71,6 +74,7 @@ export interface RoundConfig {
   gameMode?: 'single' | 'multi';
   overtime?: boolean;
   roundNumber?: number;
+  matchContext?: PublicMatchContext;
   mapId?: MapId;
   learning?: AILearningSession;
   collectDiagnostics?: boolean;

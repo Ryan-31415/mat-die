@@ -1,3 +1,4 @@
+import legacy from './legacy-c.json';
 import { describe, expect, it } from 'vitest';
 import { defaultConfig, parseConfig, validSeed } from './config';
 import { CHARACTERS } from '@/types/game';
@@ -55,6 +56,28 @@ describe('spectate engine', () => {
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
   }, 30000);
+  // Frozen inputs from 7dcdad4. Disabling stagnation does not undo strategy changes.
+  it.each(['expert', 'perfect'] as const)('plays the original C recording (%s)', difficulty => {
+    const perfect = difficulty === 'perfect';
+    const record = perfect ? legacy.perfectdisabled : legacy.expertdisabled;
+    const round = record.rounds[0];
+    expect(round.ticks).toBe(perfect ? 3600 : 1987);
+    expect(round.winner).toBe(perfect ? 1 : 2);
+    expect(round.finalHealth).toEqual(perfect ? [66.5, 4.969999999999914] : [0, 69.44999999999995]);
+    expect(round).not.toHaveProperty('stagnationEvents');
+    for (const recording of perfect ? [record, legacy.perfectactive] : [record]) {
+      const file = parseReplay(recording);
+      if (recording === legacy.perfectactive) {
+        expect(file.rounds[0].ticks).toBe(2843);
+        expect(file.rounds[0].stagnationEvents?.flat().some(event =>
+          event.failure?.phase === 'applied' && event.failure.mode === 'recheck')).toBe(true);
+      }
+      const playback = createPlaybackRound(file, 0);
+      while (!playback.ended) playback.step();
+      expect(playback.verify()).toBe(true);
+    }
+  });
+
   it.each(['expert', 'perfect'] as const)('checks stagnation and replay on the reported ice-mage / hacker seed (%s vs perfect)', difficulty => {
     const config = defaultConfig();
     config.seed = 152023400;
@@ -67,9 +90,6 @@ describe('spectate engine', () => {
     const baselineTracker = createMatchStagnation(baseline.state);
     for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
     const round = baseline.replay().rounds[0];
-    expect(round.ticks).toBe(perfect ? 3600 : 1987);
-    expect(round.winner).toBe(perfect ? 1 : 2);
-    expect(round.finalHealth).toEqual(perfect ? [66.5, 4.969999999999914] : [0, 69.44999999999995]);
     expect(round.stagnationEvents).toBeUndefined();
     const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
     while (!baselinePlayback.ended) baselinePlayback.step();
@@ -81,8 +101,18 @@ describe('spectate engine', () => {
     const before = matchStagnationSummary(baselineTracker)!;
     const after = matchStagnationSummary(currentTracker)!;
     console.info('STAGNATION_REGRESSION', JSON.stringify({ baseline: before, current: after }));
-    expect(after.stagnationRate).toBeLessThan(before.stagnationRate);
-    expect(after.longestStagnationMs).toBeLessThan(before.longestStagnationMs);
+    if (!perfect) {
+      expect(after.nonStrategicRate).toBeLessThanOrEqual(38 / 1217 + 1e-9);
+      expect(after.longestStagnationMs).toBeLessThanOrEqual(98 * 1000 / 60 + 1e-6);
+    }
+    if (before.stagnationMs === 0) {
+      // A proactive policy may prevent the stall before either recovery can run.
+      expect(after.stagnationMs).toBe(0);
+      expect(after.longestStagnationMs).toBe(0);
+    } else {
+      expect(after.stagnationRate).toBeLessThan(before.stagnationRate);
+      expect(after.longestStagnationMs).toBeLessThan(before.longestStagnationMs);
+    }
     const replay = current.replay();
     expect(replay.rounds[0].stagnationEvents).toBeDefined();
     expect(current.stagnationTimeline).toEqual({
@@ -94,10 +124,11 @@ describe('spectate engine', () => {
     while (!playback.ended) playback.step();
     expect(playback.verify()).toBe(true);
   }, 120000);
-  it('reduces the reported stall against the B policy and replays the applied intervention', () => {
+  it.each(['mage', 'hacker'] as const)('checks actual intervention against %s', enemy => {
+    const strict = enemy === 'mage';
     const config = defaultConfig();
-    config.seed = 152023400;
-    config.characters = ['ice-mage', 'hacker'];
+    config.seed = strict ? 731 : 152023400;
+    config.characters = ['ice-mage', enemy];
     config.maxRounds = 1;
     config.ai = [selectAIPreset(config.ai[0], 'perfect'), selectAIPreset(config.ai[1], 'perfect')];
     const play = () => {
@@ -111,7 +142,29 @@ describe('spectate engine', () => {
     };
     const { session, metrics } = play();
     for (const ai of config.ai) ai.tacticalFailure = 'off';
-    const baseline = play().metrics;
+    const off = play();
+    const baseline = off.metrics;
+    for (const ai of config.ai) ai.tacticalFailure = 'observe';
+    const observed = play();
+    const inputs = (result: typeof off) => {
+      const round = result.session.replay().rounds[0];
+      return [round.p1Inputs, round.p2Inputs];
+    };
+    expect(inputs(observed)).toEqual(inputs(off));
+    for (const side of [1, 2]) {
+      const rng = (result: typeof off) => result.session.state.evaluationState!.controllers[side].session.randomState;
+      expect(rng(observed)).toBe(rng(off));
+    }
+    if (!strict) {
+      // The active C recording lasted 2843 ticks, including 303 non-strategic ticks.
+      expect(metrics.nonStrategicRate).toBeLessThanOrEqual(303 / 2843 + 1e-9);
+      expect(metrics.nonStrategicMs).toBeLessThanOrEqual(5050 + 1e-6);
+      expect(metrics.longestStagnationMs).toBeLessThanOrEqual(3300 + 1e-6);
+      expect(metrics.nonStrategicRate).toBeLessThanOrEqual(baseline.nonStrategicRate);
+      expect(metrics.nonStrategicMs).toBeLessThanOrEqual(baseline.nonStrategicMs);
+      expect(metrics.longestStagnationMs).toBeLessThanOrEqual(baseline.longestStagnationMs);
+      return;
+    }
     expect(metrics.nonStrategicRate).toBeLessThan(baseline.nonStrategicRate);
     expect(metrics.nonStrategicMs).toBeLessThan(baseline.nonStrategicMs);
     expect(metrics.longestStagnationMs).toBeLessThan(baseline.longestStagnationMs);

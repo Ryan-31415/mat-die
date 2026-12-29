@@ -6,6 +6,7 @@ import { overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observati
 import { createAIMemory,type AIMemory,type Strategy } from '@/ai/difficulty/state';
 import type { TacticalAdaptation } from '@/ai/navigation/tacticalAdaptation';
 import { matchupTactics,opponentLineRisk } from '@/ai/navigation/matchup';
+import { combatStrategyValue, smoothValue } from '@/ai/decision/strategyValue';
 import { NEUTRAL_AI_TRAITS,type AITraits } from '@/types/ai';
 
 export interface Point { x: number; y: number }
@@ -96,15 +97,15 @@ function zoneGoal(player: Player, zone: { x: number; y: number; width: number; h
   return { x: clampPlayerX(Math.max(platform.x, Math.min(platform.x + platform.width - PLAYER_SIZE, zone.x + zone.width / 2 - PLAYER_SIZE / 2))), y: platform.y - PLAYER_SIZE };
 }
 
-export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation, trace?: import('@/ai/decision/trace').DecisionTrace) {
-  const { now, mapId, roundTimeRemaining } = frame.world;
+export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation, trace?: import('@/ai/decision/trace').DecisionTrace,
+  situation = combatStrategyValue(frame.world, player, opponent)) {
+  const { now, mapId } = frame.world;
   const memory = { ...(previous ?? createAIMemory(player, now)) };
   memory.tacticalAdaptation = tactical ? { ...tactical } : undefined;
   const character = player.character!;
-  const distance = Math.hypot(player.x - opponent.x, player.y - opponent.y);
-  const low = player.health < player.maxHealth * 0.35 * traits.recovery;
-  const healthLead = player.health / player.maxHealth - opponent.health / opponent.maxHealth;
-  const winningClock = roundTimeRemaining < 12 && healthLead > 0.05;
+  const { hold, urgency, ready, danger: contactDanger, needMana } = situation;
+  const low = situation.low * traits.recovery;
+  const winningClock = hold >= 0.5;
   const geometry = basicMeleeGeometry({ ...player, facingRight: opponent.x >= player.x });
   // A conservative one-hit finish can be safer than giving a recovering enemy
   // another turn. Ignore positive mark/freeze/overtime bonuses; allow for HUD
@@ -123,19 +124,45 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
     opponent.mana < opponent.character!.ultimate.manaCost &&
     !frame.paths.some(path => path.projectile.ownerId !== player.id) && !frame.hitboxes.some(hitbox => hitbox.ownerId !== player.id) &&
     !frame.zones.some(zone => zone.ownerId !== player.id) && !frame.world.lightningStrikes.some(strike => !strike.struck);
-  let strategy: Strategy = ((low || winningClock) && !finishWindow) || opponent.isInvulnerable ? 'kite' : distance < character.attackRange ? 'pressure' : 'approach';
-  trace?.('goal', { stage: 'initial', strategy, low, winningClock, finishWindow, invulnerable: opponent.isInvulnerable });
-  let preferred = isMelee(character.id) ? character.attackRange * 0.65 : character.id === 'hunter' ? player.hunterFocusedDuration ? 240 : 180 : low ? 340 : 270;
-  const genericPreferred = isMelee(character.id) ? character.attackRange * 0.65 : low ? 340 : 270;
-  if (character.id === 'rocketeer') preferred = low ? 360 : 300;
-  if (strategy === 'kite') preferred = Math.max(330, preferred);
-  if (opponent.isFrozen || opponent.rootDuration > 0 || opponent.isStunned) {
-    trace?.('goal', { stage: 'disabled-opponent', strategy: 'pressure' });
-    strategy = 'pressure'; preferred *= 0.8;
+  const melee = isMelee(character.id);
+  // If neither side can connect, approach a safe staging distance. Retain
+  // recovery and a winning clock even when the opposing attack is far away.
+  const gap = Math.abs(player.x - opponent.x);
+  const reach = Math.max(character.attackRange, opponent.character!.attackRange);
+  const canStage = melee && isMelee(opponent.character!.id) && !player.rootDuration &&
+    !player.isStunned && !player.isFrozen && !needMana && !hold &&
+    player.attackCooldownRemaining <= frame.world.deltaTime;
+  const detached = canStage ? smoothValue(gap, reach, reach + PLAYER_SIZE * 2) : 0;
+  const offense = 0.43 + ready * 0.22 * traits.aggression + urgency * 0.45;
+  const defense = hold * 0.84 + low * (0.76 + contactDanger * 0.25) * traits.defense * (1 - detached) + needMana * 0.14;
+  const favorDistance = defense + (previous?.strategy === 'kite' ? 0.03 : 0) > offense;
+  const distance = Math.hypot(player.x - opponent.x, player.y - opponent.y);
+  let strategy: Strategy = (favorDistance && !finishWindow) || opponent.isInvulnerable ? 'kite'
+    : distance < character.attackRange + (previous?.strategy === 'pressure' ? 12 : 0) ? 'pressure' : 'approach';
+  trace?.('goal', { stage: 'initial', strategy, offense, defense, detached, hold, urgency, ready, contactDanger, low, finishWindow });
+  const spacing = Math.max(0, Math.min(1, low * (0.2 + 0.8 * contactDanger) + hold - urgency * 0.4));
+  // Leave a movement margin for uncertain target forecasts while injured.
+  // Never inflate spacing when a timeout requires closing the gap.
+  const uncertainty = frame.forecasts?.opponent.positionError ?? 0;
+  const caution = low * (1 - urgency) * smoothValue(uncertainty, 0, 1);
+  const genericPreferred = melee ? character.attackRange * 0.65 : 270 + 70 * Math.max(spacing, caution);
+  let preferred = genericPreferred;
+  if (character.id === 'hunter') preferred = (player.hunterFocusedDuration > 0 ? 240 : 180) + 70 * spacing;
+  if (character.id === 'rocketeer') preferred = 300 + 60 * spacing;
+  if (strategy === 'kite') {
+    const recoveryMs = Math.max(0, player.attackCooldownRemaining - opponent.attackCooldownRemaining);
+    const buffer = PLAYER_SIZE + playerMoveSpeed(player, now) * Math.min(0.5, recoveryMs / 1000);
+    preferred = melee && isMelee(opponent.character!.id) && !opponent.isInvulnerable && !hold
+      ? Math.max(preferred, opponent.character!.attackRange + buffer) : Math.max(330, preferred);
   }
-  if (character.id === 'ice-mage' && opponent.freezeGauge >= 3) {
-    trace?.('goal', { stage: 'freeze-opportunity', strategy: 'pressure' });
-    strategy = 'pressure'; preferred = 210;
+  const disabledFor = Math.max(opponent.frozenDuration, opponent.rootDuration, opponent.stunDuration);
+  const approachMs = Math.max(0, distance - character.attackRange) * 1000 / Math.max(1, playerMoveSpeed(player, now));
+  const opening = smoothValue(disabledFor - Math.max(approachMs, player.attackCooldownRemaining), 0, 500);
+  preferred *= 1 - opening * 0.2;
+  if (opening > 0.6 && hold < 0.5) strategy = 'pressure';
+  if (character.id === 'ice-mage' && !opponent.isInvulnerable) {
+    const freezeOpening = smoothValue(opponent.freezeGauge, 1, 4) * ready;
+    preferred += (210 - preferred) * freezeOpening;
   }
   const matchup = matchupTactics(player, opponent, frame, preferred, strategy);
   preferred = characterWeight === 1 ? matchup.preferred : genericPreferred + (matchup.preferred - genericPreferred) * characterWeight;
@@ -148,7 +175,7 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   const recoverySpacing = characterWeight >= 0.5 && traits.defense > 0 && isMelee(character.id) && enemyMelee &&
     player.attackCooldownRemaining > Math.max(opponent.attackCooldownRemaining,
       opponent.isStunned ? opponent.stunDuration : 0, opponent.isFrozen ? opponent.frozenDuration : 0) + frame.world.deltaTime;
-  const needsDamageSoon = roundTimeRemaining < 12 && healthLead <= Number.EPSILON;
+  const needsDamageSoon = urgency > 0.24;
   // Deliberate counter timing is an advanced character tactic. Ordinary
   // spacing stays active at lower character proficiency.
   const canBait = character.id === 'ninja' && !!enemyMelee && characterWeight >= 0.75 && traits.defense > 0 &&
@@ -173,9 +200,11 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   let target: Point = matchup.flank && characterWeight >= 0.5 ? matchup.flank : opponent;
   let direct = false;
   const zoneRisk = (p: Point) => frame.zones.reduce((r, z) => r + (z.ownerId !== player.id ? hazardRisk(p, z) : 0), 0);
-  if (traits.recovery > 0 && (low || player.mana < character.skill.manaCost * traits.recovery)) {
+  if (traits.recovery > 0 && Math.max(low, needMana) > 0.4 + urgency * 0.4) {
     const recovery = frame.souls.map(zone => ({ zone, goal: zoneGoal(player, zone, frame) }))
-      .filter(({ zone, goal }) => goal && now + 800 - zone.createdAt < zone.duration && zoneRisk(goal) < 60)
+      .filter(({ zone, goal }) => goal && zoneRisk(goal) < 60 &&
+        now + 1000 * Math.hypot(goal.x - player.x, goal.y - player.y) / Math.max(1, playerMoveSpeed(player, now))
+          + frame.world.deltaTime - zone.createdAt < zone.duration)
       .sort((a, b) => Math.hypot(a.goal!.x - player.x, a.goal!.y - player.y) - Math.hypot(b.goal!.x - player.x, b.goal!.y - player.y))[0];
     if (recovery?.goal && !(opponent.isInvulnerable && Math.hypot(recovery.goal.x - opponent.x, recovery.goal.y - opponent.y) < 150)) {
       trace?.('goal', { stage: 'reachable-recovery', strategy: 'recover' });
@@ -264,7 +293,11 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
     delete adaptation.position;
   }
   const signature = `${frame.signature}:${strategy}:${tacticalGoal ? Math.round(tacticalGoal.x / 50) : Math.round(target.x / 50)}:${tacticalGoal ? 'independent:' + adaptation?.mode + ':' + adaptation?.position?.platformId + ':' + tacticalGoal.y : Math.round(target.y / 40)}:${support(player, frame.world.platforms)?.id}:${player.isFlying}:${player.rootDuration > 0}:${player.isSlowed}:${player.freezeGauge}:${opponent.isShielding}:${opponent.facingRight}:${opponent.isChargingSkill}:${opponent.archerBurstRemaining > 0}:${opponent.napalmDuration > 0}:${!!recoverySpacing}${ninjaSpacing ? ':ninja-spacing' : ''}`;
-  const reuse = memory.goal && now < memory.goalUntil && memory.goalSignature === signature && !danger;
+  // A zero spacing target is a destination (e.g. a buff zone), not a firing distance.
+  const spacingChanged = target === opponent && preferred > 0 && memory.preferredAtGoal > 0 &&
+    Math.abs(preferred - memory.preferredAtGoal) >= PLAYER_SIZE;
+  const reuse = memory.goal && !spacingChanged &&
+    now < memory.goalUntil && memory.goalSignature === signature && !danger;
   let goal = reuse ? memory.goal! :
     tacticalGoal ?? (direct ? target : navigationGoal(player, target, frame, preferred, memory.failedPlatform));
   const remaining = Math.hypot(player.x - goal.x, player.y - goal.y);
@@ -291,11 +324,14 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   else if (now >= memory.escapeUntil + 1500) memory.failedPlatform = undefined;
   memory.wasGrounded = player.isGrounded;
   memory.goal = goal;
-  if (!reuse) memory.goalUntil = now + 200;
+  if (!reuse) {
+    memory.goalUntil = now + 200;
+    memory.preferredAtGoal = preferred;
+  }
   memory.goalSignature = signature; memory.strategy = strategy;
   // Preserve melee cooldown spacing and non-pursuit tactical destinations.
   const protectedGoal = !!recoverySpacing || target !== opponent || !!tacticalGoal;
-  trace?.('goal', { stage: 'final', strategy, goal: { ...goal }, reuse: !!reuse, protectedGoal, ninjaSpacing,
+  trace?.('goal', { stage: 'final', strategy, preferred, goal: { ...goal }, reuse: !!reuse, protectedGoal, ninjaSpacing,
     recoverySpacing: !!recoverySpacing, tactical: adaptation?.mode, winningClock, low });
   return { goal, memory, preferred, strategy, ninjaSpacing, protectedGoal };
 }

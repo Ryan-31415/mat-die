@@ -56,7 +56,7 @@ export function createMatch(engine, job, timing, trace, versions, detail, record
   const { p1, p2, map, environmentSeed, seconds, diagnostics, maxTicks } = job;
   const random = trace && engine.createSeededEngineRandom(environmentSeed);
   const behavior = { tracker: [createBehaviorTracker(), createBehaviorTracker()], ...(job.replay ? { inputs: [[], []] } : {}) };
-  const game = engine.createRound({
+  const config = {
     players: [engine.CHARACTERS[p1.character], engine.CHARACTERS[p2.character]],
     gameMode: 'multi', mapId: map, roundTimeLimit: seconds,
     seed: environmentSeed, startTime: MATCH_START_TIME, collectDiagnostics: diagnostics,
@@ -79,9 +79,11 @@ export function createMatch(engine, job, timing, trace, versions, detail, record
         },
       }),
     },
-  });
+  };
+  const match = job.maxRounds ? engine.createMatch({ ...config, maxRounds: job.maxRounds }) : undefined;
+  const game = match?.round ?? engine.createRound(config);
   const limit = seconds === 0 ? (maxTicks ?? Infinity) : Math.ceil(seconds * 1000 / engine.LOGIC_TICK_MS) + 2;
-  return { game, limit, behavior };
+  return { game, match, limit, behavior };
 }
 
 /** Two players, fourteen alias bits per tick, packed little-endian into bytes. */
@@ -113,6 +115,24 @@ export function unpackInputs(packed, ticks) {
 }
 
 function runMatch(engine, job, versions, detail) {
+  if (job.maxRounds) {
+    assert(job.seconds > 0 && !job.replay && !job.profileAI && !detail, 'Multi-round jobs require finite rounds without single-round diagnostics');
+    const { game, match } = createMatch(engine, job, null, undefined, versions);
+    const started = performance.now();
+    let ticks = 0;
+    const rounds = [];
+    while (match.progress.matchWinner === null) {
+      const events = match.step(engine.EMPTY_INPUT);
+      ticks++;
+      if (events.some(event => event.type === 'roundEnded')) {
+        rounds.push({ winner: game.state.roundWinner, ticks: game.tick, overtime: game.state.isOvertime });
+        match.advanceRound();
+      }
+      assert(ticks <= (job.maxRounds + 1) * (Math.ceil(Math.max(job.seconds, 30) * 1000 / engine.LOGIC_TICK_MS) + 2));
+    }
+    return { ...job, winner: match.progress.matchWinner, scores: match.progress.scores, rounds, ticks,
+      simulatedMs: game.state.now - MATCH_START_TIME, elapsedMs: performance.now() - started };
+  }
   const { seconds, maxTicks, profileAI, profileAIInternal, rawDecision } = job;
   const timing = profileAI ? [createAITimingCollector(profileAIInternal), createAITimingCollector(profileAIInternal)] : null;
   const samples = rawDecision ? timing.map(collector => {

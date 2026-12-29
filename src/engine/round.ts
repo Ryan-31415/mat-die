@@ -310,11 +310,11 @@ export function createRound(config: RoundConfig) {
       state = scheduler.flush(state, now);
       return state;
     },
-    reset(overtime = state.isOvertime) {
+    reset(overtime = state.isOvertime, matchContext = state.matchContext) {
       roundStart = state.now;
       tick = 0;
       scheduler.reset();
-      state = createInitialEngineState(config, runtime, roundStart, overtime, state.evaluationState,
+      state = createInitialEngineState({ ...config, matchContext }, runtime, roundStart, overtime, state.evaluationState,
         state.combatVisual.roundId + 1, state.aiState.learning);
       return state;
     },

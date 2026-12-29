@@ -14,6 +14,7 @@ export interface AIMemory {
   attackOpportunity?: boolean;
   goal?: { x: number; y: number };
   goalUntil: number;
+  preferredAtGoal?: number;
   goalSignature: string;
   strategy: Strategy;
   progressX: number;

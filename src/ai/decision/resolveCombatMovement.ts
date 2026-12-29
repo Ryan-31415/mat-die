@@ -53,7 +53,14 @@ export function resolveCombatMovement({
       selected = waiting && traits.defense > 0 && waiting.motion.risk < starting.motion.risk ? waiting : starting;
     }
     if (coilId && selected.motion.trajectory) {
-      const before = coilExposure(frame, player, coilId, selected.motion.trajectory, selected.proposal.coilClear);
+      let before = coilExposure(frame, player, coilId, selected.motion.trajectory, selected.proposal.coilClear);
+      // Proactive movement may already avoid a lethal beam. Compare with
+      // staying put so a free escape retains priority over an incidental cast.
+      if (!before.uncertain && before.lethalAtMs === undefined && !selected.proposal.coilClear &&
+          (selected.proposal.action.direction || selected.proposal.action.jump || selected.proposal.action.drop)) {
+        const idle = evaluate({ direction: 0, jump: false, drop: false }, false, false, undefined, true);
+        before = coilExposure(frame, player, coilId, idle.trajectory ?? []);
+      }
       if (!before.uncertain && before.lethalAtMs !== undefined && player.attackCooldownRemaining > before.lethalAtMs) {
         const escapes = evaluated.map(candidate => {
           const motion = evaluate(candidate.action, false, false, undefined, true);
