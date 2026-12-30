@@ -1,3 +1,4 @@
+import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { abilityOpportunities, hackValue, manaOpportunityCost, stealthValue } from './abilityValue';
 import { smoothValue } from './strategyValue';
 import { ARENA,PLAYER_SIZE,type Player } from '@/types/game';
@@ -55,7 +56,7 @@ export interface CombatProposal {
 
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
   facingTarget: boolean, threatened: boolean, strategy: Strategy, targetAt: (time: number) => Point, allowLongRange = false, options?: AIDecisionOptions,
-  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[]) {
+  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[], opponentForecast?: OpponentForecast) {
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const understanding = (options?.parameters.character ?? 100) / 100;
   const { now, platforms, mapId } = frame.world;
@@ -208,7 +209,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   let coilCasts: { action: Readonly<Action>; outcome: CoilClearOutcome }[] = [];
   const canCast = !player.isSilenced && !player.isClone;
   let cachedOpportunities: ReturnType<typeof abilityOpportunities> | undefined;
-  const opportunities = () => cachedOpportunities ??= abilityOpportunities(frame, player, opponent, launch);
+  const opportunities = () => cachedOpportunities ??= abilityOpportunities(frame, player, opponent, launch, opponentForecast);
   if (canCast && traits.ultimate > 0 && player.mana >= character.ultimate.manaCost && !player.isChargingSkill) {
     const { loss, followUp, opponentDamage, access } = opportunities();
     const defense = threatened ? Math.max(opponentDamage, loss * (lowHealth ? 0.65 : 0.3)) : 0;

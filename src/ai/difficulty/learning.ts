@@ -1,3 +1,4 @@
+import type { Behavior } from '@/ai/prediction/opponentBehavior';
 import type { AILearningParameters } from '@/types/ai';
 import { JUMP_FORCE,type Platform } from '@/types/platform';
 import { PLAYER_SIZE,type Player } from '@/types/game';
@@ -10,6 +11,8 @@ export interface Observation {
   knockbackX: number; disabled: boolean;
 }
 export interface OpponentModel {
+  behavior?: Behavior;
+  observationAge?: number;
   last?: Observation;
   samples: Observation[];
   velocityX: number;
@@ -38,7 +41,7 @@ export const createOpponentModel = (): OpponentModel => ({
 
 /** Keep tendencies across rounds/rematches, discard continuity across teleports and pauses. */
 export function resetObservation(model: OpponentModel): OpponentModel {
-  return { ...model, last: undefined, samples: [], velocityX: 0, lastAttackAt: undefined, lastTurnAt: undefined, lastJumpAt: undefined, reactionAt: undefined };
+  return { ...model, behavior: undefined, observationAge: undefined, last: undefined, samples: [], velocityX: 0, lastAttackAt: undefined, lastTurnAt: undefined, lastJumpAt: undefined, reactionAt: undefined };
 }
 
 export function observeOpponent(model: OpponentModel, player: Player, observer: Player, now: number, options?: AILearningParameters): OpponentModel {
@@ -57,7 +60,7 @@ export function observeOpponent(model: OpponentModel, player: Player, observer: 
     health: player.health, attackCooldown: player.attackCooldownRemaining,
     observerCooldown: observer.attackCooldownRemaining, observerX: observer.x, knockbackX: player.knockbackVelocityX, disabled,
   };
-  if (!continuous) return { ...resetObservation(model), last: observation };
+  if (!continuous) return { ...resetObservation(model), behavior: model.behavior, last: observation };
   const decay = Math.pow(0.5, dt * 1000 / (options?.halfLifeMs ?? 10000));
   const next: OpponentModel = {
     ...model, samples: model.samples.filter(s => now - s.time <= (options?.memoryMs ?? 8000)), last: observation, velocityX: vx * 0.8 + model.velocityX * 0.2,

@@ -10,6 +10,8 @@ type AIInputKey,
 import type { DecisionTrace } from '@/ai/decision/trace';
 import type { KeyboardState } from '@/engine/input';
 import { decideAI,emptyAIKeys,type PositionDecision,type AIInternalTimingObserver } from '@/ai/decision/controller';
+import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
+import { observeBehavior, rememberPositionForecast } from '@/ai/prediction/opponentBehavior';
 import { createOpponentModel,observeOpponent,resetObservation,type OpponentModel } from '@/ai/difficulty/learning';
 import { createPerceptionMemory,perceiveWorld,type PerceptionMemory } from '@/ai/observation/perception';
 import { gaussian,seededRandom } from '@/ai/difficulty/random';
@@ -104,14 +106,23 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     if (profile) profile('perception', performance.now() - perceptionStarted);
   }
   let latest: AIWorld | undefined;
+  let observationAge = 0;
+  const forecastEnabled = settings.opponentForecast && parameters.learning > 0 && parameters.prediction > 0 &&
+    parameters.forecasts.opponent.horizonMs > 0;
   let model = previous.session.model;
+  if (!forecastEnabled && model.behavior) model = { ...model, behavior: undefined, observationAge: undefined };
   const learningStarted = profile ? performance.now() : 0;
   while (observations.length && observations[0].readyAt <= activeTime) {
     const sample = observations.shift();
     latest = sample.world;
+    observationAge = Math.max(0, world.now - latest.now);
     trace?.('observation', { stage: 'matured', observedAt: latest.now, readyAt: sample.readyAt });
     // Only matured observations teach P2; clone learning is never used here.
     model = observeOpponent(model, latest.players[observerId === 1 ? 1 : 0], latest.players[observerId - 1], latest.now, parameters.learningOptions);
+    if (forecastEnabled) {
+      model = { ...model, observationAge, behavior: observeBehavior(model.behavior, latest,
+        latest.players[observerId - 1], latest.players[observerId === 1 ? 1 : 0], parameters.learningOptions) };
+    }
   }
   if (profile && latest) profile('learning', performance.now() - learningStarted);
   let memory = previous.memory;
@@ -129,9 +140,10 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
     const policy = { parameters, traits, tacticalFailure: settings.tacticalFailure, stagnationEnabled: settings.stagnationEnabled };
+    let forecast: OpponentForecast | undefined;
     const decision = decideAI(frame, latest.players[observerId - 1], model, memory, {
       ...policy, random: rng.next, randomPreview: () => seededRandom(rng.state()).next,
-    }, diagnosePosition, internalProfile, trace);
+    }, diagnosePosition, internalProfile, trace, value => { forecast = value; });
     if (capture) {
       const observed = latest, prior = memory, learned = model;
       capture(() => {
@@ -140,6 +152,14 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
           learned, prior, { ...policy, random: replay.next, randomPreview: () => seededRandom(replay.state()).next });
         return { decision, randomState: replay.state() };
       }, { decision, randomState: rng.state() });
+    }
+    if (model.behavior && forecast) {
+      const validationStarted = internalProfile ? performance.now() : 0;
+      const issued = forecast;
+      const behavior = rememberPositionForecast(model.behavior, latest.now, issued.horizonMs,
+        parameters.learningOptions.sampleIntervalMs, ms => issued.at(ms).representative);
+      if (behavior !== model.behavior) model = { ...model, behavior };
+      if (internalProfile) internalProfile('opponentForecast', performance.now() - validationStarted);
     }
     if (profile) profile('decision', performance.now() - decisionStarted);
     memory = decision.memory;

@@ -297,6 +297,7 @@ export function perceiveWorld(world: AIWorld, parameters: AIParameters, memory: 
       timers: !parameters.information.statuses || !parameters.information.statusTimers ? 'unknown' :
         duration.mode === 'exact' ? 'observed' : 'estimated',
       mana: parameters.information.mana ? 'observed' : 'unknown',
+      manaExact: parameters.information.mana && Object.values(parameters.estimation).every(e => e.mode === 'exact'),
       attack: !parameters.information.attackCooldowns || parameters.estimation.cooldowns.mode === 'none' ? 'unknown' :
         parameters.estimation.cooldowns.mode === 'exact' ? 'observed' : 'estimated',
       skill: !parameters.information.skillCooldowns ? 'unknown' :

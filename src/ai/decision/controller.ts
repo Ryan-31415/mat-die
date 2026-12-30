@@ -1,6 +1,7 @@
 import { combatStrategyValue } from './strategyValue';
 import type { DecisionTrace } from './trace';
 import { resolveCombatMovement } from '@/ai/decision/resolveCombatMovement';
+import { createOpponentForecast, type OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { createMovementEvaluator } from '@/ai/decision/movementEvaluation';
 import { PLAYER_SIZE,type Player } from '@/types/game';
 import { shieldFacesX } from '@/types/combatPhysics';
@@ -61,7 +62,7 @@ export type AIInternalTimingObserver = (phase: AIInternalTimingPhase, durationMs
 
 /** Deterministic: neither the frame, the learning model nor the prior memory is mutated. */
 export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = createOpponentModel(), previous?: AIMemory, options?: AIDecisionOptions,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver, trace?: DecisionTrace): AIDecision {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver, trace?: DecisionTrace, receiveForecast?: (forecast: OpponentForecast) => void): AIDecision {
   const parameters = options?.parameters ?? AI_PRESETS.perfect;
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const prediction = parameters.prediction / 100;
@@ -136,11 +137,16 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
+  const opponentForecast = model.behavior && prediction > 0 && frame.forecasts?.opponent.horizonMs
+    ? createOpponentForecast(frame, player, opponent, model.behavior, learning, parameters.learningOptions.halfLifeMs,
+      model.observationAge ?? 0) : undefined;
+  if (opponentForecast) receiveForecast?.(opponentForecast);
   function plan(goal: { x: number; y: number }, alternative: boolean, planOptions = options) {
     const recheck = alternative && tacticalProposal?.mode === 'recheck';
     const planModel = recheck ? { ...model, lastJumpAt: undefined } : model;
     const { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
       frame, player, opponent, id, model: planModel, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile,
+      opponentForecast: recheck ? undefined : opponentForecast,
       stagnationPressure: alternative && !recheck ? pressure : 0,
     });
     const movementStarted = profile ? performance.now() : 0;
@@ -253,7 +259,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     if (profile) profile('movementSelection', performance.now() - movementStarted);
     const combatStarted = profile ? performance.now() : 0;
     const proposedCombat = chooseCombat(frame, player, opponent, planModel, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
-      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined);
+      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined, recheck ? undefined : opponentForecast);
     if (profile) profile('combatSelection', performance.now() - combatStarted);
     const { combat, finalAction, changedSkillMotion, finalRisk, finalMotion, coilDecision } = resolveCombatMovement({
       frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,

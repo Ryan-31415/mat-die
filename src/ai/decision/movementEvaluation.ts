@@ -27,6 +27,7 @@ import { basicPower, contactLoss, contactSequence, inOwnSpace, overlapWeight, pr
 import { AI_DT,AI_STEPS,overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observation/world';
 import { type AIParameters,type AITraits,type AIDecisionOptions } from '@/types/ai';
 import { gaussian } from '@/ai/difficulty/random';
+import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { forecastPoint,forecastTime,sampleForecastError } from '@/ai/prediction/forecast';
 import { predictActionStart } from '@/ai/prediction/actionStart';
 import { advancedTactics } from '@/ai/navigation/tacticalAdaptation';
@@ -43,6 +44,7 @@ import { stagnationScore } from '@/ai/stagnation/policy';
 const REPEATING_HIT = 4;
 
 interface MovementEvaluation {
+  opponentForecast?: OpponentForecast;
   stagnationPressure?: number;
   frame: AIFrame;
   player: Player;
@@ -60,7 +62,7 @@ interface MovementEvaluation {
 }
 
 export function createMovementEvaluator({
-  frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile, stagnationPressure = 0,
+  frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile, opponentForecast, stagnationPressure = 0,
 }: MovementEvaluation) {
   const { world } = frame;
   const { platforms, now, mapId, isOvertime } = world;
@@ -113,7 +115,15 @@ export function createMovementEvaluator({
       const from = enemyFuture[index], to = enemyFuture[next];
       const interpolated = { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
       const point = error.x || error.y ? forecastPoint(interpolated, forecast, error, Math.min(time, forecastHorizon)) : interpolated;
-      const result = { x: opponent.x + (point.x - opponent.x) * prediction, y: opponent.y + (point.y - opponent.y) * prediction, confidence: from.confidence };
+      const physical = time > frame.times[1] && time < 0.6 && opponentForecast?.hasMotionEvidence ? opponentForecast.aimAt(time * 1000) : undefined;
+      const influence = physical ? physical.confidence * Math.min(1, (0.6 - time) / 0.3) : 0;
+      const target = physical && influence > 0 ? {
+        x: point.x + (physical.x - point.x) * influence,
+        y: point.y + (physical.y - point.y) * influence,
+      } : point;
+      const result = { x: opponent.x + (target.x - opponent.x) * prediction,
+        y: opponent.y + (target.y - opponent.y) * prediction,
+        confidence: from.confidence };
       if (archerTactics) targetCache.set(time, result);
       return result;
     }
@@ -128,6 +138,9 @@ export function createMovementEvaluator({
   if (profile) profile('opponentForecast', performance.now() - forecastStarted);
   const environment = options?.parameters.forecasts.environment ?? frame.forecasts?.environment;
   const projectileForecast = options?.parameters.forecasts.projectiles ?? frame.forecasts?.projectiles;
+  const canProjectLineRisk = opponent.archerBurstRemaining > 0 || opponent.isChargingSkill || opponent.napalmDuration > 0;
+  const responsePaths = canProjectLineRisk && opponentForecast && Array.from(frame.times, t => t > frame.times[1] && t <= 0.3
+    ? opponentForecast.at(t * 1000) : undefined);
   const horizon = Math.min(forecastHorizon, (projectileForecast?.horizonMs ?? Infinity) / 1000, frame.times[frame.steps]);
   const lastContact = Math.max(1, 1 + Math.floor((horizon - frame.times[1]) / AI_DT + 1e-9));
   // chooseCombat checks readiness before the engine subtracts this callback's cooldown.
@@ -302,7 +315,20 @@ export function createMovementEvaluator({
         // This view stays local to the candidate and uses the position after movement.
         shieldAt.x = point.x;
         shieldAt.isShielding = shielding;
-        if (opponentInRange) risk += opponentLineRisk(opponent, point, targets[step], elapsed, now) / frame.steps;
+        if (opponentInRange) {
+          const baseline = opponentLineRisk(opponent, point, targets[step], elapsed, now);
+          const response = responsePaths?.[step];
+          let increase = 0;
+          if (response && baseline >= 0) {
+            for (let i = 0; i < response.points.length; i++) {
+              const branch = response.points[i];
+              const alternative = { x: opponent.x + (branch.x - opponent.x) * prediction,
+                y: opponent.y + (branch.y - opponent.y) * prediction };
+              increase += response.confidence * branch.weight * Math.max(0, opponentLineRisk(opponent, point, alternative, elapsed, now) - baseline);
+            }
+          }
+          risk += (baseline + increase * prediction * 0.25) / frame.steps;
+        }
         if (environmentInRange && lightningByStep) {
           const positions = lightningByStep[step] ??= lightningAt(elapsed, dt);
           for (const x of positions) {

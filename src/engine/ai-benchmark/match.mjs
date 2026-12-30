@@ -18,6 +18,7 @@ function controller(engine, side, agent, timing, trace, versions, behavior, deta
   const api = agent.version && versions ? versions[agent.version] : engine;
   const settings = engine.createAISettings(agent.difficulty);
   if (agent.tacticalFailure) settings.tacticalFailure = agent.tacticalFailure;
+  if (agent.opponentForecast) settings.opponentForecast = true;
   return {
     initial: () => api.createDifficultyRuntime(api.createDifficultySession(agent.seed)),
     reset: previous => api.createDifficultyRuntime(previous.session),

@@ -18,6 +18,7 @@ export interface AIWorld {
     effects: 'observed' | 'estimated' | 'unknown';
     timers: 'observed' | 'estimated' | 'unknown';
     mana: 'observed' | 'unknown';
+    manaExact?: boolean;
     attack: 'observed' | 'estimated' | 'unknown';
     skill: 'observed' | 'estimated' | 'unknown';
   };

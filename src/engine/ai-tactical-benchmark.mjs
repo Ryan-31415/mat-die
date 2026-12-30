@@ -12,7 +12,7 @@ import { rawDecisionPercentiles, summarizeAITimingProfile } from './ai-benchmark
 import { aggregateMatchStagnation } from './ai-benchmark/stagnation.mjs';
 
 const { values } = parseArgs({ options: {
-  baseline: { type: 'string' }, out: { type: 'string' }, full: { type: 'boolean' }, smoke: { type: 'boolean' }, workers: { type: 'string', default: '2' },
+  'opponent-forecast': { type: 'boolean' }, baseline: { type: 'string' }, out: { type: 'string' }, full: { type: 'boolean' }, smoke: { type: 'boolean' }, workers: { type: 'string', default: '2' },
   accuracy: { type: 'boolean' }, screen: { type: 'boolean' }, resume: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   seed: { type: 'string' }, 'skip-cost': { type: 'boolean' }, 'match-rounds': { type: 'string' }, development: { type: 'string' },
 } });
@@ -43,14 +43,15 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
   seen.add(scenario);
   for (let i = 0; i < environments; i++) {
     const block = scenario * 16 + i;
-    const agents = [a, b].map((character, role) => ({ character, difficulty, tacticalFailure: 'active', seed: seedFor(seed, block, role + 1) }));
+    const agents = [a, b].map((character, role) => ({ character, difficulty, tacticalFailure: 'active', opponentForecast: values['opponent-forecast'], seed: seedFor(seed, block, role + 1) }));
     const stage = { map, block, environmentSeed: seedFor(seed, block, 0), seconds: 60, diagnostics: !maxRounds, ...(maxRounds && { maxRounds }), ...(values.accuracy && { stagnationV2: true }) };
     function add(group, swap, left, right, candidateSide) {
       const [p1, p2] = swap ? [right, left] : [left, right];
       jobs.push({ ...stage, group, swap, p1, p2, id: jobs.length, candidateSide: swap ? 3 - candidateSide : candidateSide });
     }
     const [left, right] = agents;
-    const [oldLeft, oldRight] = agents.map(agent => ({ ...agent, version: 'baseline' }));
+    const [oldLeft, oldRight] = agents.map(agent => ({ ...agent, version: 'baseline',
+      ...(values['opponent-forecast'] && { opponentForecast: false }) }));
     for (const swap of [false, true]) {
       if (maxRounds) {
         if (a !== b) add('B-B', swap, oldLeft, oldRight, 1);
