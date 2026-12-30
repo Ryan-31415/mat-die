@@ -57,6 +57,8 @@ export function createInitialEngineState(
     explosionEffects: [],
     hazardZones: [],
     attackHitboxes: [],
+    hasTimeLimit: isOvertime || roundTimeLimit > 0,
+    ...(config.matchContext && { matchContext: config.matchContext }),
     roundTimeRemaining: isOvertime ? 30 : (roundTimeLimit === 0 ? 999 : roundTimeLimit),
     isRoundActive: true,
     roundWinner: null,

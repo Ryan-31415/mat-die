@@ -214,7 +214,8 @@ export function createMovementEvaluator({
     let turnRisk = 0;
     const batCandidate = ownBat && createBatCandidate(frame, ownBat, player, opponent, parameters, traits);
     const direction = player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
-    const approaches = direction !== 0 && Math.sign(goal.x - player.x) === direction;
+    // A sustained coil escape must pass a spacing goal still inside the beam.
+    const approaches = !(track && survivalCoil) && direction !== 0 && Math.sign(goal.x - player.x) === direction;
     const hits = paths.length ? new Uint8Array(paths.length) : undefined;
     let contacts: ReturnType<typeof contactSequence> | undefined;
     const guided = hasGuidedProjectiles
@@ -569,7 +570,15 @@ export function createMovementEvaluator({
     risk += turnRisk;
     const noise = sampleNoise && parameters.noise > 0 && options ? gaussian(options.random) * parameters.noise : 0;
     const weightedRisk = risk * (1 + vulnerability * 0.4) * traits.defense;
-    const jumpCost = action.jump ? 7 : 0, dropCost = action.drop ? 3 : 0, movementCost = action.direction ? 0.5 : 0;
+    // Preserve the ability to leave support when an otherwise useful action
+    // would spend it. Use realized contact/safety evidence from this path.
+    const airborne = !player.isFlying && (action.jump && canJump || action.drop);
+    const contactGain = Math.min(0.4, outgoing / Math.max(1, basicPower(player, isOvertime)) * 0.4);
+    const exposed = airborne && !support(point, platforms) ? 0.25 : 0;
+    const mobilityFactor = airborne ? 1 + exposed - contactGain : 1;
+    const jumpCost = action.jump ? 7 * mobilityFactor : 0;
+    const dropCost = action.drop ? 3 * mobilityFactor : 0;
+    const movementCost = action.direction ? 0.5 : 0;
     const result = { action, risk, benefit, incoming, outgoing, control, noise, trajectory, firePoint, endPoint: point,
       commonCost: weightedRisk - benefit + jumpCost + dropCost + movementCost,
       score: weightedRisk + travelCost * (strategy === 'escape' || strategy === 'flank' ? 0.28 : 0.16) -

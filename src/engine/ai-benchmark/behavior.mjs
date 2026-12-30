@@ -11,6 +11,9 @@ export function createBehaviorTracker() {
     goalChanges: 0, strategyChanges: 0, goalRepeats: 0,
     maxProgressStallMs: 0, stalledDecisions: 0,
     failedJumps: 0,
+    lastKind: undefined, appliedAt: undefined,
+    recovery: { repeatedHitEpisodes: 0, losingExchangeEpisodes: 0, applied: 0,
+      rechecks: 0, improved: 0, interrupted: 0, expired: 0 },
     lastGoalSignature: null, lastStrategy: null, lastFailedJumps: 0, seenGoalSignatures: new Set(),
   };
 }
@@ -29,6 +32,24 @@ export function recordBehavior(tracker, state, keys, now) {
   tracker.observations = state.observationsTaken;
   const memory = state.memory;
   if (!memory) return;
+  const failure = memory.tacticalFailure;
+  const trial = failure?.trial;
+  const counters = tracker.recovery;
+  if (failure?.kind !== tracker.lastKind) {
+    if (failure?.kind === 'repeated-hit') counters.repeatedHitEpisodes++;
+    if (failure?.kind === 'losing-exchange') counters.losingExchangeEpisodes++;
+    tracker.lastKind = failure?.kind;
+  }
+  // An applied trial may survive many ticks and multiple timeline events.
+  if (trial?.appliedAt !== tracker.appliedAt) {
+    if (tracker.appliedAt !== undefined && ['improved', 'expired', 'interrupted'].includes(failure?.outcome))
+      counters[failure.outcome]++;
+    if (trial?.appliedAt !== undefined) {
+      counters.applied++;
+      if (trial.mode === 'recheck') counters.rechecks++;
+    }
+    tracker.appliedAt = trial?.appliedAt;
+  }
   if (tracker.lastGoalSignature !== null) {
     if (memory.goalSignature !== tracker.lastGoalSignature) {
       tracker.goalChanges++;
@@ -62,5 +83,6 @@ export function behaviorSummary(tracker) {
     maxProgressStallMs: Math.round(tracker.maxProgressStallMs),
     stalledDecisions: tracker.stalledDecisions,
     failedJumps: tracker.failedJumps,
+    recovery: { ...tracker.recovery },
   };
 }

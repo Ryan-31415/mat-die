@@ -1,3 +1,4 @@
+import { combatStrategyValue } from './strategyValue';
 import type { DecisionTrace } from './trace';
 import { resolveCombatMovement } from '@/ai/decision/resolveCombatMovement';
 import { createMovementEvaluator } from '@/ai/decision/movementEvaluation';
@@ -82,13 +83,13 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const goalStarted = profile ? performance.now() : 0;
   const advanced = advancedTactics(parameters);
   const reversals = advanced && !isMelee(player.character.id) ? verticalReversals(model.samples, now) : 0;
+  const situation = combatStrategyValue(world, player, opponent);
   const adaptive = advanced && !isMelee(player.character.id) && !player.isClone &&
     !player.isStunned && !player.isFrozen && !player.rootDuration && !player.isFlying &&
-    Math.abs(player.x - opponent.x) >= 180 && player.health >= player.maxHealth * 0.35 &&
-    (world.roundTimeRemaining >= 12 || player.health / player.maxHealth - opponent.health / opponent.maxHealth <= Number.EPSILON);
+    Math.abs(player.x - opponent.x) >= 180 && situation.low * situation.danger < 0.55 && situation.hold < 0.5;
   const tactical = adaptive ? updateTacticalAdaptation(previous?.tacticalAdaptation, now, player.health, opponent.health,
     reversals >= 2, mapId === 'default', true) : undefined;
-  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical, trace);
+  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical, trace, situation);
   const { memory, strategy, ninjaSpacing, preferred, protectedGoal } = selectedGoal;
   const observation = options?.stagnationEnabled !== false && !player.isClone
     ? observeStagnation(frame, player, opponent, parameters, trace) : undefined;

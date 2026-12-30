@@ -1,3 +1,5 @@
+import { abilityOpportunities, hackValue, manaOpportunityCost, stealthValue } from './abilityValue';
+import { smoothValue } from './strategyValue';
 import { ARENA,PLAYER_SIZE,type Player } from '@/types/game';
 import {
 checkProjectileCollision,
@@ -200,33 +202,73 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       attack = false;
     }
   }
-  let skill = false, ultimate = false;
+  let skill = false, ultimate = false, ultimateValue = 0;
+  let spaceValue = 0, skillCost = 0, ultimateCost = 0;
   let selectedCoilClear: CoilClearOutcome | undefined;
   let coilCasts: { action: Readonly<Action>; outcome: CoilClearOutcome }[] = [];
   const canCast = !player.isSilenced && !player.isClone;
-  if (canCast && traits.ultimate > 0 && player.mana >= character.ultimate.manaCost && !player.isChargingSkill && targetVulnerable) {
-    const eagerDistance = distance / Math.max(0.25, traits.ultimate);
+  let cachedOpportunities: ReturnType<typeof abilityOpportunities> | undefined;
+  const opportunities = () => cachedOpportunities ??= abilityOpportunities(frame, player, opponent, launch);
+  if (canCast && traits.ultimate > 0 && player.mana >= character.ultimate.manaCost && !player.isChargingSkill) {
+    const { loss, followUp, opponentDamage, access } = opportunities();
+    const defense = threatened ? Math.max(opponentDamage, loss * (lowHealth ? 0.65 : 0.3)) : 0;
     switch (id) {
-      case 'rocketeer': ultimate = player.napalmDuration <= 0 && eagerDistance < 600 &&
-        normalRocket === 'target' && player.attackCooldownRemaining <= frame.world.deltaTime; break;
-      case 'gladiator': ultimate = player.buffDuration <= 0 && (eagerDistance < 240 || (lowHealth && threatened)); break;
-      case 'archer': ultimate = !(player.archerBurstRemaining > 0) && facingTarget && !shieldFacingUs && canHit(centered(archerBurstLaunch(launch.facingRight, character.attackDamage)), 650); break;
-      case 'mage': ultimate = player.mageUltimateDuration <= 0 && eagerDistance < 420; break;
-      case 'ninja': ultimate = !player.isInvisible && (eagerDistance < 350 || threatened); break;
-      case 'scientist': ultimate = eagerDistance < 200 && !frame.zones.some(z => z.ownerId === player.id && z.type === 'tesla-coil'); break;
-      case 'hunter': ultimate = (player.hunterFocusedDuration ?? 0) <= 0 && Math.abs(dy) < 65 && eagerDistance < 340; break;
-      case 'reaper': ultimate = !player.isFlying && (eagerDistance < 300 || (lowHealth && threatened)); break;
-      case 'ice-mage': ultimate = facingTarget && !shieldFacingUs && canHit(blizzardStoneLaunch(launch, character.attackDamage), 450); break;
-      case 'hacker': ultimate = !opponent.isHacked && eagerDistance < 600; break;
+      case 'rocketeer':
+        if (player.napalmDuration <= 0 && targetVulnerable && normalRocket === 'target' && attack) {
+          // The engine applies napalm before the basic launch on this tick.
+          ultimateValue = loss + followUp(6000) * 0.75;
+        }
+        break;
+      case 'gladiator':
+        if (player.buffDuration <= 0) ultimateValue = followUp(5000) * 0.7 + defense * 0.5;
+        break;
+      case 'archer':
+        if (!(player.archerBurstRemaining > 0) && targetVulnerable && facingTarget && !shieldFacingUs &&
+            canHit(centered(archerBurstLaunch(launch.facingRight, character.attackDamage)), 650))
+          // The first hit has a trajectory check. Later shots get
+          // diminishing credit when current access is likely to persist.
+          ultimateValue = loss * (1.25 + access * 1.25);
+        break;
+      case 'mage':
+        if (player.mageUltimateDuration <= 0) ultimateValue = followUp(5000) * 0.85 + loss * 0.6 *
+          (1 - smoothValue(Math.hypot(launch.x - opponent.x, launch.y - opponent.y), 90, 165));
+        break;
+      case 'ninja':
+        if (!player.isInvisible) ultimateValue = Math.max(stealthValue(frame, player, opponent, opportunities()), defense);
+        break;
+      case 'scientist':
+        if (!frame.zones.some(z => z.ownerId === player.id && z.type === 'tesla-coil')) {
+          const coil = hazardProperties('tesla-coil');
+          const target = targetAt(Math.min(0.35, (frame.forecasts?.opponent.horizonMs ?? 350) / 1000));
+          ultimateValue = loss * 1.2 * (1 - smoothValue(Math.hypot(launch.x - target.x, launch.y - target.y),
+            coil.attackRange * 0.65, coil.attackRange + PLAYER_SIZE));
+        }
+        break;
+      case 'hunter':
+        if (!(player.hunterFocusedDuration > 0)) ultimateValue = followUp(5000) * 1.05;
+        break;
+      case 'reaper':
+        if (!player.isFlying) ultimateValue = defense + followUp(2500) * (0.65 + (1 - player.health / player.maxHealth) * 0.45);
+        break;
+      case 'ice-mage':
+        if (targetVulnerable && facingTarget && !shieldFacingUs && canHit(blizzardStoneLaunch(launch, character.attackDamage), 450))
+          ultimateValue = loss + followUp(1500) * smoothValue(opponent.freezeGauge, 0, 5);
+        break;
+      case 'hacker':
+        if (!opponent.isHacked && targetVulnerable) {
+          const hack = hackValue(frame, player, opponent, opportunities());
+          ultimateValue = hack.damageReduction + hack.inversion;
+          trace?.('combat', { alternative, stage: 'hack-value', ...hack });
+        }
+        break;
     }
+    ultimateCost = manaOpportunityCost(frame, player, character.ultimate.manaCost, loss,
+      player.skillCooldownRemaining, traits, true);
+    ultimateValue -= ultimateCost;
   }
-  if (ultimate && options && options.random() > Math.min(1, traits.ultimate * (0.5 + understanding * 0.5))) {
-    trace?.('combat', { alternative, action: 'ultimate', result: 'chance' });
-    ultimate = false;
-  }
-  const reservedMana = character.skill.manaCost * Math.max(1, traits.recovery / Math.max(0.25, traits.skill));
+  const reservedMana = character.skill.manaCost;
   const maintainingShield = id === 'gladiator' && player.isShielding && player.mana > 0;
-  if (canCast && !ultimate && player.skillCooldownRemaining <= 0 &&
+  if (canCast && player.skillCooldownRemaining <= 0 &&
     (maintainingShield || (traits.skill > 0 || player.isChargingSkill) && player.mana >= reservedMana)) {
     switch (id) {
       case 'rocketeer': skill = guidedRocket; break;
@@ -255,20 +297,17 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       }
       case 'mage': {
         const fireball = mageFireballLaunch(opponent, character.attackDamage);
-        const halfWidth = projectileProperties(fireball.type).width / 2;
-        const halfHeight = projectileProperties(fireball.type).height / 2;
+        const fireballProperties = projectileProperties(fireball.type);
+        const halfWidth = fireballProperties.width / 2;
+        const halfHeight = fireballProperties.height / 2;
         const fallTime = Math.max(0, opponent.y - halfHeight) / fireball.velocityY;
         const landing = targetAt(fallTime);
-        const anchored = opponent.isFrozen || opponent.rootDuration > 0 || opponent.isStunned;
         const blocked = frame.vines.some(v => v.x < opponent.x + PLAYER_SIZE / 2 + halfWidth && v.x + v.width > opponent.x + PLAYER_SIZE / 2 - halfWidth && v.y < landing.y && now + fallTime * 1000 - v.createdAt <= v.duration);
         const offset = Math.abs(landing.x - opponent.x);
-        if (targetVulnerable && !blocked) {
-          skill = offset < (anchored ? 80 : 48) * (0.5 + 0.5 * traits.skill);
-          if (!skill && understanding >= 0.5 && offset < 90 && (anchored || Math.abs(model.velocityX) < 60)) {
-            const landed = targetAt(fallTime + 0.2);
-            skill = Math.abs(landed.x - landing.x) < 10 && Math.abs(landed.y - landing.y) < PLAYER_SIZE;
-          }
-        }
+        const uncertainty = (frame.forecasts?.opponent.positionError ?? 0) * Math.min(1, fallTime)
+          + Math.abs(model.velocityX) * fallTime;
+        skill = targetVulnerable && !blocked &&
+          (1 - smoothValue(offset + uncertainty, halfWidth, fireballProperties.explosionRadius ?? halfWidth + PLAYER_SIZE / 2)) * traits.skill > 0.55;
         break;
       }
       case 'ninja': {
@@ -367,12 +406,49 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
         const recovery = Math.min(horizon, Math.max(frame.world.deltaTime, player.attackCooldownRemaining - frame.world.deltaTime) / 1000);
         const reach = Math.min(150, playerMoveSpeed(player, now) * recovery);
         const canEnter = playerOverlapsRect({ x: clampPlayerX(launch.x + launchFacing * reach), y: launch.y }, zone);
-        skill = contact && (denial > 0 || canEnter || player.mana >= character.skill.manaCost * 2);
+        if (contact) {
+          const { loss, followUp } = opportunities();
+          // Up to two boosted attacks. Entry alone only credits part of the
+          // second attack, since the opponent can leave after first contact.
+          const boost = canEnter ? (loss + followUp(1200) * 0.5) * 0.25 : 0;
+          spaceValue = denial + boost;
+        }
+        skill = spaceValue > 0;
         trace?.('combat', { alternative, action: 'space', contact, denial, canEnter, skill });
         break;
       }
     }
   }
+  let skillValue = 0;
+  if (skill && !maintainingShield && !player.isChargingSkill && !selectedCoilClear) {
+    const { loss, followUp, opponentDamage } = opportunities();
+    // Character-specific admission above establishes feasible contact, support
+    // or defense. Count only additional opportunities beyond the base attack.
+    switch (id) {
+      case 'gladiator': skillValue = threatened || skillTurn !== undefined ? Math.max(opponentDamage, loss * 0.5) : opponentDamage; break;
+      case 'archer': skillValue = followUp(1600) * 0.8; break;
+      case 'mage': skillValue = loss * 0.9; break;
+      case 'ninja': skillValue = loss; break; // Admission checked the escape or the strike from the landing point.
+      case 'scientist': skillValue = loss * 0.8; break;
+      case 'hunter': skillValue = loss * 0.7 + followUp(1000) * 0.25; break;
+      case 'reaper': skillValue = loss * (0.55 + (1 - player.health / player.maxHealth) * 0.3); break;
+      case 'ice-mage': skillValue = loss * 0.85 + followUp(1500) * smoothValue(opponent.freezeGauge, 1, 5) * 0.25; break;
+      case 'hacker': skillValue = spaceValue; break;
+      case 'rocketeer': skillValue = loss * 0.9; break;
+    }
+    skillCost = manaOpportunityCost(frame, player, reservedMana, loss, character.skill.cooldown, traits);
+    skillValue -= skillCost;
+    if (id !== 'gladiator' && !(id === 'ninja' && (threatened || strategy === 'escape'))) skill = skillValue > 0;
+  }
+  const protectSkill = maintainingShield || player.isChargingSkill || !!selectedCoilClear || coilCasts.length > 0 ||
+    skill && ((id === 'gladiator' && (threatened || skillTurn !== undefined)) || (id === 'ninja' && strategy === 'escape'));
+  if (!protectSkill && ultimateValue > Math.max(0, skill ? skillValue : 0) &&
+      (!options || options.random() <= Math.min(1, traits.ultimate * (0.5 + understanding * 0.5)))) {
+    ultimate = true;
+    skill = false;
+  }
+  trace?.('combat', { alternative, stage: 'ability-value', skillValue, ultimateValue, skillCost, ultimateCost,
+    protectSkill, selected: ultimate ? 'ultimate' : skill ? 'skill' : attack ? 'basic' : 'hold' });
   trace?.('combat', { alternative, stage: 'proposal', attack, skill, ultimate, facingTarget, targetVulnerable,
     canCast, attackCooldown: player.attackCooldownRemaining, skillCooldown: player.skillCooldownRemaining,
     mana: player.mana, reservedMana, ultimateMana: character.ultimate.manaCost, charging: player.isChargingSkill,

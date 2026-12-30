@@ -30,6 +30,7 @@ export function updateControllers({
     players: prev.players, projectiles: prev.projectiles, hazardZones: prev.hazardZones,
     attackHitboxes: prev.attackHitboxes, platforms: prev.platforms, mapId, now, deltaTime,
     isOvertime: prev.isOvertime, roundTimeRemaining: prev.roundTimeRemaining,
+    hasTimeLimit: prev.hasTimeLimit, matchContext: prev.matchContext,
     sandstormActive: prev.sandstormActive, sandstormDirection: prev.sandstormDirection,
     sandstormTimer: prev.sandstormTimer, lightningStrikes: prev.lightningStrikes,
     soulZones: prev.soulZones, vineShields: prev.vineShields,

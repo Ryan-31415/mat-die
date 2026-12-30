@@ -11,6 +11,7 @@ const root = resolve(import.meta.dirname, '../../..');
 const require = createRequire(import.meta.url);
 
 const ENGINE_ENTRY = [
+  "export { createMatch } from './src/engine/match';",
   "export { createRound, LOGIC_TICK_MS } from './src/engine/round';",
   "export { EMPTY_INPUT } from './src/engine/input';",
   "export { createSeededEngineRandom } from './src/engine/random';",

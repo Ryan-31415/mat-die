@@ -304,6 +304,7 @@ export function perceiveWorld(world: AIWorld, parameters: AIParameters, memory: 
     },
     players, projectiles, hazardZones: hazards, attackHitboxes: hitboxes, platforms: world.platforms,
     mapId: world.mapId, now: world.now, deltaTime: world.deltaTime, isOvertime: world.isOvertime,
+    hasTimeLimit: world.hasTimeLimit, matchContext: world.matchContext,
     roundTimeRemaining: duration.mode === 'exact' ? world.roundTimeRemaining : Math.ceil(world.roundTimeRemaining),
     sandstormActive: parameters.information.wind && world.sandstormActive,
     sandstormDirection: parameters.information.wind && world.sandstormActive ? world.sandstormDirection : 'right',
