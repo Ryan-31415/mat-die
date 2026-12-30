@@ -115,15 +115,8 @@ export function createMovementEvaluator({
       const from = enemyFuture[index], to = enemyFuture[next];
       const interpolated = { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
       const point = error.x || error.y ? forecastPoint(interpolated, forecast, error, Math.min(time, forecastHorizon)) : interpolated;
-      const physical = time > frame.times[1] && time < 0.6 && opponentForecast?.hasMotionEvidence ? opponentForecast.aimAt(time * 1000) : undefined;
-      const influence = physical ? physical.confidence * Math.min(1, (0.6 - time) / 0.3) : 0;
-      const target = physical && influence > 0 ? {
-        x: point.x + (physical.x - point.x) * influence,
-        y: point.y + (physical.y - point.y) * influence,
-      } : point;
-      const result = { x: opponent.x + (target.x - opponent.x) * prediction,
-        y: opponent.y + (target.y - opponent.y) * prediction,
-        confidence: from.confidence };
+      const result = { x: opponent.x + (point.x - opponent.x) * prediction,
+        y: opponent.y + (point.y - opponent.y) * prediction, confidence: from.confidence };
       if (archerTactics) targetCache.set(time, result);
       return result;
     }
@@ -133,8 +126,26 @@ export function createMovementEvaluator({
     if (!result) { result = predictOpponent(model, opponent, tick / 60, platforms, now, true); targetCache.set(tick, result); }
     return result;
   };
+  const contactTargets: ReturnType<typeof targetAt>[] = [];
   const targets: ReturnType<typeof targetAt>[] = [];
-  for (let step = 0; step <= frame.steps; step++) targets.push(targetAt(frame.times[step]));
+  // A blended coordinate is useful for scoring movement, but can fall between
+  // two disjoint paths. Never pass it to the binary shot/skill collision tests.
+  for (let step = 0; step <= frame.steps; step++) {
+    const time = frame.times[step];
+    const target = targetAt(time);
+    contactTargets.push(target);
+    if (step <= 1 || time >= 0.6 || time > forecastHorizon || !opponentForecast?.hasMotionEvidence) {
+      targets.push(target);
+      continue;
+    }
+    const physical = opponentForecast.aimAt(time * 1000);
+    const influence = physical.confidence * Math.min(1, (0.6 - time) / 0.3);
+    targets.push({
+      x: target.x + (opponent.x + (physical.x - opponent.x) * prediction - target.x) * influence,
+      y: target.y + (opponent.y + (physical.y - opponent.y) * prediction - target.y) * influence,
+      confidence: target.confidence,
+    });
+  }
   if (profile) profile('opponentForecast', performance.now() - forecastStarted);
   const environment = options?.parameters.forecasts.environment ?? frame.forecasts?.environment;
   const projectileForecast = options?.parameters.forecasts.projectiles ?? frame.forecasts?.projectiles;
@@ -316,7 +327,7 @@ export function createMovementEvaluator({
         shieldAt.x = point.x;
         shieldAt.isShielding = shielding;
         if (opponentInRange) {
-          const baseline = opponentLineRisk(opponent, point, targets[step], elapsed, now);
+          const baseline = opponentLineRisk(opponent, point, contactTargets[step], elapsed, now);
           const response = responsePaths?.[step];
           let increase = 0;
           if (response && baseline >= 0) {
@@ -339,9 +350,9 @@ export function createMovementEvaluator({
           (!pool.duration || (elapsed - pool.impactTime) * 1000 <= pool.duration) && hazardOverlapsPlayer(point, pool, 8))
           risk += (pool.damage === undefined ? 160 : Math.max(160, pool.damage * 120)) / frame.steps;
         if (candidatePools) for (const pool of candidatePools) if (elapsed >= pool.impactTime && overlapsPlayer(point, pool, 8)) risk += Math.max(160, pool.damage * 120) / frame.steps;
-        if (opponentInRange && opponent.isFlying && opponent.invulnerableDuration > elapsed * 1000 && Math.hypot(point.x - targets[step].x, point.y - targets[step].y) < 65) risk += 300 / frame.steps;
-        else if (opponentInRange && enemyMelee && nextCounterAt < elapsed * 1000 && Math.abs(point.y - targets[step].y) < PLAYER_SIZE && Math.abs(point.x - targets[step].x) < opponent.character!.attackRange + 15 &&
-          !shieldFacesX(shieldAt, targets[step].x + PLAYER_SIZE / 2) && !enemy(step).isFrozen && !enemy(step).isStunned) {
+        if (opponentInRange && opponent.isFlying && opponent.invulnerableDuration > elapsed * 1000 && Math.hypot(point.x - contactTargets[step].x, point.y - contactTargets[step].y) < 65) risk += 300 / frame.steps;
+        else if (opponentInRange && enemyMelee && nextCounterAt < elapsed * 1000 && Math.abs(point.y - contactTargets[step].y) < PLAYER_SIZE && Math.abs(point.x - contactTargets[step].x) < opponent.character!.attackRange + 15 &&
+          !shieldFacesX(shieldAt, contactTargets[step].x + PLAYER_SIZE / 2) && !enemy(step).isFrozen && !enemy(step).isStunned) {
           // A turn is possible even during our recovery. A concrete counter replaces this exposure.
           const exposure = contactLoss(self(step), basicPower(enemy(step), isOvertime), opponent) *
             (melee ? 0.67 + 1.83 * vulnerability : 2.5) / frame.steps;
@@ -349,7 +360,7 @@ export function createMovementEvaluator({
           else risk += exposure;
         }
         if (opponentInRange && melee && enemyMelee && nextCounterAt <= elapsed * 1000 && player.attackCooldownRemaining > elapsed * 1000) {
-          const target = targets[step];
+          const target = contactTargets[step];
           const counter = meleeOpportunityAt({
             character: opponent.character, x: target.x, y: target.y, facingRight: opponent.facingRight,
             isStunned: enemy(step).isStunned,
@@ -494,8 +505,8 @@ export function createMovementEvaluator({
               activated!.set(z.id, clock);
             }
           } else {
-            if (z.type === 'fire-ring' ? !fireRingOverlapsPlayer({ ...z, x: targets[step].x + (PLAYER_SIZE - z.width) / 2,
-              y: targets[step].y + (PLAYER_SIZE - z.height) / 2 }, point) : !hazardOverlapsPlayer(point, z)) continue;
+            if (z.type === 'fire-ring' ? !fireRingOverlapsPlayer({ ...z, x: contactTargets[step].x + (PLAYER_SIZE - z.width) / 2,
+              y: contactTargets[step].y + (PLAYER_SIZE - z.height) / 2 }, point) : !hazardOverlapsPlayer(point, z)) continue;
             if (z.type === 'packet-block-zone') {
               const until = elapsed * 1000 + 400;
               const start = Math.max(silenceUntil, elapsed * 1000);

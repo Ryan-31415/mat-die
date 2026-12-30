@@ -6,7 +6,7 @@ import type { AILearningParameters } from '@/types/ai';
 
 export const actions = ['approach', 'hold', 'retreat', 'jump', 'drop', 'defend', 'attack', 'skill', 'ultimate', 'horizontalDodge'] as const;
 export type ForecastAction = typeof actions[number];
-interface Counts { at: number; n: number; events: readonly number[]; opportunities: readonly number[] }
+interface Counts { at: number; n: number; meanY: number; events: readonly number[]; opportunities: readonly number[] }
 type ObservedMotion = Pick<Player, 'x' | 'y' | 'isGrounded' | 'isDashing' | 'isAttacking' | 'isUsingSkill' | 'isUsingUltimate' |
   'isFrozen' | 'isStunned' | 'isSilenced' | 'isShielding' | 'napalmDuration' | 'attackCooldownRemaining' | 'skillCooldownRemaining' | 'mana'>;
 interface Sample { at: number; key: number; x: number; canDrop: boolean; threatened: boolean; p: ObservedMotion }
@@ -128,7 +128,9 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
   ];
   const update = (row: Counts | undefined, halfLife: number): Counts => {
     const factor = decay(row, at, halfLife);
-    return { at, n: (row?.n ?? 0) * factor + 1,
+    const n = (row?.n ?? 0) * factor + 1;
+    const meanY = row ? row.meanY + (p.y - row.meanY) / n : p.y;
+    return { at, n, meanY,
       events: observed.map((yes, i) => (row?.events[i] ?? 0) * factor + Number(yes)),
       opportunities: eligible.map((yes, i) => (row?.opportunities[i] ?? 0) * factor + Number(yes || observed[i])) };
   };

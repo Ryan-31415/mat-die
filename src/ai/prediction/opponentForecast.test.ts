@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS, createInitialPlayer } from '@/types/game';
 import { createDifficultyRuntime, createDifficultySession, stepDifficulty } from '@/ai/difficulty/difficulty';
-import { createAISettings, AI_PRESET_IDS, AI_PRESETS } from '@/types/ai';
+import { createAISettings, AI_PRESET_IDS, AI_PRESETS, NEUTRAL_AI_TRAITS } from '@/types/ai';
 import { createOpponentForecast } from './opponentForecast';
 import { behaviorDistribution, observeBehavior, rememberPositionForecast } from './opponentBehavior';
-import type { AIFrame, AIWorld } from '@/ai/observation/world';
+import { createMovementEvaluator } from '../decision/movementEvaluation';
+import { createOpponentModel } from '../difficulty/learning';
+import { prepareAIFrame, type AIFrame, type AIWorld } from '@/ai/observation/world';
 
 function fixture() {
   const self = { ...createInitialPlayer(1, CHARACTERS.mage, 0), x: 500 };
@@ -81,6 +83,78 @@ describe('opponent forecast', () => {
     expect(forecast.at(600).points).toHaveLength(near.points.length);
     expect(forecast.at(600).bounds.maxY).toBeGreaterThan(forecast.at(600).bounds.minY);
     expect(forecast.landingDistribution().reduce((total, landing) => total + landing.weight, 0)).toBeCloseTo(1);
+  });
+
+  it('branches again after landing and conserves the short forecast through the split', () => {
+    const { frame, self, enemy, history } = fixture();
+    const full = createOpponentForecast(frame, self, enemy, history, 1, 15000, 0);
+    const short = createOpponentForecast({ ...frame, forecasts: { ...frame.forecasts!,
+      opponent: { ...frame.forecasts!.opponent, horizonMs: 300 } } }, self, enemy, history, 1, 15000, 0);
+    const late = full.at(600);
+    expect(late.points.some(p => p.y < 220 && p.weight > 0)).toBe(true);
+    expect(late.points.some(p => p.phase === 'ground' && p.weight > 0)).toBe(true);
+    expect(late.points.some(p => p.y > 220 && p.weight > 0)).toBe(true);
+    expect(late.bounds.maxX - late.bounds.minX).toBeGreaterThan(full.at(300).bounds.maxX - full.at(300).bounds.minX);
+    for (const ms of [100, 300]) {
+      expect(full.at(ms).representative.x).toBeCloseTo(short.at(ms).representative.x, 10);
+      expect(full.at(ms).representative.y).toBeCloseTo(short.at(ms).representative.y, 10);
+    }
+    for (const ms of [600, 1200, 2000]) {
+      const { bounds, representative, points } = full.at(ms);
+      expect(points.reduce((sum, point) => sum + point.weight, 0)).toBeCloseTo(1, 12);
+      expect(representative.x).toBeGreaterThanOrEqual(bounds.minX);
+      expect(representative.x).toBeLessThanOrEqual(bounds.maxX);
+      expect(representative.y).toBeGreaterThanOrEqual(bounds.minY);
+      expect(representative.y).toBeLessThanOrEqual(bounds.maxY);
+    }
+    expect(short.at(2000)).toBe(short.at(300));
+  });
+
+  it('resumes legal movement after a long freeze, independent of query order', () => {
+    const { frame, self, enemy, params } = fixture();
+    Object.assign(enemy, { x: 350, y: 220, isGrounded: true, isFrozen: true, frozenDuration: 800 });
+    const history = observeBehavior(undefined, frame.world, self, enemy, params.learningOptions);
+    const create = () => createOpponentForecast(frame, self, enemy, history, 1, 15000, 0);
+    const forecast = create();
+    const late = forecast.at(1200);
+    expect(late.bounds.minX).toBeLessThan(enemy.x);
+    expect(late.bounds.maxX).toBeGreaterThan(enemy.x);
+    expect(forecast.at(600).points.every(p => !p.canMove && p.x === enemy.x)).toBe(true);
+    const replay = create();
+    replay.at(600);
+    expect(replay.at(1200)).toEqual(late);
+  });
+
+  it('does not move an immobilized target towards the arena center', () => {
+    const { frame, self, enemy, params } = fixture();
+    Object.assign(enemy, { isGrounded: true, y: 220, isFrozen: true, frozenDuration: 2200 });
+    const history = observeBehavior(undefined, frame.world, self, enemy, params.learningOptions);
+    const forecast = createOpponentForecast(frame, self, enemy, history, 1, 15000, 0);
+    for (const ms of [600, 1200, 2000]) {
+      expect(forecast.at(ms).representative).toEqual({ x: enemy.x, y: enemy.y });
+    }
+  });
+
+  it('uses the soft forecast for positioning without inventing a collision or erasing counter risk', () => {
+    const { frame, self, enemy, params } = fixture();
+    Object.assign(self, { x: 300, y: 220, facingRight: true, isGrounded: true, attackCooldownRemaining: 100 });
+    Object.assign(enemy, { x: 360, y: 220, character: CHARACTERS.gladiator, isGrounded: true, facingRight: false });
+    const history = observeBehavior(undefined, frame.world, self, enemy, params.learningOptions);
+    const prepared = prepareAIFrame(frame.world, { forecasts: params.forecasts, random: () => 0.5 });
+    const forecast = createOpponentForecast(prepared, self, enemy, history, 1, 15000, 0);
+    const evaluator = (enabled: boolean) => createMovementEvaluator({
+      frame: prepared, player: self, opponent: enemy, id: 'mage', model: createOpponentModel(),
+      goal: enemy, strategy: 'pressure', ninjaSpacing: false, prediction: 1, parameters: params, traits: NEUTRAL_AI_TRAITS,
+      opponentForecast: enabled ? { ...forecast, hasMotionEvidence: true,
+        aimAt: ms => ({ ...forecast.aimAt(ms), y: 60, confidence: 1 }) } : undefined,
+    });
+    const baseline = evaluator(false), candidate = evaluator(true);
+    const hold = { direction: 0, jump: false, drop: false } as const;
+    const original = baseline.evaluate(hold), adjusted = candidate.evaluate(hold);
+    expect(original.risk).toBeGreaterThan(0);
+    expect(adjusted.risk).toBe(original.risk);
+    expect(adjusted.outgoing).toBeLessThan(original.outgoing);
+    expect(candidate.targetAt(0.2)).toEqual(baseline.targetAt(0.2));
   });
 
   it('separates the first ready tick from readiness after possible uses', () => {

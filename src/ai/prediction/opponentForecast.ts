@@ -3,12 +3,13 @@ import type { AIFrame } from '@/ai/observation/world';
 import { hazardOverlapsPlayer } from '@/ai/observation/world';
 import { behaviorDistribution, type Behavior } from './opponentBehavior';
 import { forecastPoint, forecastTime } from './forecast';
-import { PLAYER_SIZE, type Player } from '@/types/game';
+import { ARENA, PLAYER_SIZE, type Player } from '@/types/game';
 import { NINJA_DASH_DISTANCE, clampPlayerX, sandstormImpulse, playerMoveSpeed, canHoldShield, shieldUpkeepMana, stepPlayerCrowdControl, stepPlayerForces, stepPlayerMobilityBuffs, stepPlayerMovement,
   stepPlayerSlowAndRoot } from '@/types/combatPhysics';
 import { verticalOptions } from './combatValue';
 
 const tickMs = 1000 / 60;
+const transitionMs = 300;
 const unit = (n: number) => Math.max(0, Math.min(1, n));
 export type AbilityKind = 'attack' | 'skill' | 'ultimate';
 
@@ -21,7 +22,7 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
   const toward = enemy.x < self.x ? 1 : -1;
   const motion = behavior.motion;
   const direction = motion?.direction ?? 0;
-  const duration = Math.max(50, Math.min(300, motion?.duration ?? 150));
+  const duration = Math.max(50, Math.min(transitionMs, motion?.duration ?? 150));
   const remaining = direction === 0 ? duration : Math.max(50, duration - (world.now - (motion?.since ?? world.now)));
   const canJump = verticalOptions(enemy, world.now).jump;
   const support = (p: Player) => !p.isGrounded ? undefined : world.platforms.find(platform =>
@@ -68,7 +69,28 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     ...(dash ? [{ direction, jump: false, down: false, stopAt: remaining, dash: true, weight: dashWeight }] : []),
   ];
 
-  const paths = scenarios.map(branch => {
+  // Split the continuation path after the short forecast. Once an observed
+  // run ends, both a turn and another run are possible. Grow the excursion
+  // like the RMS displacement of independent runs of the learned duration.
+  const followWeight = horizonMs > transitionMs ? 1 - probabilities[1] : 0;
+  const duringRun = (p: number) => 1 - (1 - p) ** (transitionMs / (behavior.sampleIntervalMs ?? 50));
+  const jumpChance = duringRun(probabilities[3]);
+  const dropChance = (1 - jumpChance) * duringRun(probabilities[4]);
+  const responses = [
+    { jumpLater: false, dropLater: false, chance: 1 - jumpChance - dropChance },
+    { jumpLater: true, dropLater: false, chance: jumpChance },
+    { jumpLater: false, dropLater: true, chance: dropChance },
+  ];
+  const continuation = scenarios[0];
+  const followUps = [-1, 1].flatMap(side => responses.map(({ jumpLater, dropLater, chance }) => ({
+    ...continuation, side, jumpLater, dropLater,
+    weight: continuation.weight * followWeight * chance / 2,
+  })));
+  const paths = [
+    ...scenarios.map((branch, index) => ({ ...branch, side: 0, jumpLater: false, dropLater: false,
+      weight: branch.weight * (index === 0 ? 1 - followWeight : 1) })),
+    ...followUps.filter(branch => branch.weight > 0),
+  ].map(branch => {
     const p = { ...enemy };
     const phase = () => p.isFlying ? 'flight' : p.isGrounded ? 'ground' : p.velocityY < 0 ? 'rising' : p.velocityY > 0 ? 'falling' : 'apex';
     const snapshot = (now: number) => {
@@ -82,6 +104,7 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     let landingMs: number | null = null;
     const zones = world.hazardZones.filter(z => z.type === 'blizzard' && z.ownerId !== p.id);
     const input = { left: branch.direction < 0, right: branch.direction > 0, jump: branch.jump, down: branch.down };
+    let nextVertical = transitionMs;
     let settled: ReturnType<typeof snapshot> | undefined;
     function advanceTo(tick: number) {
       for (let i = path.length; i <= Math.min(tick, Math.ceil(horizonMs / tickMs)); i++) {
@@ -89,16 +112,29 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
           path.push(settled);
           continue;
         }
-        const moving = (i - 1) * tickMs < branch.stopAt;
+        const elapsed = (i - 1) * tickMs;
+        const moving = elapsed < branch.stopAt;
         input.left = moving && branch.direction < 0;
         input.right = moving && branch.direction > 0;
         input.jump = branch.jump && (i === 1 || p.isFlying && moving);
         input.down = branch.down && (i === 1 || p.isFlying && moving);
-        const at = world.now + (i - 1) * tickMs;
+        const at = world.now + elapsed;
         const grounded = p.isGrounded;
         stepPlayerSlowAndRoot(p, tickMs);
         stepPlayerCrowdControl(p, self, zones, at, tickMs);
         stepPlayerMobilityBuffs(p, tickMs);
+        if (branch.side && elapsed >= transitionMs) {
+          const speed = playerMoveSpeed(p, at);
+          const spread = speed * Math.sqrt((elapsed + tickMs - transitionMs) * duration) / 1000;
+          const offset = enemy.x + branch.side * spread - p.x;
+          input.left = offset < -speed * tickMs / 2000;
+          input.right = offset > speed * tickMs / 2000;
+          if (elapsed >= nextVertical && !p.isFlying && verticalOptions(p, at).jump) {
+            input.jump = branch.jumpLater;
+            input.down = branch.dropLater && support(p)?.type === 'one-way';
+            if (input.jump || input.down) nextVertical = elapsed + transitionMs;
+          }
+        }
         if (p.isShielding && knowledge?.mana !== 'unknown') {
           p.isShielding = !p.isSilenced && p.mana > 0;
           if (p.isShielding) p.mana = Math.max(0, p.mana - shieldUpkeepMana(p.character?.skill.manaCost ?? 0, tickMs));
@@ -118,7 +154,7 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
         path.push(point);
         // Without displacement or expiring movement constraints, subsequent
         // ticks have the same position and legal movement options.
-        if (!moving && i > 1 && p.isGrounded && point.platformId && !p.isFlying && !p.isJumping &&
+        if (!branch.side && !moving && i > 1 && p.isGrounded && point.platformId && !p.isFlying && !p.isJumping &&
           !p.isFrozen && !p.isStunned && !p.isShielding && !p.isChargingSkill && !p.rootDuration &&
           !p.slowDuration && !p.buffDuration && !p.invisibleDuration && !p.invulnerableDuration &&
           !p.knockbackVelocityX && !p.knockbackVelocityY && !p.freezeGauge && zones.length === 0 && !world.sandstormActive) {
@@ -163,8 +199,30 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     const primary = points[0];
     const meanX = points.reduce((sum, point) => sum + point.weight * point.x, 0) / mass;
     const meanY = points.reduce((sum, point) => sum + point.weight * point.y, 0) / mass;
-    const blend = unit(time / 300);
+    const blend = unit(time / transitionMs);
     const representative = { x: primary.x + (meanX - primary.x) * blend, y: primary.y + (meanY - primary.y) * blend };
+    // A released movement input is not evidence of indefinite rest at the
+    // projected endpoint. Shrink uncertain displacement after the first run.
+    if (time > transitionMs) {
+      const shrink = unit((time - transitionMs) / transitionMs) * 0.5;
+      const origin = config && frame.opponentError
+        ? forecastPoint(enemy, config, frame.opponentError, time / 1000) : enemy;
+      // In a bounded arena long runs near a wall have less room to continue
+      // outwards. Vertical motion instead revisits previously occupied levels.
+      const center = (ARENA.width - PLAYER_SIZE) / 2;
+      const span = ARENA.width - 2 * ARENA.padding - PLAYER_SIZE;
+      const travel = playerMoveSpeed(enemy, world.now) * (time - transitionMs) / 1000;
+      const inward = 1 - Math.exp(-travel / span);
+      const recent = behavior.recent;
+      const evidence = (recent?.n ?? 0) * strength;
+      const height = (recent?.meanY ?? enemy.y) - enemy.y;
+      const x = representative.x + (origin.x - representative.x) * shrink;
+      const y = representative.y + (origin.y - representative.y) * shrink;
+      representative.x = Math.max(minX, Math.min(maxX, x + (center - enemy.x) * inward * followWeight));
+      const altitude = origin.y + height * evidence / (evidence + 8);
+      const verticalMix = unit((time - transitionMs) / (transitionMs * 2)) * 0.5;
+      representative.y = Math.max(minY, Math.min(maxY, y + (altitude - y) * verticalMix));
+    }
     const reliability = reliabilityAt(time);
     const hits = behavior.hits?.[errorHorizon(time)];
     const evidence = (hits?.samples ?? 0) * strength;

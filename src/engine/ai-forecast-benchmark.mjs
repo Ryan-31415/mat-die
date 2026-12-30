@@ -158,13 +158,17 @@ for (let game = 0; game < games; game++) {
         }];
       }));
       const { minX, maxX, minY, maxY } = prediction.bounds;
+      // Energy score for the entire weighted sample. Widening the envelope
+      // alone cannot improve this proper distributional loss.
+      const energy = prediction.points.reduce((sum, p) => sum + p.weight * (score(p).distance -
+        0.5 * prediction.points.reduce((total, q) => total + q.weight * Math.hypot(p.x - q.x, p.y - q.y), 0)), 0);
       rows.push({ game, block, mapId, environmentSeed, a: a.id, b: b.id, tick, observedTick, observationTime, horizon,
         d: { ...score(d), confidence: d.confidence },
         e: { ...score(prediction.representative), confidence: prediction.hitProbability },
         primary: score(prediction.primary), stationary: score(stationary), abilityScores, actionBrier,
         landing: airborne ? { predicted: landing !== null && landing <= ms + 1e-7 ? landing : null, actual: nextLanding } : null,
         distribution: {
-          covered: actual.x >= minX && actual.x <= maxX && actual.y >= minY && actual.y <= maxY,
+          energy, covered: actual.x >= minX && actual.x <= maxX && actual.y >= minY && actual.y <= maxY,
           width: maxX - minX, height: maxY - minY,
           nearest: Math.min(...prediction.points.map(point => score(point).distance)),
           unresolvedProbability: prediction.unresolvedProbability,
@@ -186,9 +190,9 @@ const summarize = (observations, key) => {
     meanX: observations.reduce((n, row) => n + row[key].x, 0) / observations.length,
     meanY: observations.reduce((n, row) => n + row[key].y, 0) / observations.length };
 };
-function pairedMeanInterval(observations) {
+function pairedMeanInterval(observations, reference) {
   const blocks = [...Map.groupBy(observations, row => row.block).values()]
-    .map(block => block.reduce((sum, row) => sum + row.e.distance - row.d.distance, 0) / block.length);
+    .map(block => block.reduce((sum, row) => sum + row.e.distance - row[reference].distance, 0) / block.length);
   if (blocks.length < 2) return null;
   const scores = Array.from({ length: 10000 }, (_, i) => {
     let sum = 0;
@@ -203,13 +207,22 @@ const summary = { seed, games, node: process.version, engine: sha256(engineBundl
     const blocks = [...Map.groupBy(subset, row => row.block).values()];
     const blockMean = key => blocks.length ? blocks.reduce((sum, rows) => sum +
       rows.reduce((n, row) => n + row[key].distance, 0) / rows.length, 0) / blocks.length : null;
+    const reference = horizon >= 36 ? 'stationary' : 'd';
+    const d = summarize(subset, 'd'), e = summarize(subset, 'e'), stationary = summarize(subset, 'stationary');
+    const control = reference === 'd' ? d : stationary;
+    const blockMeanE = blockMean('e');
     const landing = subset.flatMap(row => row.landing ? [row.landing] : []);
     const pairedLandings = landing.filter(row => row.predicted !== null && row.actual !== null);
     const mean = (items, score) => items.length ? items.reduce((sum, row) => sum + score(row), 0) / items.length : null;
     return { ms: Math.round(horizon * engine.LOGIC_TICK_MS), cases: subset.length, censored: issued[horizon] - subset.length,
-      d: summarize(subset, 'd'), e: summarize(subset, 'e'),
-      primary: summarize(subset, 'primary'), stationary: summarize(subset, 'stationary'),
+      d, e, stationary,
+      comparison: { reference, meanDelta: e ? e.mean - control.mean : null,
+        p95Delta: e ? e.p95 - control.p95 : null,
+        blockMeanDelta: e ? blockMeanE - blockMean(reference) : null,
+        pairedMeanDelta95: pairedMeanInterval(subset, reference) },
+      primary: summarize(subset, 'primary'),
       distribution: {
+        energy: mean(subset, row => row.distribution.energy),
         coverage: mean(subset, row => Number(row.distribution.covered)),
         width: mean(subset, row => row.distribution.width),
         height: mean(subset, row => row.distribution.height),
@@ -223,7 +236,8 @@ const summary = { seed, games, node: process.version, engine: sha256(engineBundl
       abilities: Object.fromEntries(abilities.map(([kind]) => [kind, Object.fromEntries(
         ['ready', 'readyBaseline', 'timing', 'timingNoUse'].map(metric => [metric, subset.length ?
           subset.reduce((total, row) => total + row.abilityScores[kind][metric], 0) / subset.length : null]))])),
-      blockMean: { d: blockMean('d'), e: blockMean('e') }, pairedMeanDelta95: pairedMeanInterval(subset) };
+      blockMean: { d: blockMean('d'), e: blockMeanE, stationary: blockMean('stationary') },
+      pairedMeanDelta95: pairedMeanInterval(subset, 'd') };
   }) };
 mkdirSync(values.out, { recursive: true });
 writeFileSync(join(values.out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
