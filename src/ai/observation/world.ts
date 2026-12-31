@@ -116,10 +116,15 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
     }
     coilPaths.set(zone.id, y);
   }
+  // All projectiles use the same ordered time grid. Count it once per frame.
+  let projectileEnd = steps;
+  if (options) {
+    while (projectileEnd > 1 && times[projectileEnd] * 1000 > options.forecasts.projectiles.horizonMs + 1e-6) projectileEnd--;
+  }
   const paths: ProjectilePath[] = world.projectiles.filter(p => now - p.createdAt <= p.lifetime).map(projectile => {
     const x = new Float64Array(steps + 1), y = new Float64Array(steps + 1);
     x[0] = projectile.x; y[0] = projectile.y;
-    return { projectile, x, y, returning: new Uint8Array(steps + 1), coilContacts: [], endStep: options ? Math.max(1, Array.from(times).filter(t => t > 0 && t * 1000 <= options.forecasts.projectiles.horizonMs + 1e-6).length) : AI_STEPS };
+    return { projectile, x, y, returning: new Uint8Array(steps + 1), coilContacts: [], endStep: projectileEnd };
   });
   const errors = options ? paths.map(() => sampleForecastError(options.forecasts.projectiles, options.random)) : [];
   paths.forEach((path, index) => { path.forecastError = errors[index]; });
@@ -131,10 +136,11 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
   const coilDamage = new Map<string, number>();
   const coilSnapshots = new Map<number, readonly CoilSnapshot[]>();
   // Step first, so a vine absorbs only one projectile rather than becoming infinite cover.
-  for (let step = 1; step <= steps; step++) {
+  let activePaths = paths.length;
+  for (let step = 1; step <= steps && (coils.length || activePaths && step <= projectileEnd); step++) {
     const t = times[step];
     const dt = times[step] - times[step - 1];
-    coilDamage.clear();
+    if (coilDamage.size) coilDamage.clear();
     const environment = options?.forecasts.environment;
     const contactCoils = coils.length && (!environment || step === 1 || t * 1000 <= environment.horizonMs)
       ? coils.map(coil => {
@@ -158,7 +164,7 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
       const projected = options && (offset.x || offset.y) ? forecastPoint(p, options.forecasts.projectiles, offset, t) : p;
       path.x[step] = projected.x; path.y[step] = projected.y;
       path.returning[step] = p.returnPhase === 'returning' ? 1 : 0;
-      if (sampleNow - p.createdAt > p.lifetime) { path.endStep = step - 1; continue; }
+      if (sampleNow - p.createdAt > p.lifetime) { path.endStep = step - 1; activePaths--; continue; }
       // Collision needs only the predicted rectangle, not a copy of every status.
       const targetPosition = { x: target.x + target.velocityX * t, y: target.y + target.velocityY * t,
         width: PLAYER_SIZE, height: PLAYER_SIZE };
@@ -186,7 +192,7 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
       if (vine) destroyedVines.add(vine.id);
       if (surface || vine || outside) {
         const terminal = !!surface || outside || !vine || !projectilePierces(p, 'vine');
-        if (terminal) path.endStep = step;
+        if (terminal) { path.endStep = step; activePaths--; }
         const impact = projectileImpactZone(p);
         if (impact && (vine || surface || outside)) {
           const contact = vine ? vineTime : surface ? getProjectileCollisionTime(projected, previous, surface) ?? 1 : 1;
@@ -227,7 +233,7 @@ export function prepareAIFrame(world: AIWorld, options?: { forecasts: AIForecast
             damage: impact.damage, duration: impact.duration, sourceProjectileId: p.id });
         }
         if (projectilePierces(p, 'coil')) p.hitCoilIds = [...(p.hitCoilIds ?? []), coil.id];
-        else path.endStep = step - 1;
+        else { path.endStep = step - 1; activePaths--; }
       }
     }
     if (coils.length) coils = advanceCoilForecast(coils, world.platforms, now + Math.max(0, t - firstDt) * 1000, dt * 1000, coilDamage);

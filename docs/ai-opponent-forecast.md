@@ -206,5 +206,292 @@ were Scientist / Ice Mage and Ninja / Reaper. The eight-game recheck of
 those fixtures at seed 49273811 gave 14 to 7 entries and 50% to 50%
 score. The Jungle Mage mirror fell from 2/4 to 1/4 on the first seed and
 rose from 1/4 to 2/4 on recheck. These samples leave the regressions
-unresolved. Keep E opt-in pending broader verification and the deferred
-cost assessment.
+unresolved. Keep E opt-in pending broader verification, including the
+full cost assessment.
+
+## Forecast cost screen
+
+The policy builds the primary path when it needs an aim point. Distribution
+queries create the remaining branches. The six follow-ups reuse the primary
+path through 300 ms and resume from its state at the split. This includes
+landings before the split and works when the primary path was already queried
+at a later time. Within each horizontal direction the forecast also reuses
+the horizontal path for queries before the first eligible jump or platform
+drop. Eligibility is checked after status timers advance. All caches belong
+to the current observation. Read `forecast.landingMs` directly. It is a
+prototype getter, so spreading a forecast no longer runs a full simulation
+or copies that field.
+
+Line exposure can add risk only when the attack is active and the baseline
+path misses. Hits on any branch have the same cost at a given time. A baseline
+hit already charges the full amount. The risk loop resolves each required
+distribution once across candidates. Sampling, validation cadence, branch
+weights and the 600 ms taper are unchanged.
+
+For a paired CPU screen, first extract D as in the development checks and
+extract the previous E into a separate directory. On Linux select an available
+CPU with `taskset`. The example uses CPU 1.
+
+```sh
+mkdir -p node_modules/.cache/e854d7c
+git archive e854d7c2 src | tar -x -C node_modules/.cache/e854d7c
+taskset -c 1 node --single-threaded --max-semi-space-size=64 --initial-old-space-size=512 --expose-gc \
+  src/engine/ai-forecast-cost.mjs --baseline node_modules/.cache/mat-die-d \
+  --before node_modules/.cache/e854d7c > benchmark-results/e-forecast-cost.json
+```
+
+One worker records D inputs and replays them in the D engine. The two
+perfect controllers use seeds 31 and 32. Each run includes 200 ticks from
+each of four fixtures, with 1,600 decisions. The runner balances all six
+orders, warms up for 12 runs per version, then keeps 12 paired observations.
+It reports the median of paired percentage changes separately from the
+median absolute costs. The decision P95 uses raw per-decision times.
+Heap readings after each six-run cycle cover the combined process.
+The internal stage profile is a separate instrumented pass. Forecast
+construction is now included in the forecast timer. On-demand line queries
+are inside candidate threat time. Nested timers overlap.
+
+This screen measures short fixed-input workloads. It does not test closed-loop
+match quality, browser frame latency or long-session memory stability.
+
+### Local check against E at `e854d7c2`
+
+A separate instrumented replay of the 1,600 decisions above counted work
+inside the opponent predictor. The counts exclude engine movement and
+movement candidate simulation.
+
+| Operation | Previous E | Optimized E |
+| --- | ---: | ---: |
+| Paths created | 15,470 | 4,146 |
+| Player movement steps | 161,041 | 97,490 |
+| Position distribution slices | 4,191 | 951 |
+| Primary aim queries | 53,652 | 39,678 |
+
+Inputs, random state and pending forecast checks matched at every tick of
+that replay. A separate five-difficulty replay checked both seats for the
+first 210 ticks of eight games. The fixed forecast replay used seeds
+118977561 and 339861641, eight games per seed.
+All 4,843 forecast rows matched byte for byte.
+
+On an AMD EPYC 9V74 cloud worker with Node 22.24.0 and the flags above,
+the isolated run produced the following medians. Delta columns use the
+paired changes. The cgroup CPU throttling counter did not advance.
+
+| Cost | D 91e5b105 | E e854d7c2 | Optimized E | vs D | vs previous E |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Both controllers, ms per simulated second | 39.83 | 61.03 | 37.32 | −3.0% | −37.1% |
+| Decision P95, µs | 417.0 | 577.0 | 431.5 | +5.4% | −24.2% |
+| Whole simulation, ms per simulated second | 41.21 | 62.99 | 38.83 | −2.6% | −36.5% |
+
+The median changes fit the +10%, +15%, +10% limits. P95 missed the +5%
+goal. The middle half of paired changes against D spanned −7.9% to +18.3%
+for AI, −5.3% to +30.3% for P95 and −7.8% to +14.3% for the simulation.
+Treat these as development results. The four post-GC heap readings were
+20.95, 21.40, 20.50 and 21.78 MB for the combined process.
+
+The separate profiling pass measured the following µs per decision.
+
+| Stage | D | Previous E | Optimized E |
+| --- | ---: | ---: | ---: |
+| Perception | 21.2 | 25.5 | 21.5 |
+| Learning | 4.6 | 22.7 | 19.8 |
+| Frame preparation | 57.6 | 55.2 | 36.5 |
+| Opponent forecast | 24.2 | 97.0 | 121.2 |
+| Movement selection | 430.2 | 482.4 | 542.6 |
+| Candidate threat within movement | 51.6 | 76.3 | 58.9 |
+| Combat selection | 24.1 | 32.5 | 38.6 |
+
+Internal timing adds calls inside the candidate loop and changes JIT
+behavior. The forecast timer also covers construction only in the optimized
+version. Use call counts to identify eliminated work and the paired runs
+to estimate overall savings. This single profiling pass cannot attribute
+a specific fraction of the time savings to an individual change.
+
+### Independent cost and browser checks
+
+A second isolated cost run used 400 ticks per fixture. The fixtures were
+Hacker–Archer on Jungle (seed 408379103), Ice Mage mirror on Graveyard
+(1710729153), Scientist–Ninja on Volcano (304892723) and Reaper–Rocketeer
+on Wasteland (2751364120). It kept the same engine, warm-up, order, Node
+flags and controller seeds as the original run.
+
+| Cost | Optimized E vs D | Optimized E vs previous E |
+| --- | ---: | ---: |
+| Both controllers per simulated second | −2.7% | −31.4% |
+| Decision P95 | −1.9% | −19.4% |
+| Whole simulation per simulated second | −0.3% | −30.9% |
+
+The paired medians reproduced the three cost limits on this workload.
+
+The Chromium 156 headless DOM benchmark measured a perfect AI in single-player
+mode on Jungle. E was enabled in the candidate bundle. Each version had five
+three-second samples and 20 input probes. The median of the sample frame P95s
+was 16.8 ms for both. Median frame P99 was 33.4 ms for D and 16.8 ms for E.
+Median input-to-next-frame latency was 2.9 ms for D and 9.65 ms for E,
+while input-to-DOM latency was 1.9 ms and 1.7 ms respectively. All E probes
+moved in the tick after receipt. The short and long pause checks passed.
+This browser run covers one headless configuration and one matchup. Its
+presentation latency depends on when input falls relative to the frame.
+
+### Long-running process memory
+
+Each version ran in a fresh Node 22.24.0 process through 52 best-of-three
+matches across four fixtures, with a forced collection after each batch of
+four matches. Seeds started at 48517018 and advanced once per match. The
+first three batches were treated as warm-up.
+
+| Version | Simulated ticks | GC heap, batches 3–7 | GC heap, batches 8–12 | RSS, batches 8–12 |
+| --- | ---: | ---: | ---: | ---: |
+| D | 141,287 | 13.23 MB | 13.70 MB | 168.43 MB |
+| Optimized E | 129,096 | 13.81 MB | 14.11 MB | 196.94 MB |
+
+Batch numbers are zero-based and cells report medians. E retained 0.41 MB
+more heap and occupied 28.51 MB more RSS in the last five batches. Its
+post-collection heap increased by 0.30 MB between the two windows, compared
+with 0.47 MB for D. Array buffer memory was 0.87 MB throughout both runs.
+There was no greater sustained growth in E's retained heap over this run.
+The two policies naturally produced different match durations. RSS includes
+the runtime, compiled code and allocator capacity.
+
+### Closed-loop combat verification
+
+The tactical benchmark ran `--development 640 --opponent-forecast
+--skip-cost --workers 2` against D at `91e5b105` for each of the two
+independent seeds below. Each seed had 80 environment blocks. Each block
+contained two seat-swapped D self-play matches, two E self-play matches
+and four cross-version matches. Score bounds use the harness's 5,000
+block resamples. Self-play bounds use 5,000 paired block resamples and
+take the fifth or 95th percentile as appropriate.
+
+| Metric | Seed 397112761 | Seed 2498104133 | Minimum adoption criterion |
+| --- | ---: | ---: | --- |
+| Nonmirror score and lower bound | 49.38% / 46.88% | 52.19% / 49.69% | ≥50% / >48% |
+| Mirror score and lower bound | 46.56% / 43.44% | 46.88% / 42.50% | ≥50% / >48% |
+| Overall stagnation change and upper bound | +0.35 / +1.78 pp | +1.42 / +3.49 pp | ≤+0.50 / ≤+1.50 pp |
+| Nonstrategic stagnation change and upper bound | +0.35 / +1.49 pp | +1.37 / +2.72 pp | ≤+0.30 / ≤+1.00 pp |
+| Timeout change and upper bound | +0.63 / +3.13 pp | 0.00 / +1.88 pp | ≤+0.50 / ≤+1.50 pp |
+| Repeated-hit episode change and upper bound | −1.74% / +14.83% | −14.37% / +4.73% | ≤+5% / ≤+15% |
+| Tactical recovery change and lower bound | −0.19 / −2.20 pp | −1.64 / −4.41 pp | ≥−3 / >−7 pp |
+
+Repeated-hit episodes are normalized by simulated time and count entries
+into the detector state. Tactical recovery is the fraction of completed
+trials classified as improved, including expired and interrupted trials
+in the denominator. Trials still pending at match end are excluded.
+
+Volcano's nonstrategic stagnation increased by 3.39 and 2.22 percentage
+points on the two seeds. Hunter's nonmirror score delta changed from
+−18.75 to +18.75 points relative to its paired D baseline. Ice Mage's
+mirror score was 37.50% and 56.25%, and Rocketeer's was 53.13% and
+50.00%. Repeated-hit episodes per simulated minute for Ice Mage changed
+from 0.40 to 0.35 and from 0.64 to 0.88. For Rocketeer they changed from
+0.29 to 0.42 and from 0.79 to 0.75. These character samples leave the
+localized repeated-hit risk unresolved.
+
+E does not meet the combat noninferiority gates. Both seeds reproduce the
+mirror shortfall and Volcano stagnation increase. Cost savings alone do
+not support default activation.
+
+### Mirror regression correction
+
+Movement scoring now uses the existing contact path when computing a
+straight projectile's arrival. The confidence-weighted position still
+contributes to facing and range estimates. Diagnostic traces include
+the contact, physical and blended coordinates, straight-shot arrival
+and candidate scores. A replay can compare decisions from the same
+matured observation and join observed hits after the match.
+
+On the two original development seeds, the correction reproduced all
+128 straight-projectile mirror results from the diagnostic experiment.
+
+| Fighter | Previous E | Corrected E |
+| --- | ---: | ---: |
+| Mage | 12 / 32 | 16 / 32 |
+| Ice Mage | 15 / 32 | 16 / 32 |
+| Hacker | 15 / 32 | 15 / 32 |
+| Rocketeer | 16.5 / 32 | 17 / 32 |
+
+The aggregate gain was 5.5 points. For example, in Mage match 34 on
+seed 2498104133, the two versions first diverged on tick 328.
+The score for holding position fell from 22.26 to 21.24 and overtook
+moving right at 21.76. Both versions scored the immediate risk at zero.
+The developmental result across all 320 mirrors is 155 / 320
+(48.44%). The original two seeds were used to choose the correction.
+The predictor replay produced the same 4,843 records before and after
+the change.
+
+Independent seeds 3806482397 and 726091547 use `--development 800
+--opponent-forecast --skip-cost` with the same D checkout. Each set
+has 50 mirror blocks and 50 nonmirror blocks across all ten fighters
+and five maps. Seat assignment and controller seeds remain paired.
+From the previous 80 blocks per group, mirror and nonmirror block-score
+standard deviations were 0.154 and 0.106. An approximate one-sided 5%
+test at the 53% and 52% targets would need about 59 mirror and 44
+nonmirror blocks for 80% power against the 48% floor. Each seed remains
+a separate replication and the combined sample contains 100 blocks per
+group. The existing adoption criteria apply to both independent runs.
+
+The repeated cost checks stayed within the maximum D-relative limits.
+
+| Fixed-input workload | AI cost | Decision P95 | Whole simulation cost |
+| --- | ---: | ---: | ---: |
+| Original | −2.64% | +6.94% | −2.91% |
+| Independent | +3.71% | +9.69% | +4.86% |
+| Maximum | +10% | +15% | +10% |
+
+The decision P95 missed the +5% target in both. The isolated headless
+Chromium rerun measured frame-interval P95 of 33.4 ms for D and 16.8 ms
+for corrected E. The input-to-next-frame median was 3.30 ms and 7.70 ms,
+respectively. The 20 E probes registered movement in the next tick and
+the pause checks passed. These measurements cover one browser fixture.
+
+Additional development checks compared each change with the contact-path
+correction on the same games. On the Default and Jungle fixtures, changing
+facing or range inputs gained zero points in 48 matches. Using the contact
+path for all melee attacks lost one point in 48 matches. Separating Reaper
+flight and bat benefit gained one point in 16 matches, all on one seed.
+Disabling readiness or extra line risk gained zero points in 64 and 32
+matches respectively.
+
+The melee branch experiment discounted baseline contacts when the two
+position paths disagreed within 300 ms. It evaluated each branch at the
+contact tick and preserved the baseline cooldown. It lost one point in
+48 matches. Allowing uncertain offensive benefit in the direction
+retention check produced the same results. Neither experiment was
+included in the independent candidate.
+
+Limiting the blend to 300 ms gained five points on development seed
+397112761 and lost one on seed 2498104133 across 144 matches per seed.
+The opposite directions left the shorter blend outside the candidate.
+
+#### Independent combat results
+
+Each preselected seed completed all 800 matches. Score bounds and
+self-play intervals use the block bootstrap described above.
+
+| Metric | Seed 3806482397 | Seed 726091547 | Minimum adoption criterion |
+| --- | ---: | ---: | --- |
+| Nonmirror score and lower bound | 49.00% / 47.00% | 50.00% / 48.00% | ≥50% / >48% |
+| Mirror score and lower bound | 52.00% / 49.00% | 51.00% / 48.00% | ≥50% / >48% |
+| Overall stagnation change and upper bound | +0.62 / +2.13 pp | −0.10 / +0.74 pp | ≤+0.50 / ≤+1.50 pp |
+| Nonstrategic stagnation change and upper bound | +0.96 / +2.34 pp | −0.19 / +0.47 pp | ≤+0.30 / ≤+1.00 pp |
+| Timeout change and upper bound | −1.00 / +1.00 pp | +0.50 / +2.00 pp | ≤+0.50 / ≤+1.50 pp |
+| Repeated-hit episode change and upper bound | +1.25% / +13.27% | +2.18% / +15.22% | ≤+5% / ≤+15% |
+| Tactical recovery change and lower bound | +0.15 / −0.87 pp | −1.55 / −4.01 pp | ≥−3 / >−7 pp |
+
+The mirror point estimates cleared 50% on both seeds. The first seed
+also cleared the lower-bound gate. The second seed's lower bound
+equaled 48%, which falls short of the strict threshold. Nonmirror
+noninferiority also fell short. E remains opt-in.
+
+Mage, Ice Mage and Rocketeer scored 50% in mirrors on both independent
+seeds. Volcano's self-play nonstrategic stagnation changed by +3.58
+and −1.13 percentage points. Ninja's changed by +2.22 and +3.86
+points. Hunter's mirror score was 50% on the first seed and 35% on
+the second. Per-character slices remain small. Ice Mage's repeated-hit
+episodes per simulated minute changed from 0.24 to 0.20 and from 0.71
+to 0.89. Rocketeer's changed from 0.59 to 0.60 and from 0.135 to 0.138.
+
+The 291 related tests and 77 engine tests passed. The engine suite
+required a standalone run with permission to spawn the benchmark
+subprocesses. Type checking and the production build passed, and lint
+reported seven existing warnings.

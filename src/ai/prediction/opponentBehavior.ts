@@ -70,17 +70,22 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
       }
     }
   }
-  const canDrop = p.isGrounded && !p.isJumping && world.platforms.some(platform =>
-    platform.type === 'one-way' && Math.abs(platform.y - p.y - PLAYER_SIZE) < 2 &&
-    p.x < platform.x + platform.width && p.x + PLAYER_SIZE > platform.x);
-  const last = { at, canDrop, key: context(world, self, p), x: self.x, threatened: self.isAttacking, p: { x: p.x, y: p.y, isGrounded: p.isGrounded,
-    isDashing: p.isDashing, isShielding: p.isShielding, napalmDuration: p.napalmDuration, isFrozen: p.isFrozen, isStunned: p.isStunned, isSilenced: p.isSilenced,
-    attackCooldownRemaining: p.attackCooldownRemaining, skillCooldownRemaining: p.skillCooldownRemaining, mana: p.mana,
-    isAttacking: p.isAttacking, isUsingSkill: p.isUsingSkill, isUsingUltimate: p.isUsingUltimate } };
-  if (!previous || at < previous.last.at) return { last, motion, contexts: new Map(), checks: [], sampleIntervalMs: options.sampleIntervalMs };
-  if (priorMotion && elapsed <= timeEpsilon) return previous;
-  const expired = at - (previous.global?.at ?? at) > options.memoryMs;
-  if (expired) return { last, motion, contexts: new Map(), checks: [], sampleIntervalMs: options.sampleIntervalMs };
+  const reset = !previous || at < previous.last.at;
+  if (!reset && priorMotion && elapsed <= timeEpsilon) return previous;
+  const expired = reset || at - (previous.global?.at ?? at) > options.memoryMs;
+  const dt = previous ? at - previous.last.at : 0;
+  // Motion and due checks update every observation. Only training samples
+  // need a context key and a copy of the observed action flags.
+  function sample(): Sample {
+    const canDrop = p.isGrounded && !p.isJumping && world.platforms.some(platform =>
+      platform.type === 'one-way' && Math.abs(platform.y - p.y - PLAYER_SIZE) < 2 &&
+      p.x < platform.x + platform.width && p.x + PLAYER_SIZE > platform.x);
+    return { at, canDrop, key: context(world, self, p), x: self.x, threatened: self.isAttacking, p: { x: p.x, y: p.y, isGrounded: p.isGrounded,
+      isDashing: p.isDashing, isShielding: p.isShielding, napalmDuration: p.napalmDuration, isFrozen: p.isFrozen, isStunned: p.isStunned, isSilenced: p.isSilenced,
+      attackCooldownRemaining: p.attackCooldownRemaining, skillCooldownRemaining: p.skillCooldownRemaining, mana: p.mana,
+      isAttacking: p.isAttacking, isUsingSkill: p.isUsingSkill, isUsingUltimate: p.isUsingUltimate } };
+  }
+  if (expired) return { last: sample(), motion, contexts: new Map(), checks: [], sampleIntervalMs: options.sampleIntervalMs };
   let error = previous.error;
   let errors = previous.errors;
   let hits = previous.hits;
@@ -100,9 +105,9 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
     return false;
   });
   const old = previous.last;
-  const dt = at - old.at;
   const continuity = { ...previous, motion, checks, error, errors, hits };
   if (dt + timeEpsilon < options.sampleIntervalMs) return continuity;
+  const last = sample();
   if (dt > 250 || p.isDashing || old.p.isDashing || p.isStunned || p.isFrozen || Math.abs(p.knockbackVelocityX) > 40 ||
       Math.abs(p.x - old.p.x) > 100) return { ...continuity, last, velocity: undefined };
   const v = (p.x - old.p.x) * 1000 / dt;
@@ -134,7 +139,10 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
       events: observed.map((yes, i) => (row?.events[i] ?? 0) * factor + Number(yes)),
       opportunities: eligible.map((yes, i) => (row?.opportunities[i] ?? 0) * factor + Number(yes || observed[i])) };
   };
-  const contexts = new Map([...previous.contexts].filter(([, row]) => at - row.at <= options.memoryMs));
+  const contexts = new Map<number, Counts>();
+  for (const [key, row] of previous.contexts) {
+    if (at - row.at <= options.memoryMs) contexts.set(key, row);
+  }
   if (contexts.size >= 64 && !contexts.has(old.key)) {
     let weakest = old.key, weight = Infinity;
     for (const [key, row] of contexts) {
@@ -162,6 +170,8 @@ export function behaviorDistribution(state: Behavior | undefined, world: AIWorld
     return total + Math.abs(recentRate - longRate);
   }, 0) / 2;
   const adaptation = distributionChange * rn / (rn + 8);
+  const mix = Math.min(0.9, 0.25 + (state?.error ?? 0) * 0.2 + adaptation * 0.75);
+  const contextualStrength = cn / (1 + adaptation * cn / 4);
   const probabilities = actions.map((_, i) => {
     const prior = i < 3 ? 1 / 3 : i === 5 ? 0.1 : 0.04;
     const rate = (r: Counts | undefined, n: number, backing: number, priorWeight: number) => {
@@ -171,13 +181,11 @@ export function behaviorDistribution(state: Behavior | undefined, world: AIWorld
     };
     const base = rate(global, gn, prior, 8);
     const short = rate(recent, rn, base, 4);
-    const mix = Math.min(0.9, 0.25 + (state?.error ?? 0) * 0.2 + adaptation * 0.75);
-    const contextualStrength = cn / (1 + adaptation * cn / 4);
     return rate(row, contextualStrength, base * (1 - mix) + short * mix, 16);
   });
   const movementMass = probabilities[0] + probabilities[1] + probabilities[2];
   for (let index = 0; index < 3; index++) probabilities[index] /= movementMass;
-  const consistency = Math.max(...probabilities.slice(0, 3));
+  const consistency = Math.max(probabilities[0], probabilities[1], probabilities[2]);
   const confidence = gn / (gn + 8) * Math.sqrt(consistency * (0.5 + 0.5 * cn / (cn + 8))) *
     2 ** (-age / 250);
   return { probabilities, confidence };

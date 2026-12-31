@@ -137,15 +137,17 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
+  const forecastStarted = profile ? performance.now() : 0;
   const opponentForecast = model.behavior && prediction > 0 && frame.forecasts?.opponent.horizonMs
     ? createOpponentForecast(frame, player, opponent, model.behavior, learning, parameters.learningOptions.halfLifeMs,
       model.observationAge ?? 0) : undefined;
   if (opponentForecast) receiveForecast?.(opponentForecast);
+  if (profile && opponentForecast) profile('opponentForecast', performance.now() - forecastStarted);
   function plan(goal: { x: number; y: number }, alternative: boolean, planOptions = options) {
     const recheck = alternative && tacticalProposal?.mode === 'recheck';
     const planModel = recheck ? { ...model, lastJumpAt: undefined } : model;
     const { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
-      frame, player, opponent, id, model: planModel, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile,
+      frame, player, opponent, id, model: planModel, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile, trace,
       opponentForecast: recheck ? undefined : opponentForecast,
       stagnationPressure: alternative && !recheck ? pressure : 0,
     });

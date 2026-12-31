@@ -24,7 +24,7 @@ const maxRounds = values['match-rounds'] === undefined ? undefined : Number(valu
 assert(maxRounds === undefined || [3, 5].includes(maxRounds) && !values.accuracy && !values.full && values['skip-cost']);
 const development = Number(values.development ?? 0);
 if (values.development !== undefined) {
-  assert([640, 1200].includes(development) && !maxRounds && !values.full && !values.accuracy && !values.smoke);
+  assert([640, 800, 1200].includes(development) && !maxRounds && !values.full && !values.accuracy && !values.smoke);
 }
 const seed = Number(values.seed ?? (values.accuracy ? 92746103 : values.full ? 83140729 : 7540373));
 const workers = Number(values.workers);
@@ -72,8 +72,8 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
 
 if (values.smoke) schedule('default', 'ice-mage', 'hacker', 1);
 else if (development) {
-  // Rotate omissions for the shorter schedule. Each environment is an
-  // eight-game block, including both seats and both self-play controls.
+  // The 800-game schedule has every fighter on every map. The 640-game
+  // schedule rotates omissions, and 1200 adds a second nonmirror fixture.
   const count = development === 640 ? 8 : 10;
   for (const [index, map] of maps.entries()) {
     for (let j = 0; j < count; j++) {
