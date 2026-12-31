@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { bundleEngine, loadAIVersion, loadEngine, root } from './ai-benchmark/bundle.mjs';
 
 const { values } = parseArgs({ options: {
-  baseline: { type: 'string' }, before: { type: 'string' }, live: { type: 'boolean' },
+  baseline: { type: 'string' }, before: { type: 'string' }, live: { type: 'boolean' }, 'candidate-off': { type: 'boolean' },
 } });
 assert(values.baseline && values.before, 'Pass --baseline <D checkout> --before <previous E checkout>');
 const engine = loadEngine(await bundleEngine(values.baseline));
@@ -23,7 +23,7 @@ const tapes = fixtures.map(() => [[], []]);
 
 function run(name, record = false, profile = false) {
   const agent = agents[name], settings = engine.createAISettings('perfect');
-  settings.opponentForecast = name !== 'D';
+  if (name === 'E' || name === 'candidate' && !values['candidate-off']) settings.opponentForecast = true;
   const decisions = [], stages = {};
   const measure = (phase, ms) => {
     stages[phase] = (stages[phase] ?? 0) + ms;
@@ -96,5 +96,5 @@ for (const metric of Object.keys(samples[0].D)) {
 // Internal phase timing, especially within candidate evaluation, is expensive.
 // Keep it out of the primary timing samples.
 const stageUs = Object.fromEntries(Object.keys(agents).map(name => [name, run(name, false, true)]));
-console.log(JSON.stringify({ node: process.version, flags: process.execArgv, protocol: values.live ? 'closed-loop' : 'fixed-input', fixtures, summary, stageUs,
+console.log(JSON.stringify({ node: process.version, flags: process.execArgv, candidateForecastEnabled: !values['candidate-off'], protocol: values.live ? 'closed-loop' : 'fixed-input', fixtures, summary, stageUs,
   forcedGC: Boolean(global.gc), heapBytes, samples }, null, 2));

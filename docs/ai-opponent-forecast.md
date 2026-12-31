@@ -844,3 +844,41 @@ continues to use the D policy. E remains opt-in while its remaining combat,
 landing, tail-latency and independent validation gaps are addressed. This
 decision does not change the recorded measurements or declare the original
 full-adoption criteria satisfied.
+
+#### Default policy and follow-up
+
+E is conditionally adopted as an opt-in policy. Normal gameplay uses D.
+Set `AISettings.opponentForecast` to `true` to apply E's decisions.
+The behavior and future-state prediction modules remain available to F
+through `observeBehavior` and `createOpponentForecast`. Benchmark and
+diagnostic entry points remain available for measuring those predictions
+separately from the policy that consumes them.
+
+A focused default-policy replay compared D at `91e5b105` with the
+candidate on identical observations. Eight fixtures exercised both
+seats across all five difficulty presets for up to 210 ticks each.
+All 16,762 controller calls matched in keys, decision memory and RNG
+state. Neither controller queued E forecast validations.
+
+F should verify how prediction probabilities and landing constraints
+affect decisions before any wider rollout. Landing time and position
+accuracy and adaptation after behavior changes remain below target.
+H should recheck noninferiority on independent seeds, including mirror
+and nonmirror scores, character and map slices, ranged and Ninja
+stagnation, timeouts, repeated-hit failures and recovery. It should
+also recheck P95/P99 decision cost, input presentation latency and
+long-session browser stability before reconsidering default activation.
+The tables above retain the individual gate results and measured
+regressions.
+
+The bounded fixed-input cost screen used the existing four fixtures,
+200 ticks per fixture and 12 measured orders after warm-up, with a
+single pinned Node 22 worker. With `--candidate-off`, the paired
+medians relative to D were −13.19% AI time, −5.85% decision P95,
+−9.42% decision P99, and −15.23% total simulation time. No cost
+regression appeared in this screen. These measurements cover the
+default policy on the fixed observation tape.
+
+```sh
+node src/engine/ai-forecast-cost.mjs --baseline <D-checkout> --before <f67dcce2-checkout> --candidate-off
+```

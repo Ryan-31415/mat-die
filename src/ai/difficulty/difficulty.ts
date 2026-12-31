@@ -107,7 +107,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
   }
   let latest: AIWorld | undefined;
   let observationAge = 0;
-  const forecastEnabled = settings.opponentForecast && parameters.learning > 0 && parameters.prediction > 0 &&
+  const forecastEnabled = settings.opponentForecast === true && parameters.learning > 0 && parameters.prediction > 0 &&
     parameters.forecasts.opponent.horizonMs > 0;
   let model = previous.session.model;
   if (!forecastEnabled && model.behavior) model = { ...model, behavior: undefined, observationAge: undefined };
