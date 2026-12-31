@@ -1,3 +1,5 @@
+import { compareScores } from './ai-benchmark/scoreComparison.mjs';
+import { compareRecovery } from './ai-benchmark/recoveryComparison.mjs';
 import { compareStagnation } from './ai-benchmark/stagnationComparison.mjs';
 // One engine and measurement harness for paired B/C comparisons.
 import assert from 'node:assert/strict';
@@ -13,6 +15,7 @@ import { aggregateMatchStagnation } from './ai-benchmark/stagnation.mjs';
 
 const { values } = parseArgs({ options: {
   'opponent-forecast': { type: 'boolean' }, baseline: { type: 'string' }, out: { type: 'string' }, full: { type: 'boolean' }, smoke: { type: 'boolean' }, workers: { type: 'string', default: '2' },
+  'final-forecast': { type: 'string' }, 'current-e': { type: 'string' },
   accuracy: { type: 'boolean' }, screen: { type: 'boolean' }, resume: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   seed: { type: 'string' }, 'skip-cost': { type: 'boolean' }, 'match-rounds': { type: 'string' }, development: { type: 'string' },
 } });
@@ -26,11 +29,18 @@ const development = Number(values.development ?? 0);
 if (values.development !== undefined) {
   assert([640, 800, 1200].includes(development) && !maxRounds && !values.full && !values.accuracy && !values.smoke);
 }
+const finalForecast = Number(values['final-forecast'] ?? 0);
+if (values['final-forecast'] !== undefined) {
+  assert([900, 1800].includes(finalForecast) && values['current-e'] && values['opponent-forecast'] &&
+    values.seed !== undefined && values['skip-cost'] && !maxRounds && !development && !values.smoke && !values.full && !values.accuracy);
+} else assert(!values['current-e'], '--current-e requires --final-forecast');
+const draws = finalForecast ? 10000 : 5000;
 const seed = Number(values.seed ?? (values.accuracy ? 92746103 : values.full ? 83140729 : 7540373));
 const workers = Number(values.workers);
 assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
 assert(Number.isInteger(workers) && workers > 0 && workers <= 32);
-const [source, baseline] = await Promise.all([bundleEngine(), loadAIVersion(values.baseline)]);
+const [source, baseline, currentE] = await Promise.all([bundleEngine(), loadAIVersion(values.baseline),
+  values['current-e'] ? loadAIVersion(values['current-e']) : undefined]);
 const engine = loadEngine(source);
 const versions = { baseline: baseline.api };
 const roster = Object.keys(engine.CHARACTERS);
@@ -42,7 +52,7 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
   if (seen.has(scenario)) return;
   seen.add(scenario);
   for (let i = 0; i < environments; i++) {
-    const block = scenario * 16 + i;
+    const block = scenario * (finalForecast ? 32 : 16) + i;
     const agents = [a, b].map((character, role) => ({ character, difficulty, tacticalFailure: 'active', opponentForecast: values['opponent-forecast'], seed: seedFor(seed, block, role + 1) }));
     const stage = { map, block, environmentSeed: seedFor(seed, block, 0), seconds: 60, diagnostics: !maxRounds, ...(maxRounds && { maxRounds }), ...(values.accuracy && { stagnationV2: true }) };
     function add(group, swap, left, right, candidateSide) {
@@ -55,7 +65,7 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
     for (const swap of [false, true]) {
       if (maxRounds) {
         if (a !== b) add('B-B', swap, oldLeft, oldRight, 1);
-      } else if (a !== b || i < (values.full ? 2 : 1)) {
+      } else if (finalForecast || a !== b || i < (values.full ? 2 : 1)) {
         add('B-B', swap, oldLeft, oldRight, 1);
         add('C-C', swap, left, right, 1);
       }
@@ -66,11 +76,30 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
         add('mirror', swap, left, oldRight, 1);
         add('mirror', swap, { ...left, seed: right.seed }, { ...oldRight, seed: left.seed }, 1);
       }
+      if (finalForecast) {
+        const [eLeft, eRight] = agents.map(agent => ({ ...agent, version: 'currentE' }));
+        const cross = (group, aLeft, aRight, bLeft, bRight) => {
+          add(group, swap, aLeft, bRight, 1);
+          if (a !== b) add(group, swap, bLeft, aRight, 2);
+          else add(group, swap, { ...aLeft, seed: bRight.seed }, { ...bRight, seed: aLeft.seed }, 1);
+        };
+        cross(a === b ? 'mirror-vs-e' : 'nonmirror-vs-e', left, right, eLeft, eRight);
+        if (i === 0) {
+          add('E-E', swap, eLeft, eRight, 1);
+          cross(a === b ? 'mirror-e-vs-d' : 'nonmirror-e-vs-d', eLeft, eRight, oldLeft, oldRight);
+        }
+      }
     }
   }
 }
 
-if (values.smoke) schedule('default', 'ice-mage', 'hacker', 1);
+if (finalForecast) {
+  for (const map of maps) for (const [i, a] of roster.entries()) for (const b of roster.slice(i)) {
+    schedule(map, a, b, finalForecast / 900 * (a === b ? 9 : 2));
+  }
+  assert.equal(jobs.length, finalForecast * 12 + maps.length * roster.length * (roster.length + 1) / 2 * 6);
+  assert.equal(new Set(Map.groupBy(jobs, row => row.block).values().map(block => block[0].environmentSeed)).size, finalForecast);
+} else if (values.smoke) schedule('default', 'ice-mage', 'hacker', 1);
 else if (development) {
   // The 800-game schedule has every fighter on every map. The 640-game
   // schedule rotates omissions, and 1200 adds a second nonmirror fixture.
@@ -150,9 +179,10 @@ else for (const [mapIndex, map] of maps.entries()) {
 }
 const schedulePath = join(values.out, 'schedule.json');
 const measurementHash = sha256(['./ai-tactical-benchmark.mjs', './ai-benchmark/match.mjs', './ai-benchmark/stagnation.mjs',
-  './ai-benchmark/pool.mjs', './ai-benchmark/behavior.mjs', './ai-benchmark/worker.mjs', './ai-benchmark/stagnationComparison.mjs'].map(file => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n'));
+  './ai-benchmark/pool.mjs', './ai-benchmark/behavior.mjs', './ai-benchmark/worker.mjs', './ai-benchmark/stagnationComparison.mjs',
+  './ai-benchmark/recoveryComparison.mjs', './ai-benchmark/scoreComparison.mjs'].map(file => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n'));
 const manifest = JSON.stringify({ seed, measurementHash, baselineBundle: baseline.bundleSha256,
-  candidateBundle: sha256(source), node: process.version, jobs }, null, 2);
+  candidateBundle: sha256(source), ...(currentE && { currentEBundle: currentE.bundleSha256 }), node: process.version, jobs }, null, 2);
 if (values['dry-run']) {
   await new Promise(resolve => process.stdout.write(manifest + '\n', resolve));
   process.exit(0);
@@ -185,7 +215,7 @@ const started = performance.now();
     renameSync(checkpoint + '.tmp', checkpoint);
   };
   if (remaining.length) await runPool(source, remaining.map((row, id) => ({ ...row, id })), workers, {
-    versions: { baseline: baseline.source }, workerUrl: new URL('./ai-benchmark/worker.mjs', import.meta.url),
+    versions: { baseline: baseline.source, ...(currentE && { currentE: currentE.source }) }, workerUrl: new URL('./ai-benchmark/worker.mjs', import.meta.url),
     onBatch(rows) {
       for (const row of rows) {
         const id = remaining[row.id].id;
@@ -248,7 +278,7 @@ function reductionInterval(rows, measure = row => row.stagnation.nonStrategicMs)
   if (blocks.length < 2) return null;
   const estimates = [];
   let draw = 0;
-  for (let i = 0; i < 5000; i++) {
+  for (let i = 0; i < draws; i++) {
     let oldTime = 0, oldStall = 0, newTime = 0, newStall = 0;
     for (let j = 0; j < blocks.length; j++) {
       const { before, after } = blocks[seedFor(seed, draw++, 4) % blocks.length];
@@ -259,30 +289,9 @@ function reductionInterval(rows, measure = row => row.stagnation.nonStrategicMs)
     estimates.push(1 - (newStall / newTime) / (oldStall / oldTime));
   }
   estimates.sort((a, b) => a - b);
-  return [estimates[125], estimates[4874]];
+  return [estimates[Math.floor(draws * .025)], estimates[Math.ceil(draws * .975) - 1]];
 }
-const points = (row, side) => row.winner === side ? 1 : row.winner === 'draw' ? 0.5 : 0;
-const delta = row => points(row, row.candidateSide) - (row.group === 'mirror' ? 0.5
-  : points(pairedBase(row), row.candidateSide));
-const score = rows => {
-  if (!rows.length) return null;
-  const byBlock = Map.groupBy(rows, row => row.block);
-  const blockMeans = [...byBlock.values()].map(block => block.reduce((n, row) => n + delta(row), 0) / block.length);
-  const n = blockMeans.length;
-  const average = blockMeans.reduce((a, b) => a + b, 0) / n;
-  const scoreRate = rows.reduce((sum, row) => sum + points(row, row.candidateSide), 0) / rows.length;
-  const winRate = rows.filter(row => row.winner === row.candidateSide).length / rows.length;
-  const drawRate = rows.filter(row => row.winner === 'draw').length / rows.length;
-  const comparison = { winRate, drawRate, games: rows.length, blocks: n, baselineScoreRate: scoreRate - average, scoreRate, delta: average };
-  if (n < 2) return { ...comparison, interval95: null };
-  let draw = 0;
-  const resamples = Array.from({ length: 5000 }, () => {
-    let sum = 0;
-    for (let i = 0; i < n; i++) sum += blockMeans[seedFor(seed, draw++, 3) % n];
-    return sum / n;
-  }).sort((a, b) => a - b);
-  return { ...comparison, interval95: [resamples[125], resamples[4874]], lower95: resamples[250] };
-};
+const score = rows => compareScores(rows, pairedBase, seed, draws, Boolean(finalForecast));
 const cost = [];
 const byGroup = group('B-B');
 const fixtureCount = Math.min(8, byGroup.length);
@@ -340,12 +349,12 @@ const byDifficulty = values.accuracy && Object.fromEntries(engine.AI_PRESET_IDS.
 }));
 const selfPlayRows = group('C-C');
 const stagnationComparison = maxRounds ? undefined : {
-  overall: compareStagnation(selfPlayRows, pairedBase, seed, values.full ? 10000 : 5000),
+  overall: compareStagnation(selfPlayRows, pairedBase, seed, values.full ? 10000 : draws),
   byMap: Object.fromEntries(maps.map(map => [
-    map, compareStagnation(selfPlayRows.filter(row => row.map === map), pairedBase, seed, 5000),
+    map, compareStagnation(selfPlayRows.filter(row => row.map === map), pairedBase, seed, draws),
   ])),
   byCharacter: Object.fromEntries(roster.map(character => [
-    character, compareStagnation(selfPlayRows.filter(row => row.p1.character === character || row.p2.character === character), pairedBase, seed, 5000),
+    character, compareStagnation(selfPlayRows.filter(row => row.p1.character === character || row.p2.character === character), pairedBase, seed, draws),
   ])),
 };
 const summary = { before, after, wallMs, stagnationComparison, ...(byDifficulty && { byDifficulty }), relativeReduction: !maxRounds && before.nonStrategicRate > 0 ? 1 - after.nonStrategicRate / before.nonStrategicRate : null,
@@ -355,7 +364,49 @@ const summary = { before, after, wallMs, stagnationComparison, ...(byDifficulty 
   nonmirror: score(nonmirror), mirror: score(mirror),
   byCharacter: scoresBy(nonmirror, row => candidate(row).character), byMap: scoresBy(nonmirror, row => row.map),
   mirrorByCharacter: scoresBy(mirror, row => candidate(row).character), mirrorByMap: scoresBy(mirror, row => row.map),
+  ...(finalForecast && { recoveryComparison: compareRecovery(selfPlayRows, pairedBase, seed, draws),
+    recoveryByCharacter: Object.fromEntries(roster.map(character => [character,
+      compareRecovery(selfPlayRows.filter(row => row.p1.character === character || row.p2.character === character),
+        pairedBase, seed, draws, character)])),
+    currentEComparison: {
+    selfPlay: selfPlay(group('E-E')),
+    mirror: score(group('mirror-vs-e')), nonmirror: score(group('nonmirror-vs-e')),
+    mirrorVsD: score(group('mirror-e-vs-d')), nonmirrorVsD: score(group('nonmirror-e-vs-d')),
+  }, combinedByCharacter: scoresBy([...nonmirror, ...mirror], row => candidate(row).character),
+    combinedByMap: scoresBy([...nonmirror, ...mirror], row => row.map) }),
   cost };
+if (finalForecast) {
+  const finite = (value, compare) => Number.isFinite(value) && compare(value);
+  const limits = {
+    minimum: { score: [.50, .50], lower: .48, point: [.005, .003, .005], upper: [.015, .010, .015],
+      repeated: [.05, .15], recovery: [-.03, -.07], slice: [.47, .02, .15] },
+    success: { score: [.52, .53], lower: .50, relative: [-.05, -.10, -.10], upper: [0, 0, 0],
+      repeated: [-.10, 0], recovery: [.03, 0], slice: [.49, 0, .05] },
+  };
+  const { recoveryComparison: metrics } = summary;
+  summary.combatGates = Object.fromEntries(Object.entries(limits).map(([tier, limit]) => {
+    const gates = {};
+    [summary.nonmirror, summary.mirror].forEach((row, i) => {
+      gates[i ? 'mirror' : 'nonmirror'] = finite(row?.scoreRate, p => p >= limit.score[i]) &&
+        finite(row?.absoluteLower95, p => p > limit.lower);
+    });
+    ['overallStagnation', 'nonStrategicStagnation', 'timeout'].forEach((metric, i) => {
+      const row = metrics[metric];
+      gates[metric] = (limit.point ? finite(row.difference, p => p <= limit.point[i])
+        : finite(row.relative, p => p <= limit.relative[i])) && finite(row.upper95, p => p <= limit.upper[i]);
+    });
+    gates.repeatedHit = finite(metrics.repeatedHit.relative, p => p <= limit.repeated[0]) &&
+      finite(metrics.repeatedHit.upper95, p => p <= limit.repeated[1]);
+    gates.recoverySuccess = finite(metrics.recoverySuccess.difference, p => p >= limit.recovery[0]) &&
+      finite(metrics.recoverySuccess.lower95, p => p > limit.recovery[1]);
+    gates.character = roster.every(character => finite(summary.combinedByCharacter[character]?.adjustedScoreRate, p => p >= limit.slice[0]) &&
+      finite(stagnationComparison.byCharacter[character]?.delta.nonStrategicRate, p => p <= limit.slice[1]) &&
+      finite(summary.recoveryByCharacter[character]?.repeatedHit.relative, p => p <= limit.slice[2]));
+    gates.map = maps.every(map => finite(summary.combinedByMap[map]?.adjustedScoreRate, p => p >= limit.slice[0]) &&
+      finite(stagnationComparison.byMap[map]?.delta.nonStrategicRate, p => p <= limit.slice[1]));
+    return [tier, { pass: Object.values(gates).every(Boolean), gates }];
+  }));
+}
 writeFileSync(join(values.out, 'summary.json'), JSON.stringify(summary, null, 2));
 writeFileSync(join(values.out, 'metadata.json'), JSON.stringify({ schemaVersion: 5,
   config: { matchups: 'tactical-comparison', ...(maxRounds && { maxRounds }), ...(values.accuracy && { stagnationV2: true }) }, engineBundleSha256: sha256(source),

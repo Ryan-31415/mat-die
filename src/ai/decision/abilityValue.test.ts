@@ -5,6 +5,9 @@ import { prepareAIFrame, type AIWorld } from '@/ai/observation/world';
 import { createOpponentModel } from '@/ai/difficulty/learning';
 import { CHARACTERS, createInitialPlayer, type CharacterType } from '@/types/game';
 import { MAPS } from '@/types/map';
+import { AI_PRESETS } from '@/types/ai';
+import { createOpponentForecast } from '@/ai/prediction/opponentForecast';
+import { observeBehavior } from '@/ai/prediction/opponentBehavior';
 
 function frameFor(character: CharacterType) {
   const player = createInitialPlayer(1, CHARACTERS[character]);
@@ -21,6 +24,27 @@ function frameFor(character: CharacterType) {
 }
 
 describe('ability decisions', () => {
+  it.each(['gladiator', 'mage'] as const)('uses the first legal callback only for immediate melee contact (%s)', character => {
+    const { world, player, enemy } = frameFor(character);
+    const params = AI_PRESETS.perfect;
+    const frame = prepareAIFrame(world, { forecasts: params.forecasts, random: () => 0.5 });
+    const history = observeBehavior(undefined, world, player, enemy, params.learningOptions);
+    const forecast = createOpponentForecast(frame, player, enemy, history, 1, params.learningOptions.halfLifeMs, 0);
+    const use = (enabled: boolean) => chooseCombat(frame, player, enemy, createOpponentModel(),
+      { direction: 0, jump: false, drop: false }, true, false, 'pressure', () => enemy,
+      false, undefined, undefined, undefined, false, undefined, enabled ? forecast : undefined).attack;
+    player.mana = 0;
+    player.attackCooldownRemaining = world.deltaTime + 0.01;
+    expect(use(true)).toBe(false);
+    player.attackCooldownRemaining = world.deltaTime;
+    expect(use(false)).toBe(false);
+    expect(use(true)).toBe(character === 'gladiator');
+    player.attackCooldownRemaining = 0;
+    expect(use(true)).toBe(true);
+    enemy.isInvulnerable = true;
+    expect(use(true)).toBe(false);
+  });
+
   it.each(Object.keys(CHARACTERS) as CharacterType[])('respects silence and mana admission for %s', character => {
     const { world, player, enemy } = frameFor(character);
     const decision = () => chooseCombat(prepareAIFrame(world), player, enemy, createOpponentModel(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { confirmStagnationInput, trackStagnation } from './tracker';
-import { canAdoptStagnationPlan, stagnationGoal, stagnationScore } from './policy';
+import { canAdoptStagnationPlan, observeStagnation, stagnationGoal, stagnationScore } from './policy';
 import { decideAI, emptyAIKeys, type PositionDecision } from '@/ai/decision/controller';
 import { createInitialPlayer, CHARACTERS } from '@/types/game';
 import { MAPS } from '@/types/map';
@@ -9,6 +9,8 @@ import { createProjectile } from '@/types/projectile';
 import { prepareAIFrame, type AIWorld } from '@/ai/observation/world';
 import { selectGoal } from '@/ai/navigation/navigation';
 import { createAIMemory } from '@/ai/difficulty/state';
+import { createOpponentModel } from '@/ai/difficulty/learning';
+import { observeBehavior } from '@/ai/prediction/opponentBehavior';
 import { seededRandom } from '@/ai/difficulty/random';
 import type { StagnationMemory, StagnationSample } from './types';
 
@@ -62,6 +64,47 @@ describe('stagnation intervention safeguards', () => {
     sandstormActive: false, sandstormDirection: 'right', sandstormTimer: 0, soulZones: [], vineShields: [], lightningStrikes: [],
   });
   const stale = () => ({ ...simulate(() => ({})), last: sample(10000), lastContactAt: 4000, lastProgressAt: 4000, ageMs: 6000 });
+  it('expires a settled counter wait at fractional spacing without surrendering recovery or an active dodge', () => {
+    const self = { ...createInitialPlayer(1, CHARACTERS.ninja, 0), x: 300, y: 440, health: 45, isGrounded: true };
+    const enemy = { ...self, id: 2 as const, x: 475.002, facingRight: false };
+    function select(now: number, memory?: ReturnType<typeof createAIMemory>, stationary = true) {
+      const frame = prepareAIFrame({ ...world(), players: [self, enemy], now });
+      return selectGoal(self, enemy, frame, memory, 1, NEUTRAL_AI_TRAITS, undefined, undefined, undefined, stationary);
+    }
+    const start = select(10000);
+    expect(start.goal.x).toBe(self.x);
+    expect(start.ninjaSpacing).toBe(true);
+    expect(select(10400, start.memory).ninjaSpacing).toBe(true);
+    expect(select(10500, start.memory).ninjaSpacing).toBe(false);
+    expect(select(10500, start.memory, false).ninjaSpacing).toBe(true);
+    enemy.dodgesRemaining = 1;
+    expect(select(10500, start.memory).ninjaSpacing).toBe(true);
+    enemy.dodgesRemaining = 0;
+    self.attackCooldownRemaining = 600;
+    expect(select(10500, start.memory).preferred).toBeGreaterThan(self.character!.attackRange);
+  });
+  it.each([['ninja', 'scientist'], ['gladiator', 'ninja']] as const)(
+    'turns %s to attack %s only when one real step and a timely release are safe', (fighter, target) => {
+      const self = { ...createInitialPlayer(1, CHARACTERS[fighter], 0), x: 425, y: 220, isGrounded: true, facingRight: true, mana: 0 };
+      const enemy = { ...createInitialPlayer(2, CHARACTERS[target], 0), x: 305, y: 220, isGrounded: true, facingRight: false, mana: 0 };
+      const w: AIWorld = { ...world(), players: [self, enemy], deltaTime: 1000 / 60, mapId: 'volcano', platforms: MAPS.volcano.platforms,
+        hazardZones: [{ id: 'acid', type: 'toxic-pool', ownerId: 2, x: 280, y: 205, width: 120, height: 120,
+          damage: 1.1, tickRate: 100, createdAt: 9000, lastTick: 9900, duration: 3200 }] };
+      const model = createOpponentModel();
+      for (let now = 6000; now <= w.now; now += 50)
+        model.behavior = observeBehavior(model.behavior, { ...w, now }, self, enemy, parameters.learningOptions);
+      function run(width: number, reactionMax = 0) {
+        const random = () => 0.5;
+        const frame = prepareAIFrame({ ...w, hazardZones: [{ ...w.hazardZones[0], width }] },
+          { forecasts: parameters.forecasts, random });
+        const memory = createAIMemory(self, w.now);
+        memory.stagnation = trackStagnation(undefined, { ...observeStagnation(frame, self, enemy, parameters), now: 6000 });
+        return decideAI(frame, self, model, memory, { parameters: { ...parameters, reactionMax }, traits: NEUTRAL_AI_TRAITS, random });
+      }
+      expect(run(120)).toMatchObject({ risk: 0, keys: { a: true, f: true } });
+      expect(run(142).keys.a).toBe(false);
+      expect(run(120, 100).keys.a).toBe(false);
+    });
   it('protects melee cooldown spacing and explicitly chosen tactical destinations', () => {
     const w = world();
     const self = { ...w.players[0], health: 100 };

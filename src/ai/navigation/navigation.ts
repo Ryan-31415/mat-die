@@ -44,12 +44,14 @@ function graph(platforms: readonly Platform[]) {
   return result;
 }
 
+const atSpacing = (distance: number, preferred: number) => Math.abs(distance - preferred) < 20;
+
 export function navigationGoal(player: Player, target: Point, frame: AIFrame, preferred: number, avoid?: string): Point {
   const { platforms, mapId, now } = frame.world;
   const safe = platforms.filter(p => mapId !== 'volcano' || p.id !== 'ground');
   const current = support(player, safe), destination = support(target, safe);
   const dx = target.x - player.x;
-  const basic = { x: Math.abs(Math.abs(dx) - preferred) < 20 ? player.x : clampPlayerX(target.x - (dx >= 0 ? 1 : -1) * preferred), y: target.y };
+  const basic = { x: atSpacing(Math.abs(dx), preferred) ? player.x : clampPlayerX(target.x - (dx >= 0 ? 1 : -1) * preferred), y: target.y };
   if (player.isFlying && player.invulnerableDuration > 900) return { ...target };
   if (current && mapId === 'volcano' && target.y + PLAYER_SIZE >= 470) return { x: current.x + current.width / 2 - PLAYER_SIZE / 2, y: current.y - PLAYER_SIZE };
   if (current && destination?.id === current.id && Math.abs(player.y - target.y) < 65) {
@@ -98,7 +100,7 @@ function zoneGoal(player: Player, zone: { x: number; y: number; width: number; h
 }
 
 export function selectGoal(player: Player, opponent: Player, frame: AIFrame, previous?: AIMemory, characterWeight = 1, traits: AITraits = NEUTRAL_AI_TRAITS, tactical?: TacticalAdaptation, trace?: import('@/ai/decision/trace').DecisionTrace,
-  situation = combatStrategyValue(frame.world, player, opponent)) {
+  situation = combatStrategyValue(frame.world, player, opponent), stationaryStandoff = false) {
   const { now, mapId } = frame.world;
   const memory = { ...(previous ?? createAIMemory(player, now)) };
   memory.tacticalAdaptation = tactical ? { ...tactical } : undefined;
@@ -186,13 +188,18 @@ export function selectGoal(player: Player, opponent: Player, frame: AIFrame, pre
   let ninjaSpacing = false;
   if (enemyMelee && (canBait || recoverySpacing)) {
     const enemyReach = Math.max(opponent.x + PLAYER_SIZE - enemyMelee.x, enemyMelee.x + enemyMelee.width - opponent.x);
-    if (canBait && Math.abs(player.x - opponent.x) <= enemyReach + PLAYER_SIZE) memory.ninjaBaitSince ??= now;
+    const step = playerMoveSpeed(player, now) * frame.world.deltaTime / 1000;
+    const baitSpacing = enemyReach + step + PLAYER_SIZE * 0.5;
+    // A fractional step can leave us outside the trigger while navigation
+    // already considers the spacing reached. Time the same wait in that gap.
+    const settled = stationaryStandoff && !recoverySpacing && !winningClock && player.isGrounded && opponent.isGrounded &&
+      atSpacing(gap, Math.max(preferred, baitSpacing));
+    if (canBait && (gap <= enemyReach + PLAYER_SIZE || settled)) memory.ninjaBaitSince ??= now;
     else delete memory.ninjaBaitSince;
     // If the opponent holds position, resume walking pressure after the brief wait.
     ninjaSpacing = canBait && (opponent.dodgesRemaining > 0 || now - (memory.ninjaBaitSince ?? now) < 450);
-    const step = playerMoveSpeed(player, now) * frame.world.deltaTime / 1000;
     if (recoverySpacing || ninjaSpacing) {
-      preferred = Math.max(preferred, enemyReach + step + (ninjaSpacing ? PLAYER_SIZE * 0.5 : 0));
+      preferred = Math.max(preferred, ninjaSpacing ? baitSpacing : enemyReach + step);
     }
   } else if (memory.ninjaBaitSince !== undefined) {
     delete memory.ninjaBaitSince;

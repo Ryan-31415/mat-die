@@ -146,7 +146,11 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     player.mana >= character.skill.manaCost && player.skillCooldownRemaining <= frame.world.deltaTime
     ? rocketeerShot(frame, launch, opponent, targetAt, true, rocketFacing, allowLongRange) === 'target' : false;
   // Melee hitboxes include the attacker's body even when the fighters face away.
-  if ((facingTarget || isMelee(id)) && targetVulnerable && player.attackCooldownRemaining <= 0) {
+  // A melee contact (or parry) can be gone by the next input. The engine
+  // advances cooldowns before resolving this one. Keep ranged launch timing
+  // coupled to the existing projectile planner.
+  const readyWindow = opponentForecast && isMelee(id) ? frame.world.deltaTime : 0;
+  if ((facingTarget || isMelee(id)) && targetVulnerable && player.attackCooldownRemaining <= readyWindow) {
     if (isMelee(id)) {
       const geometry = basicMeleeGeometry(launch);
       // Damage resolves after both fighters move. Use the permitted opponent
@@ -189,7 +193,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     return undefined;
   };
   let parryTurn: Direction | undefined, skillTurn: Direction | undefined;
-  if (id === 'ninja' && player.attackCooldownRemaining <= 0) {
+  if (id === 'ninja' && player.attackCooldownRemaining <= readyWindow) {
     parryTurn = findParryDirection(chosen);
     if (parryTurn !== undefined) attack = true;
   }

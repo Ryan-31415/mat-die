@@ -7,11 +7,11 @@ import type { AILearningParameters } from '@/types/ai';
 export const actions = ['approach', 'hold', 'retreat', 'jump', 'drop', 'defend', 'attack', 'skill', 'ultimate', 'horizontalDodge'] as const;
 export type ForecastAction = typeof actions[number];
 interface Counts { at: number; n: number; meanY: number; events: readonly number[]; opportunities: readonly number[] }
-type ObservedMotion = Pick<Player, 'x' | 'y' | 'isGrounded' | 'isDashing' | 'isAttacking' | 'isUsingSkill' | 'isUsingUltimate' |
+type ObservedMotion = Pick<Player, 'x' | 'y' | 'isGrounded' | 'isDashing' | 'isAttacking' | 'isUsingSkill' | 'isUsingUltimate' | 'isChargingSkill' |
   'isFrozen' | 'isStunned' | 'isSilenced' | 'isShielding' | 'napalmDuration' | 'attackCooldownRemaining' | 'skillCooldownRemaining' | 'mana'>;
 interface Sample { at: number; key: number; x: number; canDrop: boolean; threatened: boolean; p: ObservedMotion }
 interface Check { at: number; x: number; y: number; horizon?: number }
-interface Motion { at: number; x: number; y: number; force: number; blocked: boolean; direction?: number; since: number; duration?: number; vertical: number }
+interface Motion { at: number; x: number; y: number; force: number; blocked: boolean; dashing: boolean; direction?: number; since: number; duration?: number; vertical: number }
 const timeEpsilon = 1e-7;
 const recentHalfLifeDivisor = 16;
 export interface Behavior {
@@ -54,9 +54,11 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
   const at = world.now;
   const priorMotion = previous?.motion;
   const elapsed = priorMotion ? at - priorMotion.at : 0;
-  const blocked = p.isDashing || p.isStunned || p.isFrozen || p.rootDuration > 0;
-  const motion: Motion = { at, x: p.x, y: p.y, force: p.knockbackVelocityX, blocked, since: at, vertical: 0 };
-  if (priorMotion && elapsed > timeEpsilon && elapsed < 250 && !blocked && !priorMotion.blocked) {
+  // The displacement is instantaneous. The visible dash marker outlasts it.
+  const blocked = p.isStunned || p.isFrozen || p.rootDuration > 0;
+  const motion: Motion = { at, x: p.x, y: p.y, force: p.knockbackVelocityX, blocked, dashing: p.isDashing, since: at, vertical: 0 };
+  if (priorMotion && elapsed > timeEpsilon && elapsed < 250 && !blocked && !priorMotion.blocked &&
+      !(p.isDashing && !priorMotion.dashing)) {
     const vx = (p.x - priorMotion.x) * 1000 / elapsed - priorMotion.force * Math.pow(0.9, elapsed / 16);
     const speed = playerMoveSpeed(p, at);
     if (Math.abs(vx) <= speed * 1.6 + 80) {
@@ -81,7 +83,8 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
       platform.type === 'one-way' && Math.abs(platform.y - p.y - PLAYER_SIZE) < 2 &&
       p.x < platform.x + platform.width && p.x + PLAYER_SIZE > platform.x);
     return { at, canDrop, key: context(world, self, p), x: self.x, threatened: self.isAttacking, p: { x: p.x, y: p.y, isGrounded: p.isGrounded,
-      isDashing: p.isDashing, isShielding: p.isShielding, napalmDuration: p.napalmDuration, isFrozen: p.isFrozen, isStunned: p.isStunned, isSilenced: p.isSilenced,
+      isDashing: p.isDashing, isShielding: p.isShielding, isChargingSkill: p.isChargingSkill, napalmDuration: p.napalmDuration,
+      isFrozen: p.isFrozen, isStunned: p.isStunned, isSilenced: p.isSilenced,
       attackCooldownRemaining: p.attackCooldownRemaining, skillCooldownRemaining: p.skillCooldownRemaining, mana: p.mana,
       isAttacking: p.isAttacking, isUsingSkill: p.isUsingSkill, isUsingUltimate: p.isUsingUltimate } };
   }
@@ -108,28 +111,35 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
   const continuity = { ...previous, motion, checks, error, errors, hits };
   if (dt + timeEpsilon < options.sampleIntervalMs) return continuity;
   const last = sample();
-  if (dt > 250 || p.isDashing || old.p.isDashing || p.isStunned || p.isFrozen || Math.abs(p.knockbackVelocityX) > 40 ||
-      Math.abs(p.x - old.p.x) > 100) return { ...continuity, last, velocity: undefined };
+  if (dt > 250) return { ...continuity, last, velocity: undefined };
+  // Reject forced displacement as voluntary movement without throwing away
+  // the visible cast (often the very event that caused the displacement).
+  const voluntary = !(p.isDashing && !old.p.isDashing) && !blocked &&
+    Math.abs(p.knockbackVelocityX) <= 40 && Math.abs(p.x - old.p.x) <= 100;
   const v = (p.x - old.p.x) * 1000 / dt;
-  const direction = Math.abs(v) < 25 ? 1 : v * Math.sign(old.x - old.p.x) > 0 ? 0 : 2;
-  const observed = [direction === 0, direction === 1, direction === 2,
-    old.p.isGrounded && !p.isGrounded && p.velocityY < -100 && Math.abs(p.knockbackVelocityY) < 50,
-    old.p.isGrounded && !p.isGrounded && p.velocityY > 150 && p.y - old.p.y >= 20,
-    p.isShielding && !old.p.isShielding,
+  const direction = Math.abs(v) < 25 ? 1 : Math.sign(v) === (old.p.x < old.x ? 1 : -1) ? 0 : 2;
+  const shieldStart = p.isShielding && !old.p.isShielding;
+  const skill = p.isUsingSkill && !old.p.isUsingSkill || p.skillCooldownRemaining > old.p.skillCooldownRemaining + dt;
+  const observed = [voluntary && direction === 0, voluntary && direction === 1, voluntary && direction === 2,
+    voluntary && old.p.isGrounded && !p.isGrounded && p.velocityY < -100 && Math.abs(p.knockbackVelocityY) < 50,
+    voluntary && old.p.isGrounded && !p.isGrounded && p.velocityY > 150 && p.y - old.p.y >= 20,
+    shieldStart,
     p.isAttacking && !old.p.isAttacking || p.attackCooldownRemaining > old.p.attackCooldownRemaining + dt,
-    p.isUsingSkill && !old.p.isUsingSkill || p.skillCooldownRemaining > old.p.skillCooldownRemaining + dt,
+    shieldStart || skill || p.isDashing && !old.p.isDashing,
     p.isUsingUltimate && !old.p.isUsingUltimate || p.napalmDuration > old.p.napalmDuration + dt,
-    (old.threatened || last.threatened) && direction === 2 && v * (previous.velocity ?? 0) < 0];
+    voluntary && (old.threatened || last.threatened) && direction === 2 && v * (previous.velocity ?? 0) < 0];
   const k = world.knowledge;
   const canAct = !old.p.isFrozen && !old.p.isStunned;
   const canCast = canAct && !old.p.isSilenced;
   const eligible = [
-    true, true, true, old.p.isGrounded, old.canDrop, canCast,
+    voluntary, voluntary, voluntary, voluntary && old.p.isGrounded, voluntary && old.canDrop,
+    canCast && p.character?.id === 'gladiator' && !old.p.isShielding,
     canAct && (k?.attack === 'unknown' || old.p.attackCooldownRemaining <= dt),
-    canCast && (k?.skill === 'unknown' || old.p.skillCooldownRemaining <= dt) &&
+    canCast && !old.p.isShielding && (p.character?.id !== 'scientist' || old.p.isChargingSkill) &&
+      (k?.skill === 'unknown' || old.p.skillCooldownRemaining <= dt) &&
       (k?.mana === 'unknown' || old.p.mana >= (p.character?.skill.manaCost ?? Infinity)),
     canCast && (k?.mana === 'unknown' || old.p.mana >= 100),
-    old.threatened || last.threatened,
+    voluntary && (old.threatened || last.threatened),
   ];
   const update = (row: Counts | undefined, halfLife: number): Counts => {
     const factor = decay(row, at, halfLife);
@@ -152,7 +162,7 @@ export function observeBehavior(previous: Behavior | undefined, world: AIWorld, 
     contexts.delete(weakest);
   }
   contexts.set(old.key, update(contexts.get(old.key), options.halfLifeMs));
-  return { ...continuity, last, velocity: v, contexts, global: update(previous.global, options.halfLifeMs),
+  return { ...continuity, last, velocity: voluntary ? v : undefined, contexts, global: update(previous.global, options.halfLifeMs),
     recent: update(previous.recent, options.halfLifeMs / recentHalfLifeDivisor) };
 }
 
@@ -183,10 +193,17 @@ export function behaviorDistribution(state: Behavior | undefined, world: AIWorld
     const short = rate(recent, rn, base, 4);
     return rate(row, contextualStrength, base * (1 - mix) + short * mix, 16);
   });
+  // Defense here means the start of a held shield. Other forms of
+  // avoidance have separate motion and ability outcomes.
+  if (enemy.character?.id !== 'gladiator' || enemy.isShielding) probabilities[5] = 0;
   const movementMass = probabilities[0] + probabilities[1] + probabilities[2];
   for (let index = 0; index < 3; index++) probabilities[index] /= movementMass;
   const consistency = Math.max(probabilities[0], probabilities[1], probabilities[2]);
-  const confidence = gn / (gn + 8) * Math.sqrt(consistency * (0.5 + 0.5 * cn / (cn + 8))) *
+  // A cast observed during forced movement provides no evidence about
+  // voluntary direction. Count only eligible movement trials here.
+  const moves = gn * (global?.opportunities[0] ?? 0) / (global?.n || 1);
+  const localMoves = cn * (row?.opportunities[0] ?? 0) / (row?.n || 1);
+  const confidence = moves / (moves + 8) * Math.sqrt(consistency * (0.5 + 0.5 * localMoves / (localMoves + 8))) *
     2 ** (-age / 250);
   return { probabilities, confidence };
 }

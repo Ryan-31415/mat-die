@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { bundleEngine, loadAIVersion, loadEngine, root } from './ai-benchmark/bundle.mjs';
 
 const { values } = parseArgs({ options: {
-  baseline: { type: 'string' }, before: { type: 'string' },
+  baseline: { type: 'string' }, before: { type: 'string' }, live: { type: 'boolean' },
 } });
 assert(values.baseline && values.before, 'Pass --baseline <D checkout> --before <previous E checkout>');
 const engine = loadEngine(await bundleEngine(values.baseline));
@@ -41,6 +41,7 @@ function run(name, record = false, profile = false) {
         state = agent.stepDifficulty(raw, settings, state, side, undefined, measure, profile ? measure : undefined);
         ai += performance.now() - before;
         if (record) tape.push(state.keys);
+        if (values.live) return state.keys;
         return tape[tick];
       };
     };
@@ -61,11 +62,12 @@ function run(name, record = false, profile = false) {
   return {
     aiMsPerSimSecond: ai * 60 / ticks,
     decisionP95Us: 1000 * decisions[Math.ceil(decisions.length * 0.95) - 1],
+    decisionP99Us: 1000 * decisions[Math.ceil(decisions.length * 0.99) - 1],
     totalMsPerSimSecond: total * 60 / ticks,
   };
 }
 
-run('D', true);
+if (!values.live) run('D', true);
 // Balance order and neighbours. Discard two complete warm-up cycles.
 const orders = ['DEN', 'NED', 'END', 'DNE', 'NDE', 'EDN'];
 const samples = [], heapBytes = [];
@@ -94,5 +96,5 @@ for (const metric of Object.keys(samples[0].D)) {
 // Internal phase timing, especially within candidate evaluation, is expensive.
 // Keep it out of the primary timing samples.
 const stageUs = Object.fromEntries(Object.keys(agents).map(name => [name, run(name, false, true)]));
-console.log(JSON.stringify({ node: process.version, flags: process.execArgv, fixtures, summary, stageUs,
+console.log(JSON.stringify({ node: process.version, flags: process.execArgv, protocol: values.live ? 'closed-loop' : 'fixed-input', fixtures, summary, stageUs,
   forcedGC: Boolean(global.gc), heapBytes, samples }, null, 2));

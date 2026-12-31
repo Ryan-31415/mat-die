@@ -1,4 +1,4 @@
-import { ARCHER_BURST_INTERVAL_MS } from '@/types/projectile';
+import { ARCHER_BURST_INTERVAL_MS, SCIENTIST_FULL_CHARGE_MS, SCIENTIST_OVERCHARGE_MS } from '@/types/projectile';
 import type { AIFrame } from '@/ai/observation/world';
 import { hazardOverlapsPlayer } from '@/ai/observation/world';
 import { behaviorDistribution, type Behavior } from './opponentBehavior';
@@ -30,18 +30,18 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
   const motion = behavior.motion;
   const direction = motion?.direction ?? 0;
   const duration = Math.max(50, Math.min(transitionMs, motion?.duration ?? 150));
-  const remaining = direction === 0 ? duration : Math.max(50, duration - (world.now - (motion?.since ?? world.now)));
+  const runAge = world.now - (motion?.since ?? world.now);
+  // One tick in a new direction often represents a turn or a correction.
+  // For runs that have already survived a sampling interval the learned
+  // *total* length is not a deadline for the remaining movement.
+  const established = unit((runAge + tickMs + 1e-7) / 50);
+  const remaining = direction === 0 ? duration : established < 1 ? 50 : Math.max(Math.min(100, duration), duration - runAge);
   const support = (p: Player) => !p.isGrounded ? undefined : world.platforms.find(platform =>
     Math.abs(platform.y - p.y - PLAYER_SIZE) < 2 && p.x < platform.x + platform.width && p.x + PLAYER_SIZE > platform.x);
   const directions = [toward, 0, -toward];
   const verticalVelocity = motion?.vertical ?? 0;
   const vertical = enemy.isFlying && Math.abs(verticalVelocity) > 25 ? Math.sign(verticalVelocity) : 0;
-  const prior = motion?.direction === undefined ? 0 : 0.65 * strength;
-  function movementProbabilities(timeMs: number) {
-    const continuation = prior * 2 ** (-Math.max(0, timeMs - 50) / remaining);
-    return directions.map((horizontal, index) =>
-      (1 - continuation) * probabilities[index] + (horizontal === direction ? continuation : 0));
-  }
+  const prior = motion?.direction === undefined ? 0 : 0.65 * strength * established;
   const knowledge = world.knowledge;
   const blockingZones = world.hazardZones.filter(zone => zone.type === 'packet-block-zone' && zone.ownerId !== enemy.id);
   const character = enemy.character;
@@ -56,11 +56,16 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
   function buildPaths() {
     const canJump = verticalOptions(enemy, world.now).jump;
     const canDrop = support(enemy)?.type === 'one-way' && !enemy.isJumping && !enemy.isStunned && !enemy.isFrozen;
-    const jump = canJump || enemy.isFlying ? probabilities[3] : 0;
+    const duringRun = (p: number) => 1 - (1 - p) ** (transitionMs / (behavior.sampleIntervalMs ?? 50));
+    // A falling opponent may regain jump before the regular 300 ms split.
+    // The alternative shares the exact approach and cannot act in mid-air.
+    const rebound = !canJump && !enemy.isGrounded && !enemy.isFlying;
+    const jump = rebound ? duringRun(probabilities[3]) : canJump || enemy.isFlying ? probabilities[3] : 0;
     const drop = canDrop || enemy.isFlying ? probabilities[4] : 0;
     const verticalWeight = jump + drop;
     const reserve = Math.min(0.35, verticalWeight);
-    const movementWeights = movementProbabilities(50);
+    const movementWeights = directions.map((horizontal, index) =>
+      (1 - prior) * probabilities[index] + (horizontal === direction ? prior : 0));
     const dashWeight = Math.min(0.15, probabilities[7]);
     const dash = character?.id === 'ninja' && knowledge?.skill === 'observed' && knowledge.manaExact === true &&
       knowledge.effects === 'observed' && knowledge.timers === 'observed' &&
@@ -70,8 +75,11 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     const regular = dash ? 1 - dashWeight : 1;
     const horizontalWeight = (dir: number) => (1 - reserve) * movementWeights[directions.indexOf(dir)] * regular;
     const continuation = horizontalWeight(direction);
+    // A new run or a jump can start during either of the next two
+    // intervals. Keep the same combined mass on their shared prefix.
+    const futureMotion = 1 - (1 - followWeight) ** 2;
     const paths: { weight: number; path: ReturnType<typeof simulate> }[] = [
-      { weight: continuation * (1 - followWeight), path: primaryPath() },
+      { weight: continuation * (1 - futureMotion), path: primaryPath() },
     ];
     function add(weight: number, branch: Branch) {
       paths.push({ weight, path: simulate(branch) });
@@ -79,7 +87,9 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     for (const dir of directions) {
       if (dir !== direction) add(horizontalWeight(dir), { ...primaryBranch, direction: dir, stopAt: duration });
     }
-    if (jump > 0) add(reserve * jump / verticalWeight * regular, { ...primaryBranch, jump: true, down: false });
+    if (jump > 0) add(reserve * jump / verticalWeight * regular, {
+      ...primaryBranch, jump: !rebound, rebound, down: false, jumpLater: true,
+    });
     if (drop > 0) add(reserve * drop / verticalWeight * regular, { ...primaryBranch, jump: false, down: true });
     if (dash) add(dashWeight, { ...primaryBranch, jump: false, down: false, dash: true });
     if (!followWeight || !continuation) return paths;
@@ -87,13 +97,12 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     // Split the continuation path after the short forecast. Once an observed
     // run ends, both a turn and another run are possible. Grow the excursion
     // like the RMS displacement of independent runs of the learned duration.
-    const duringRun = (p: number) => 1 - (1 - p) ** (transitionMs / (behavior.sampleIntervalMs ?? 50));
-    const jumpChance = duringRun(probabilities[3]);
+    const jumpChance = 1 - (1 - duringRun(probabilities[3])) ** 2;
     const dropChance = (1 - jumpChance) * duringRun(probabilities[4]);
     for (const side of [-1, 1]) {
-      const shared: VerticalPrefix = { jump: Infinity, drop: Infinity };
+      const shared: VerticalPrefix = {};
       const follow = (chance: number, jumpLater: boolean, dropLater: boolean) => {
-        const weight = continuation * followWeight * chance / 2;
+        const weight = continuation * futureMotion * chance / 2;
         if (weight <= 0) return;
         const path = simulate({ ...primaryBranch, side, jumpLater, dropLater }, shared);
         if (!jumpLater && !dropLater) shared.horizontal = path;
@@ -110,7 +119,7 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
 
   interface Branch {
     direction: number; stopAt: number; jump: boolean; down: boolean; dash: boolean;
-    side: number; jumpLater: boolean; dropLater: boolean;
+    side: number; jumpLater: boolean; dropLater: boolean; rebound?: boolean;
   }
   const primaryBranch = { direction, stopAt: remaining, jump: vertical < 0, down: vertical > 0,
     dash: false, side: 0, jumpLater: false, dropLater: false };
@@ -121,8 +130,13 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
 
   interface VerticalPrefix {
     horizontal?: ReturnType<typeof simulate>;
-    jump: number;
-    drop: number;
+    jump?: Fork;
+    drop?: Fork;
+  }
+  interface Fork {
+    tick: number;
+    player: Player;
+    landingMs: number | null;
   }
 
   function simulate(branch: Branch, shared?: VerticalPrefix) {
@@ -139,14 +153,22 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     };
     const path = [snapshot(world.now)];
     let landingMs: number | null = null;
+    let reboundPending = branch.rebound;
     let splitState: Player | undefined;
     const input = { left: branch.direction < 0, right: branch.direction > 0, jump: branch.jump, down: branch.down };
     let nextVertical = transitionMs;
     const horizontal = shared?.horizontal;
     let settled: ReturnType<typeof snapshot> | undefined;
-    function advanceTo(tick: number) {
+    function advanceTo(tick: number, fork?: Fork) {
       if (tick < path.length) return;
-      if (branch.side && path.length <= splitTick + 1) {
+      // The horizontal simulation records the state after expiring status
+      // effects, just before the first legal vertical input. Share the prefix
+      // and resume there without applying this tick's timers twice.
+      if (fork && horizontal && path.length === 1) {
+        while (path.length < fork.tick) path.push(horizontal.path[path.length]);
+        p = { ...fork.player };
+        landingMs = fork.landingMs;
+      } else if (branch.side && path.length <= splitTick + 1) {
         const trunk = primaryPath();
         const end = Math.min(tick, splitTick);
         trunk.advanceTo(end);
@@ -172,9 +194,20 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
         input.down = branch.down && (i === 1 || p.isFlying && moving);
         const at = world.now + elapsed;
         const grounded = p.isGrounded;
-        stepPlayerSlowAndRoot(p, tickMs);
-        stepPlayerCrowdControl(p, self, zones, at, tickMs);
-        stepPlayerMobilityBuffs(p, tickMs);
+        if (i !== fork?.tick) {
+          stepPlayerSlowAndRoot(p, tickMs);
+          stepPlayerCrowdControl(p, self, zones, at, tickMs);
+          stepPlayerMobilityBuffs(p, tickMs);
+        }
+        if (reboundPending && landingMs !== null && p.isGrounded && verticalOptions(p, at).jump) {
+          input.jump = true;
+          reboundPending = false;
+          nextVertical = elapsed + transitionMs;
+        } else if (!branch.side && branch.jumpLater && elapsed >= nextVertical &&
+            p.isGrounded && !p.isFlying && verticalOptions(p, at).jump) {
+          input.jump = true;
+          nextVertical = elapsed + transitionMs;
+        }
         if (branch.side && elapsed >= transitionMs) {
           const speed = playerMoveSpeed(p, at);
           const spread = speed * Math.sqrt((elapsed + tickMs - transitionMs) * duration) / 1000;
@@ -184,8 +217,10 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
           if (elapsed >= nextVertical && !p.isFlying && verticalOptions(p, at).jump) {
             // Record eligibility after status expiry, just before controls.
             if (shared && !branch.jumpLater && !branch.dropLater) {
-              if (shared.jump === Infinity) shared.jump = i;
-              if (shared.drop === Infinity && support(p)?.type === 'one-way') shared.drop = i;
+              shared.jump ??= { tick: i, player: { ...p }, landingMs };
+              if (!shared.drop && support(p)?.type === 'one-way') {
+                shared.drop = shared.jump.tick === i ? shared.jump : { tick: i, player: { ...p }, landingMs };
+              }
             }
             input.jump = branch.jumpLater;
             input.down = branch.dropLater && support(p)?.type === 'one-way';
@@ -211,7 +246,7 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
         path.push(point);
         // Without displacement or expiring movement constraints, subsequent
         // ticks have the same position and legal movement options.
-        if (!branch.side && !moving && i > 1 && p.isGrounded && point.platformId && !p.isFlying && !p.isJumping &&
+        if (!branch.side && !branch.jumpLater && !reboundPending && !moving && i > 1 && p.isGrounded && point.platformId && !p.isFlying && !p.isJumping &&
           !p.isFrozen && !p.isStunned && !p.isShielding && !p.isChargingSkill && !p.rootDuration &&
           !p.slowDuration && !p.buffDuration && !p.invisibleDuration && !p.invulnerableDuration &&
           !p.knockbackVelocityX && !p.knockbackVelocityY && !p.freezeGauge && zones.length === 0 && !world.sandstormActive) {
@@ -224,9 +259,10 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     function sample(tick: number): { path: typeof path; landing: () => number | null } {
       if (horizontal && shared) {
         horizontal.advanceTo(tick);
-        if (tick < (branch.jumpLater ? shared.jump : shared.drop)) return horizontal;
-      }
-      advanceTo(tick);
+        const fork = branch.jumpLater ? shared.jump : shared.drop;
+        if (!fork || tick < fork.tick) return horizontal;
+        advanceTo(tick, fork);
+      } else advanceTo(tick);
       return result;
     }
     const result = { path, advanceTo, sample, landing: (): number | null => landingMs, atSplit: (): Player => splitState ?? p };
@@ -291,22 +327,69 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
       // outwards. Vertical motion instead revisits previously occupied levels.
       const center = (ARENA.width - PLAYER_SIZE) / 2;
       const span = ARENA.width - 2 * ARENA.padding - PLAYER_SIZE;
-      const travel = playerMoveSpeed(enemy, world.now) * (time - transitionMs) / 1000;
+      const speed = playerMoveSpeed(enemy, world.now);
+      const travel = speed * (time - transitionMs) / 1000;
       const inward = 1 - Math.exp(-travel / span);
       const recent = behavior.recent;
       const evidence = (recent?.n ?? 0) * strength;
       const height = (recent?.meanY ?? enemy.y) - enemy.y;
       const x = representative.x + (origin.x - representative.x) * shrink;
       const y = representative.y + (origin.y - representative.y) * shrink;
-      representative.x = Math.max(minX, Math.min(maxX, x + (center - enemy.x) * inward * followWeight));
+      // The two follow-up directions are symmetric, but a sustained run is
+      // still informative at the split. A very distant encounter can also
+      // close from either end. Bound both effects by the simulated support.
+      const transition = unit((time - transitionMs) / transitionMs);
+      const persistence = strength * unit(runAge / 50) * 2 ** (-(time - transitionMs) / (2 * transitionMs));
+      const carry = direction * speed * Math.min(duration, 100) / 1000 * persistence;
+      const separation = Math.max(0, Math.abs(self.x - enemy.x) - span / 3);
+      const approach = toward * separation * (1 - 2 ** (-time / (2 * transitionMs))) / 2;
+      const drift = (center - enemy.x) * inward * followWeight + transition * (carry + approach);
+      representative.x = Math.max(minX, Math.min(maxX, x + drift));
       const altitude = origin.y + height * evidence / (evidence + 8);
       const verticalMix = unit((time - transitionMs) / (transitionMs * 2)) * 0.5;
-      representative.y = Math.max(minY, Math.min(maxY, y + (altitude - y) * verticalMix));
+      const heightEstimate = y + (altitude - y) * verticalMix;
+      const engaging = heightEstimate + (self.y - heightEstimate) * transition * followWeight / 2;
+      // The current elevation of both fighters is increasingly temporary
+      // after repeated jumps. Keep this weaker than horizontal mean reversion
+      // and never move the estimate outside the reachable vertical span.
+      const centerY = (ARENA.height - PLAYER_SIZE) / 2;
+      const reversion = (1 - 2 ** (-(time - transitionMs) / (transitionMs * 6))) / 2;
+      representative.y = Math.max(minY, Math.min(maxY, engaging + (centerY - engaging) * reversion));
+      // An established stop on solid support can last through another
+      // attack. Its duration says less about the far end of the forecast.
+      // Do not mistake a forced stop or an airborne apex for a chosen hold.
+      if (enemy.isGrounded && motion?.direction === 0 && !motion.blocked &&
+          !enemy.knockbackVelocityX && !enemy.knockbackVelocityY && primary.phase === 'ground') {
+        const hold = transition * strength * runAge / (time + runAge);
+        representative.x += (primary.x - representative.x) * hold;
+        representative.y += (primary.y - representative.y) * hold;
+      } else if (!enemy.isGrounded && primary.phase === 'ground') {
+        // Beyond the first fall, the observed altitude is transient. Retain
+        // some of the actual landing level when averaging repeat jumps.
+        representative.y += (primary.y - representative.y) * verticalMix / 2;
+      }
     }
     const reliability = reliabilityAt(time);
+    // Trust in learned intent is not the probability of landing within half
+    // a body of this particular estimate. Even a cold start has a physical
+    // prior. Give diverging paths less mass near the same fixed hit radius.
+    const radius = PLAYER_SIZE / 2;
+    const locked = Math.max(enemy.rootDuration, enemy.isStunned ? enemy.stunDuration : 0,
+      enemy.isFrozen ? enemy.frozenDuration : 0);
+    const speed = enemy.rootDuration > 0 ? (character?.speed ?? 0) * 75 : playerMoveSpeed(enemy, world.now);
+    const holding = motion?.direction === 0 ? prior * 2 ** (-Math.max(0, time - 100) / duration) : 0;
+    const uncertainty = speed * (Math.max(0, time - locked) * Math.sqrt(1 - holding) + age) / 2000 +
+      (config?.positionError ?? 0) * time / Math.max(1, horizonMs);
+    const variance = radius * radius + uncertainty * uncertainty;
+    let concentration = 0;
+    for (const point of points) {
+      const dx = point.x - representative.x, dy = point.y - representative.y;
+      concentration += point.weight * variance / (variance + dx * dx + dy * dy);
+    }
+    const physical = concentration * radius / Math.sqrt(variance);
     const hits = behavior.hits?.[errorHorizon(time)];
-    const evidence = (hits?.samples ?? 0) * strength;
-    const hitProbability = (reliability * 8 + (hits?.rate ?? 0) * evidence * 2 ** (-age / 250)) / (8 + evidence);
+    const evidence = (hits?.samples ?? 0) * strength * 2 ** (-age / 250);
+    const hitProbability = unit((physical * 8 + (hits?.rate ?? 0) * evidence) / (8 + evidence));
     return { representative, primary, points, bounds: { minX, maxX, minY, maxY },
       confidence: reliability, hitProbability,
       unresolvedProbability: unit(1 - mass) };
@@ -322,8 +405,21 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     return result;
   }
 
+  // Classify actual displacement on the same branches used for contact
+  // predictions. A push, a root or the arena edge can override the input.
+  function movementProbabilities(timeMs: number) {
+    const time = Math.max(0, Math.min(horizonMs, timeMs));
+    const mass = [0, 0, 0];
+    for (const { path, weight } of distribution()) {
+      const dx = readPath(path, time).x - enemy.x;
+      const index = !time || Math.abs(dx) < 25 * time / 1000 ? 1 : dx * toward > 0 ? 0 : 2;
+      mass[index] += weight;
+    }
+    return mass;
+  }
+
   let abilityCache: Map<AbilityKind, ReturnType<typeof estimateAbility>> | undefined;
-  function estimateAbility(kind: AbilityKind) {
+  function estimateAbility(kind: AbilityKind, firstSkill?: readonly number[]) {
     const k = world.knowledge;
     const statusUnknown = k?.effects === 'unknown' || k?.timers === 'unknown';
     const resourceUnknown = k?.mana === 'unknown';
@@ -332,7 +428,14 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     const character = enemy.character;
     const cost = kind === 'ultimate' ? 100 : character?.skill.manaCost ?? Infinity;
     const cooldown = kind === 'attack' ? enemy.attackCooldownRemaining : kind === 'skill' ? enemy.skillCooldownRemaining : 0;
+    // An observed charge expires before processing release on the first
+    // tick past the limit. The resulting cooldown exceeds our horizon.
+    const chargeLeft = kind === 'skill' && character?.id === 'scientist' && enemy.isChargingSkill &&
+      enemy.skillChargeStartTime !== undefined && !statusUnknown
+      ? SCIENTIST_OVERCHARGE_MS - (world.now - enemy.skillChargeStartTime) : Infinity;
+    const fullAt = chargeLeft - (SCIENTIST_OVERCHARGE_MS - SCIENTIST_FULL_CHARGE_MS);
     function ready(time: number, mana: number) {
+      if (time > chargeLeft) return false;
       if (!character || enemy.isStunned && (enemy.stunDuration <= 0 || enemy.stunDuration > time) ||
         enemy.isFrozen && (enemy.frozenDuration <= 0 || enemy.frozenDuration > time)) return false;
       if (kind === 'attack') return cooldown <= time && !(enemy.archerBurstRemaining && (enemy.archerBurstCooldown ?? 0) +
@@ -359,14 +462,30 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     let earliestReadyMs: number | null = readiness[0] === 1 ? 0 : null;
     // Probability of an ability being temporarily unavailable following a use.
     const spent: { until: number; probability: number }[] = [];
-    const regenDuration = cost / Math.max(regenPerMs, 0.0001);
-    const recoveryMs = kind === 'attack' ? character?.attackCooldown ?? horizonMs :
-      kind === 'skill' ? Math.max(character?.skill.cooldown ?? 0, regenDuration) : regenDuration;
+    const shieldSkill = kind === 'skill' && character?.id === 'gladiator';
+    function recoveryMs(balance: number) {
+      if (kind === 'attack') return character?.attackCooldown ?? horizonMs;
+      if (shieldSkill) return 0;
+      const residual = kind === 'ultimate' ? 0 : Math.max(0, balance - cost);
+      const recharge = Math.max(0, cost - residual) / Math.max(regenPerMs, 0.0001);
+      return kind === 'skill' ? Math.max(character?.skill.cooldown ?? 0, recharge) : recharge;
+    }
     const activation: number[] = [];
     let mana = enemy.mana;
     let survival = 1;
+    let unopposed = 1;
     let shield = enemy.isShielding;
-    const event = probabilities[kind === 'attack' ? 6 : kind === 'skill' ? 7 : 8];
+    const index = kind === 'attack' ? 6 : kind === 'skill' ? 7 : 8;
+    const event = probabilities[index];
+    const interval = behavior.sampleIntervalMs ?? 50;
+    const opportunities = (behavior.global?.opportunities[index] ?? 0) * strength;
+    // The current firing opportunity is transient. As it ages, back off
+    // towards a waiting time of two movement intervals, not a constant
+    // probability per bin (the learning interval varies with difficulty).
+    const typical = 1 - Math.exp(-interval / (2 * transitionMs));
+    const support = opportunities / (opportunities + 8);
+    const pending = !unknown && (shieldSkill && enemy.isShielding ||
+      kind === 'skill' && character?.id === 'scientist' && !enemy.isChargingSkill);
     for (let start = 0; start < horizonMs; start += 100) {
       const end = Math.min(start + 100, horizonMs);
       const dt = end - start;
@@ -377,8 +496,18 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
       } else if (!enemy.isChargingSkill) {
         mana = Math.min(enemy.maxMana, mana + regenPerMs * (dt + 0.5 * Math.max(0, Math.min(dt, enemy.mageUltimateDuration - start))));
       }
-      const p = readyProbability(end, mana);
-      withoutUse.push(p);
+      // A charge may be releasable for only part of this bin. The ready
+      // probe below still tests a separate input after the entire bin.
+      const lastRelease = chargeLeft < end ? Math.floor(chargeLeft / tickMs + 1e-9) * tickMs : end;
+      const openMs = Math.max(0, lastRelease - start);
+      const p = openMs > 0 ? readyProbability(lastRelease, mana) : 0;
+      // The next input will be processed after the next cooldown
+      // decrement. A newly legal input cannot be counted as an earlier use.
+      const next = end + tickMs;
+      const nextMana = shield || enemy.isChargingSkill ? mana : Math.min(enemy.maxMana,
+        mana + regenPerMs * tickMs * (enemy.mageUltimateDuration > next ? 1.5 : 1));
+      const readyNext = readyProbability(next, nextMana);
+      withoutUse.push(readyNext);
       if (earliestReadyMs === null && p === 1) {
         for (let tick = Math.floor(start / tickMs) + 1; tick * tickMs <= end + 1e-7; tick++) {
           const at = Math.min(end, tick * tickMs);
@@ -386,13 +515,55 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
           if (readyProbability(at, balance) === 1) { earliestReadyMs = at; break; }
         }
       }
-      const available = unknown ? p : p * unit(1 - spent.reduce((sum, use) => sum + (use.until > end ? use.probability : 0), 0));
-      readiness.push(available);
-      const hazard = 1 - (1 - event) ** (dt / (behavior.sampleIntervalMs ?? 50));
-      const mass = survival * p * hazard;
+      // First-use probabilities describe the path on which no use has yet
+      // occurred. Readiness also includes the paths that have spent a charge,
+      // including a use inside the interval just completed.
+      const carry = support * 2 ** (-(age + start) / (2 * transitionMs));
+      const current = kind === 'attack' ? typical + carry * (event - typical) : event;
+      // A held shield has to be released to activate again. A charged
+      // ability must start charging before a release can be observed.
+      const canStart = pending ? 1 - 2 ** (-(start + dt / 2) / transitionMs) : 1;
+      let hazard = canStart * (1 - (1 - current) ** (openMs / interval));
+      if (lastRelease >= fullAt && openMs > 0) {
+        // After full charge, holding gains no more power. Model a release
+        // opportunity on reaching full charge and thereafter a waiting
+        // time with one movement interval as its half-life. Keep the
+        // learned early-release rate, and retain a no-release outcome.
+        const exposure = lastRelease - Math.max(start, fullAt);
+        const onset = start < fullAt ? dt : 0;
+        hazard += (1 - hazard) * (1 - 2 ** (-(exposure + onset) / transitionMs));
+      }
+      // A first skill can spend the shared reserve before the ultimate
+      // becomes legal. Count only paths on which no earlier ultimate
+      // consumed that reserve. Release them when the mana can recharge.
+      const competing = firstSkill?.[activation.length];
+      if (competing && !unknown && character) {
+        const debit = character.id === 'gladiator' ? shieldUpkeepMana(character.skill.manaCost, tickMs)
+          : character.skill.manaCost;
+        const deficit = Math.max(0, cost - Math.max(0, mana - debit));
+        if (deficit > 0) spent.push({ until: end + deficit / Math.max(regenPerMs, 0.0001), probability: unopposed * competing });
+      }
+      unopposed *= 1 - p * hazard;
+      let blocked = 0, cooling = 0;
+      for (const use of spent) {
+        if (use.until > end) blocked += use.probability;
+        if (use.until > next) cooling += use.probability;
+      }
+      const available = firstSkill ? Math.min(survival, unit(1 - blocked)) : survival;
+      const mass = available * p * hazard;
       activation.push(mass);
       survival -= mass;
-      if (!unknown) spent.push({ until: end + recoveryMs, probability: available * hazard });
+      if (unknown) {
+        readiness.push(p);
+        continue;
+      }
+      const used = p * unit(1 - blocked) * hazard;
+      const recovery = recoveryMs(mana);
+      if (used && end + recovery > next) {
+        spent.push({ until: end + recovery, probability: used });
+        cooling += used;
+      }
+      readiness.push(readyNext * unit(1 - cooling));
     }
     return { kind, evidence, earliestReadyMs, currentReady: exact ? ready(0, enemy.mana) : null,
       readyProbability: readiness, readyWithoutUseProbability: withoutUse,
@@ -403,20 +574,25 @@ export function createOpponentForecast(frame: AIFrame, self: Player, enemy: Play
     abilityCache ??= new Map();
     const cached = abilityCache.get(kind);
     if (cached) return cached;
-    const result = estimateAbility(kind);
+    if (kind === 'ultimate' && !abilityCache.has('skill')) abilityCache.set('skill', estimateAbility('skill'));
+    const spending = kind === 'ultimate' ? abilityCache.get('skill') : undefined;
+    const result = estimateAbility(kind, spending?.evidence === 'unknown' ? undefined : spending?.activationProbability);
     abilityCache.set(kind, result);
     return result;
   }
+  // Interpolation can materialize one more tick than the preset permits.
+  // It must never turn a later contact into a reported landing.
+  const permittedLanding = (ms: number | null) => ms !== null && ms <= horizonMs + 1e-7 ? ms : null;
   const landing = new LandingPrediction(() => {
-    primaryPath().advanceTo(lastTick);
-    return primaryPath().landing();
+    primaryPath().advanceTo(Math.floor(horizonMs / tickMs + 1e-7));
+    return permittedLanding(primaryPath().landing());
   });
   return Object.assign(landing, { horizonMs, observedAt: world.now, hasMotionEvidence: confidence > 0, at, aimAt, ability, probabilities, movementProbabilities,
     landingDistribution() {
       // A path with no landing in the permitted horizon is a separate outcome.
       return distribution().map(({ path, weight }) => {
         const result = path.sample(Math.floor(horizonMs / tickMs + 1e-7));
-        return { atMs: result.landing(), weight };
+        return { atMs: permittedLanding(result.landing()), weight };
       });
     },
   });

@@ -495,3 +495,352 @@ The 291 related tests and 77 engine tests passed. The engine suite
 required a standalone run with permission to spawn the benchmark
 subprocesses. Type checking and the production build passed, and lint
 reported seven existing warnings.
+
+### Follow-up on stronger combat performance
+
+D remained at `91e5b105` and the comparison E was `f67dcce`.
+The replay reproduced the stored winner, ending tick and stagnation
+summary for 20 self-play matches, including the Ninja–Scientist
+regressions on Volcano and Graveyard. The first input differences
+appeared during approach or pressure in several of those games.
+The replay did not establish that one goal rule caused the later
+stagnation across those games.
+
+The movement experiment compared the first future legal attack window
+on up to three physical opponent branches for up to three existing
+safe movement candidates. It was screened on 16 known development
+blocks, then on 16 different blocks from the same two development
+seeds. The 192 replays included both seats, E versus D and E self-play.
+
+| Development seed | Nonmirror E → experiment | Mirror E → experiment | Self-play nonstrategic stagnation |
+| --- | ---: | ---: | ---: |
+| 3806482397 | 15/32 → 15/32 | 16/32 → 18/32 | 24.47% → 24.58% |
+| 726091547 | 19/36 → 19/36 | 14/28 → 16/28 | 7.52% → 7.54% |
+
+The mirror gain accompanied unchanged nonmirror points and no
+improvement in the self-play stagnation rate. The experiment was
+removed from live decision making. Some self-play improvements and
+regressions canceled each other in the first seed. These targeted
+blocks do not establish an effect on the full roster and maps.
+The next stage needs evidence connecting the remaining stalls to
+reachable positions or missed attack windows before goal scoring is
+changed.
+
+The forecast benchmark now accepts `--candidate` for a frozen E
+checkout and `--matured` for the delivered Perfect observation. It
+adds Energy Score baselines, movement and grounded-state Brier scores,
+calibration by probability bin and penalized missed landings, while
+retaining the legacy fields. A development run writes timing counts.
+A different seed can score against those frozen frequencies via
+`--timing-prior <timing-counts.json>`. Its eight-game matured run produced
+2,136 identical rows against the frozen E checkout and the retained
+policy. At 600 ms the mean improvement over stationary was 8.32%.
+At 100 ms position ECE was 0.161. Both fell outside the new minimums
+in this development sample.
+
+The tactical benchmark accepts `--final-forecast 900` or
+`--final-forecast 1800` with `--current-e`, an explicit seed,
+`--opponent-forecast` and `--skip-cost`. The dry runs contain 12,450
+and 23,250 games per seed. They preserve seats, role seeds, the full
+roster and all maps. Reports include separate absolute and paired score
+statistics, adjusted character and map scores, paired recovery and
+stagnation bounds, and combat gates. The cost tool adds raw P99 and a
+`--live` option for closed-loop measurement.
+
+No candidate advanced to the independent adoption run. The new
+schedule was verified without running it. Forecast validation still
+needs independent samples, rare-event coverage and a frozen
+development-frequency baseline for activation timing. Goal and
+predictor changes, the new cost limits and browser acceptance also
+remain open. E's status remains opt-in.
+
+### Calibration, legal input windows and landing goals
+
+Development only. D is `91e5b105` and the pre-change E is `f67dcce2`.
+The earlier independent seeds have now been used for development. They
+cannot be reused for an adoption test. D remains the default.
+
+#### What changed
+
+The old confidence mixed trust in learned motion with the probability
+of being within 20 px of a point. In the first 454 matured 100 ms
+predictions, the mean probability was 0.358 and the hit frequency was
+0.518. The candidate keeps trust for steering and estimates hit
+probability from path concentration, speed, movement locks, information
+age and the capped history of delivered validation outcomes. The prior
+has weight eight. Neither the hit radius nor the scoring population
+changes. The predicted frequency became 0.540 against 0.599 observed.
+ECE fell from 0.161 to 0.075 and Brier loss from 0.276 to 0.241.
+
+The movement classes use displacement after applying forces and terrain.
+A dash or push no longer trains voluntary movement on the same sample.
+The visible ability event still counts. A held shield contributes one
+start. Newly observed movement has a short continuation, while surviving
+runs keep part of their momentum. A falling branch can jump on the first
+legal tick after landing. Later alternatives share their prefix until
+a vertical input becomes possible. Long estimates retain evidence of a
+grounded stop, constrain drift to the sampled bounds and incorporate
+the relative height and distance of the two fighters.
+
+Readiness at the target simulates the *next* input after cooldown
+reduction. The probability of a first cast uses only the preceding
+intervals, including a no-cast outcome. The estimator accounts for
+spent charges, competing skill mana before ultimate, shield maintenance
+and observed charge expiry. Unknown resources cannot justify a move
+that requires a definite lack of mana.
+
+#### Fixed-observation screen
+
+Use Node 22 and D and E source directories. Collect a development prior
+with the same observation protocol. Run each predictor on the same
+D self-play, excluding frozen post-round states. The labels are joined
+offline. Example commands from the repository root follow.
+
+```sh
+D=node_modules/.cache/mat-die-d
+E=node_modules/.cache/e-next-before
+OUT=benchmark-results/forecast-check
+node src/engine/ai-forecast-benchmark.mjs --baseline "$D" --matured --games 24 --seed 279481033 --out "$OUT/prior"
+for seed in 385137128 2431576031; do
+  node src/engine/ai-forecast-benchmark.mjs --baseline "$D" --candidate "$E" --matured --games 50 --seed "$seed" --timing-prior "$OUT/prior/timing-counts.json" --out "$OUT/$seed-before"
+  node src/engine/ai-forecast-benchmark.mjs --baseline "$D" --matured --games 50 --seed "$seed" --timing-prior "$OUT/prior/timing-counts.json" --out "$OUT/$seed-after"
+done
+```
+
+The two 50-game development replays used cached observations and 25
+seat-paired blocks each. The table reports percent reductions in mean
+Euclidean distance. The reference is D through 300 ms and the unchanged
+observed x and y thereafter. The lower bounds resample whole blocks
+10,000 times and preserve the original observation weights.
+
+| Horizon | Reduction | One-sided 95% lower | Reduction vs D | Reduction vs frozen E | Candidate ECE |
+| --- | --- | --- | --- | --- | --- |
+| 100 ms | 51.0 / 47.5 | 44.5 / 42.2 | 51.0 / 47.5 | 7.9 / 6.8 | .041 / .033 |
+| 300 ms | 41.7 / 39.3 | 37.4 / 36.0 | 41.7 / 39.3 | 3.9 / 3.3 | .019 / .022 |
+| 600 ms | 13.2 / 12.5 | 11.4 / 11.2 | 37.8 / 37.3 | 4.4 / 4.0 | .017 / .013 |
+| 1,200 ms | 10.5 / 10.7 | 8.6 / 8.9 | 44.4 / 43.6 | 2.2 / 1.9 | .006 / .011 |
+| 2,000 ms | 11.8 / 12.3 | 10.0 / 10.1 | 48.9 / 49.3 | 1.2 / 1.4 | .008 / .010 |
+
+P95 was lower than the respective reference throughout. The second
+100 ms P95 increased by about 1 px against frozen E. The 50 ms
+three-way action Brier fell from .419/.425 to .352/.367. The 300 ms
+outgoing melee reach Brier improved by 14.6/8.3% against frozen E.
+Incoming reach improved by 13.6/11.2% and incoming reach combined with
+attack readiness by 36.8/42.9%. Each uses the fixed observer position
+and permits turning. These tests isolate geometric opportunity. Actual
+damage depends on input choice, target response and timing.
+
+Landing remains a blocker. At 2 s, time error fell by only 0.04/3.3%
+and location error by 4.5/5.5% against vertical fall at fixed x. The
+first seed had 84 pass-through and jump sequences accounting for about
+93 of 143 seconds of absolute error. The second had 61 accounting for
+about 54 of 120 seconds. Repeat rates after a chain varied sharply.
+Blindly extending a run until landing increased the sum of location
+errors by about 80/88 thousand px in an offline horizontal extrapolation
+on completed landings. Weighted medians, selecting a single platform,
+and adding an unconditional pass-through alternative did not establish
+a reliable gain. A future experiment needs observable evidence of
+drop-through intent before committing to a different landing level.
+
+#### Combat evidence and exclusions
+
+The movement planner can propose waiting on the current support for a
+descending target. At 300 ms a majority of the precision-adjusted mass
+must land nearby on that support. The existing planner compares both
+goals with the same random preview. The alternative must retain combat
+actions, remain supported and avoid increased risk, damage or control.
+It cannot replace an emergency response, tactical recovery or deliberate
+wait. During cooldown a defensive reposition requires evidence of a
+threat. On a 128-game ablation this proposal gained eight points. Of
+ten games with flipped winners, changing just the first input won five
+and switching for 18 ticks won nine, versus one for the control. This
+conditional diagnostic overrepresents decisive situations.
+
+The engine decrements cooldown before melee contact. The opt-in policy
+uses that first legal tick. Applying the same rule to ranged launches
+broke projectile timing and reproduced an extended stall in the ranged
+ablation. A separate straight-shot alternative scored 58 vs 61 on 120
+nonmirror games and 4 vs 10 on 24 mirrors. Neither was retained. A
+second attack hazard based on newly ready samples had opposite effects
+across the two small timing screens and was also excluded.
+
+In static standoffs both fighters could face away because the risk of a
+sustained walk prevented a safe turn. A one-step evaluation now models
+releasing movement, only when the input schedule permits it and the
+target is likely to stay on the same support. The approach variant also
+requires an existing pressure goal and evidence against an imminent
+cast. A separate stalled spacing case stopped at 175.002 px. Navigation
+accepted the spacing but the wait timer never started. Reusing the
+navigation tolerance for a confirmed stationary standoff reduced that
+case from 39.6 to 1.6 s. The change preserves recovery and clock leads.
+
+On all 15 Ninja blocks per seed (30 self-play games each), nonstrategic
+time D / E / candidate was 5.83 / 8.04 / 4.43% and 4.49 / 8.35 / 3.27%.
+Jungle still increased by 0.91 and 2.58 pp in that slice. Recovery
+success in the second Ninja slice fell from 13.64% to zero. This is a
+small subgroup requiring follow-up.
+
+The 50 nonmirror blocks per seed used four cross-version games per
+block. The candidate scored 101/200 and 110/200 against D, compared
+with 98/200 and 100/200 for frozen E. Map-stratified block resampling
+gave absolute lower bounds of 46.0% and 52.0% using the tactical runner. The lower bounds on
+paired change vs frozen E were −3.5 and +2.5 pp. Graveyard scored
+42.5% and 50%. The adjusted score is 50% plus the change against
+same-character, same-seat D self-play. Scientist had raw/adjusted
+20/35% on the first seed and Hacker 35/35% on the second. These
+development results do not establish superiority or noninferiority
+across seeds.
+
+#### Remaining safety and performance gaps
+
+A 20-block mirror screen per seed produced 40.5/80 and 45/80 points
+against D (frozen E 40 and 41). The corresponding one-sided lower
+bounds were 40.625% and 48.75%. These smaller mirror samples do not have
+the precision of the nonmirror screen.
+
+In a separate paired self-play screen the same four roster offsets
+(0, 3, 5 and 8) per map were used for both matchup classes, 40 blocks
+and 80 games per seed. The table gives candidate minus D and the
+one-sided 95% bound relevant to the gate. Repeated hits are failure
+entries per player-minute. Recovery is improved divided by completed
+trials, including expired and interrupted trials.
+
+| Metric | 3806482397 change / bound | 726091547 change / bound |
+| --- | --- | --- |
+| Total stagnation (pp) | +0.98 / +3.61 | +1.11 / +3.49 |
+| Nonstrategic (pp) | +0.33 / +1.43 | +0.54 / +1.93 |
+| Timeouts (pp) | 0 / +5.00 | +2.50 / +5.00 |
+| Repeated-hit entries (relative %) | +5.76 / +39.85 | −43.76 / −6.75 |
+| Recovery (pp) | +1.55 / −0.68 | −3.81 / −9.77 |
+
+Nonstrategic time D / frozen E / candidate was 13.64 / 15.99 / 13.96%
+and 11.80 / 11.27 / 12.34%. The small changes in the aggregate hide
+large changes in a few games. Ice Mage vs Hacker on Wasteland and
+Graveyard added 13.2 and 10.3 seconds on the first seed. Scientist and
+Hacker mirrors added 11.0 and 9.1 seconds on the second. Both static
+and dynamic stalls occurred. The successful close-range standoff fix
+does not address prolonged ranged exchanges.
+
+For six selected nonmirror losses the observed E state was held fixed
+until the first key difference. Only that input changed the winner in
+two games. Substituting the first 18 ticks changed it in four. In
+Scientist vs Hunter on Default (first seed, tick 463) the opponent did
+land at the predicted height. Both immediate risk values were zero.
+Giving up the jump while already losing the exchange changed the
+outcome. In Hacker vs Rocketeer on Graveyard (first seed, tick 768)
+the opponent instead returned to the air. A blanket veto on using a
+landing goal while any failure was detected scored 6 and 8 against
+the candidate's 5 and 10 in two 16-game screens. It was excluded.
+These are diagnostic counterexamples selected by outcome.
+
+The combat samples above describe the development policy before the
+last cache and boundary checks. The final code restricts shield starts
+to a capable fighter, excludes releases after an observed overcharge
+and hides contacts beyond fractional prediction horizons. A direct
+eight-game replay of the final predictor matched all 2,116 scored rows
+of the cached run. Reusing horizontal path prefixes at the first legal
+vertical fork matched all 7,735 scored rows of the 24-game replay.
+The 20,122 paired calls across the five presets and disabled policy
+matched on inputs, memory, random state and queued validations. None
+of these checks substitutes for independent final combat validation.
+
+The candidate fails the development gates. Keep the independent seeds
+unused. Do not enable E by default or interpret the selected blocks
+as a full-roster estimate.
+
+The tactical score calculation now uses the actual block count and raw
+point sums. The previous draft had undefined references after changing
+from block means to point sums. The regression tests cover unequal
+block lengths, draw scoring, null intervals with no resampling support,
+and the distinction between absolute and paired lower bounds. The
+development script's separate resampling stream gave 46.5% and 40.0%
+for the first seed's nonmirror and mirror lower bounds. The values
+above use the repository scorer's deterministic draws on the same
+results. Both calculations reject adoption.
+
+#### Resource checks
+
+Node 22.24.0 used a single pinned worker with forced GC between cycles.
+The original four cost fixtures used 200 ticks each, two warm-up cycles
+and 12 measured orders. Fixed input follows D's keys. Closed loop uses
+the measured controller's keys. The figures are medians of paired
+percentage changes, computed before rounding. Neither run increased the
+cgroup throttle count.
+
+| Cost | Fixed vs D | Fixed vs frozen E | Closed loop vs D | Closed loop vs frozen E |
+| --- | --- | --- | --- | --- |
+| AI per simulated second | −0.34% | +1.24% | −0.59% | −4.12% |
+| Decision P95 | +6.48% | +4.96% | +10.18% | −1.48% |
+| Decision P99 | +37.80% | +0.72% | +31.19% | −0.24% |
+| Simulation per simulated second | −0.69% | +1.03% | −1.08% | −2.94% |
+
+The P99 and closed-loop P95 fail their limits. Stage timing is separate
+and includes instrumentation overhead. Fixed-input forecast construction
+and validation used 24.6 / 105.9 / 118.7 µs per decision for D, frozen E
+and candidate. These stage averages cannot by themselves identify the
+cause of the tail. Measure long-horizon validation and allocation by
+decision percentile before spending more on the average path.
+
+Chromium 156 headless on Jungle used the DOM renderer, five three-second
+samples per version and 20 input probes. The median sample frame P95
+was 16.8 ms for D and 16.7 ms for the candidate. Median input to tick
+was 1.0 ms for both. Median input to next frame increased from 3.7 to
+8.7 ms and P95 from 7.1 to 14.5 ms. Both pause checks passed. A short
+headless check cannot establish browser stability over a long session.
+
+Each version ran 52 additional matches in separate Node processes under
+the memory protocol above. Post-GC heap medians changed from 13.26 to
+13.74 MB for D and 13.66 to 14.31 MB for the candidate across batches
+3–7 and 8–12. The final heap difference was +4.14%. Median RSS in the
+last window was 156.39 vs 198.55 MB. D ran 141,287 ticks and the
+candidate 161,988 ticks. No continuous increase was observed in the
+last five batches. This does not rule out a longer-term leak.
+
+#### Final predictor checks
+
+The visible full-charge boundary matters for timing. In observations
+within 300 ms before full charge, 58% of 26 and 57% of 30 samples
+released in the next 300 ms. The estimator predicted 9% on both seeds.
+Adding a release opportunity at the shared full-charge limit and a
+300 ms half-life for waiting after it raised the estimates to 46% on
+both. The early-release hazard and the no-release outcome remain. A
+hidden timer cannot drive the change. Overcharge cancels release before
+the engine handles the key. The new tests cover both limits.
+
+On rechecking all 49,601 scored rows, skill readiness and first-event
+loss decreased at all five horizons on both seeds relative to the
+expiry-only model. The 300 ms improvements vs readiness persistence
+were 47.6/49.1% and vs the held-out activation histogram 21.7/19.5%.
+At 2 s these were 56.4/62.1% and 28.7/26.5%. The raw timing improvement
+at 2 s vs the expiry-only model was 0.0091/0.0104. At that horizon
+skill readiness ECE increased slightly by 0.0003/0.0012. Across
+abilities and horizons the smallest activation improvement was 6.5%
+for basic attack at 2 s. The estimator's release probabilities are
+available for scoring. The close-gap rule queries only the no-spend
+readiness, so these gains do not explain the combat gains. Timing and
+browser cost measurements preceded the final release adjustment.
+
+The existing scripted 50 ms reversal check took 900/1,950/2,600 ms for
+the learned retreat rate to exceed approach after 1/3/6 s of approach
+in both versions. An additional diagnostic required three successive
+50 ms movement Brier losses below one third. That took 150 ms in
+frozen E and 200 ms in the candidate on the sparse script. With
+60 Hz observations and 300/600/1,000 ms approaches it took 150 ms in
+both. These probes show no recovery improvement. They do not establish
+the independent pattern-change criterion.
+
+The local screening manifests account for 2,780 newly simulated
+development matches, excluding copied results. The memory runs,
+isolated counterfactuals, cost runs and fixed replays are separate.
+No final validation seeds were consumed. Further investment should
+first isolate the repeated ranged stalls, the cost of high-percentile
+decisions and the weak landing estimate. Additional winner-only
+samples cannot resolve any of those causes.
+
+### Conditional adoption decision
+
+The user has conditionally adopted the E forecast candidate. The default AI
+continues to use the D policy. E remains opt-in while its remaining combat,
+landing, tail-latency and independent validation gaps are addressed. This
+decision does not change the recorded measurements or declare the original
+full-adoption criteria satisfied.

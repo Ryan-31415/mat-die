@@ -16,7 +16,7 @@ import { createOpponentModel,observeOpponent,resetObservation,type OpponentModel
 import { createPerceptionMemory,perceiveWorld,type PerceptionMemory } from '@/ai/observation/perception';
 import { gaussian,seededRandom } from '@/ai/difficulty/random';
 import type { AIMemory } from '@/ai/difficulty/state';
-import { prepareAIFrame,type AIWorld } from '@/ai/observation/world';
+import { prepareAIFrame,type AIFrame,type AIWorld } from '@/ai/observation/world';
 import { confirmFailureInput } from '@/ai/stagnation/failure';
 import { movementKeys, confirmStagnationInput } from '@/ai/stagnation/tracker';
 
@@ -83,7 +83,7 @@ function flushInputs(inputs: PendingInput[], keys: KeyboardState, now: number, t
 /** Pure transition. Every random draw and queue update is local to the returned state. */
 export function stepDifficulty(world: AIWorld, settings: AISettings, previous: DifficultyRuntime, observerId: 1 | 2 = 2,
   diagnosePosition?: (decision: PositionDecision) => void, profile?: AITimingObserver, internalProfile?: AIInternalTimingObserver, trace?: DecisionTrace,
-  capture?: (replay: () => { decision: ReturnType<typeof decideAI>; randomState: number }, expected: { decision: ReturnType<typeof decideAI>; randomState: number }) => void): DifficultyRuntime {
+  capture?: (replay: () => { decision: ReturnType<typeof decideAI>; randomState: number }, expected: { decision: ReturnType<typeof decideAI>; randomState: number }, frame: AIFrame) => void): DifficultyRuntime {
   const parameters = settings.parameters;
   const activeTime = previous.activeTime + Math.max(0, world.deltaTime);
   const rng = seededRandom(previous.session.randomState);
@@ -151,7 +151,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
         const decision = decideAI(prepareAIFrame(observed, { forecasts, random: replay.next }), observed.players[observerId - 1],
           learned, prior, { ...policy, random: replay.next, randomPreview: () => seededRandom(replay.state()).next });
         return { decision, randomState: replay.state() };
-      }, { decision, randomState: rng.state() });
+      }, { decision, randomState: rng.state() }, frame);
     }
     if (model.behavior && forecast) {
       const validationStarted = internalProfile ? performance.now() : 0;

@@ -110,16 +110,25 @@ export function createMovementEvaluator({
     if (forecast) {
       const cached = archerTactics ? targetCache.get(time) : undefined;
       if (cached) return cached;
-      const sample = forecastTime(forecast, error, Math.min(time, forecastHorizon));
+      const sample = error.time ? forecastTime(forecast, error, Math.min(time, forecastHorizon)) :
+        Math.max(0, Math.min(time, forecastHorizon));
       const index = Math.min(enemyFuture.length - 1, Math.floor(sample * 60));
-      const next = Math.min(enemyFuture.length - 1, index + 1);
-      const start = Math.min(forecastHorizon, index / 60), end = Math.min(forecastHorizon, next / 60);
-      const ratio = end > start ? Math.max(0, Math.min(1, (sample - start) / (end - start))) : 0;
-      const from = enemyFuture[index], to = enemyFuture[next];
-      const interpolated = { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
-      const point = error.x || error.y ? forecastPoint(interpolated, forecast, error, Math.min(time, forecastHorizon)) : interpolated;
-      const result = { x: opponent.x + (point.x - opponent.x) * prediction,
-        y: opponent.y + (point.y - opponent.y) * prediction, confidence: from.confidence };
+      const from = enemyFuture[index];
+      let x = from.x, y = from.y;
+      const start = index / 60;
+      if (sample > start && index + 1 < enemyFuture.length) {
+        const to = enemyFuture[index + 1];
+        const end = Math.min(forecastHorizon, (index + 1) / 60);
+        const ratio = Math.min(1, (sample - start) / (end - start));
+        x += (to.x - x) * ratio;
+        y += (to.y - y) * ratio;
+      }
+      if (error.x || error.y) ({ x, y } = forecastPoint({ x, y }, forecast, error, Math.min(time, forecastHorizon)));
+      // Keep exact input scaling even at full precision. Only share a
+      // read-only path sample when the floating-point result is identical.
+      x = opponent.x + (x - opponent.x) * prediction;
+      y = opponent.y + (y - opponent.y) * prediction;
+      const result = x === from.x && y === from.y ? from : { x, y, confidence: from.confidence };
       if (archerTactics) targetCache.set(time, result);
       return result;
     }
@@ -161,7 +170,7 @@ export function createMovementEvaluator({
   const responsePaths: ReturnType<OpponentForecast['at']>[] = [];
   const horizon = Math.min(forecastHorizon, (projectileForecast?.horizonMs ?? Infinity) / 1000, frame.times[frame.steps]);
   const lastContact = Math.max(1, 1 + Math.floor((horizon - frame.times[1]) / AI_DT + 1e-9));
-  // chooseCombat checks readiness before the engine subtracts this callback's cooldown.
+  // Ranged combat checks readiness before the engine subtracts this callback's cooldown.
   let firstLaunch = 1;
   if (straight) {
     let cooldown = player.attackCooldownRemaining;
@@ -221,7 +230,7 @@ export function createMovementEvaluator({
   };
   const hasGuidedProjectiles = !player.isClone && paths.some(path => path.projectile.type === 'homing-rocket');
   function evaluate(action: Readonly<Action>, skill = player.isShielding || player.isChargingSkill, sampleNoise = true,
-    clear?: CoilClearOutcome, track = false) {
+    clear?: CoilClearOutcome, track = false, releaseAfterStep = false) {
     const candidateStarted = profile ? performance.now() : 0;
     let motionMs = 0, threatMs = 0, projectileMs = 0, benefitMs = 0;
     const input = { left: action.direction < 0, right: action.direction > 0, jump: action.jump, down: action.drop };
@@ -244,7 +253,10 @@ export function createMovementEvaluator({
     let nextCounterAt = opponent.attackCooldownRemaining;
     let turnRisk = 0;
     const batCandidate = ownBat && createBatCandidate(frame, ownBat, player, opponent, parameters, traits);
-    const direction = player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
+    // The initial turn still costs a real step. Only the subsequent voluntary
+    // input is released, so wind, incoming fire and ledge risk still apply.
+    const direction = releaseAfterStep ? 0 :
+      player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
     // A sustained coil escape must pass a spacing goal still inside the beam.
     const approaches = !(track && survivalCoil) && direction !== 0 && Math.sign(goal.x - player.x) === direction;
     const hits = paths.length ? new Uint8Array(paths.length) : undefined;
@@ -645,5 +657,6 @@ export function createMovementEvaluator({
     }
     return result;
   }
-  return { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings };
+  const evaluateStep = (action: Action) => evaluate(action, false, false, undefined, false, true);
+  return { evaluate, evaluateStep, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings };
 }
