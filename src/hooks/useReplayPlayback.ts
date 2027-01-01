@@ -113,13 +113,18 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
     if (cache.current.round !== round) cache.current = { round, points: new Map() };
     const game = createPlaybackRound(nextFile, nextIndex, cache.current.points, target);
     setSeeking(true);
+    const scheduler = (window as Window & { scheduler?: { postTask(callback: () => void, options: { priority: 'background' }): Promise<void> } }).scheduler;
     const chunk = () => {
       if (request !== seekGeneration.current) return;
       try {
-        const end = Math.min(target, game.tick + 120);
+        const end = scheduler?.postTask ? target : Math.min(target, game.tick + 120);
         const started = performance.now();
         while (game.tick < end && !game.ended && performance.now() - started < 4) game.step();
-        if (game.tick < target && !game.ended) seekFrame.current = requestAnimationFrame(chunk);
+        if (game.tick < target && !game.ended) {
+          // Let input and paint run without waiting a full frame per slice.
+          if (scheduler?.postTask) void scheduler.postTask(chunk, { priority: 'background' });
+          else seekFrame.current = requestAnimationFrame(chunk);
+        }
         else {
           if (game.tick !== target || (game.ended && !game.verify())) {
             setPlaying(false);

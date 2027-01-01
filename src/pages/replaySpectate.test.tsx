@@ -160,6 +160,29 @@ describe('Spectate replay', () => {
     expect(screen.getByText('299 / 600 틱')).toBeTruthy();
   });
 
+  it('ignores a queued background seek after a newer request', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay(syntheticReplay(600));
+    await flushAsync();
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    const tasks: Array<() => void> = [];
+    vi.stubGlobal('scheduler', { postTask: (task: () => void) => tasks.push(task) });
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => ++now);
+    try {
+      fireEvent.change(slider, { target: { value: '450' } });
+      expect(tasks).toHaveLength(1);
+      fireEvent.change(slider, { target: { value: '1' } });
+      act(() => tasks[0]());
+      expect(tasks).toHaveLength(1);
+      expect(screen.getByText('1 / 600 틱')).toBeTruthy();
+    } finally {
+      clock.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('previews a drag before changing the displayed tick', async () => {
     vi.useFakeTimers();
     openReplay();
