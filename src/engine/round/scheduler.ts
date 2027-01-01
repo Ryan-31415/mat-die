@@ -50,6 +50,8 @@ export function createRoundScheduler(runtime: EngineRuntimeOptions) {
     clearFlagAt,
     schedule(action: ScheduledAction) { pending.push(action); },
     flush,
+    snapshot() { return pending.slice(); },
+    restore(actions: ScheduledAction[]) { pending = actions.slice(); },
     reset() { pending = []; },
   };
 }

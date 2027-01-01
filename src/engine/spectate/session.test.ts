@@ -5,7 +5,7 @@ import { CHARACTERS } from '@/types/game';
 import { createSpectateSession, preview } from './session';
 import { createPlaybackRound, parseReplay } from './playback';
 import { keyMask, maskKeys, packMasks, unpackMasks } from './codec';
-import { sumStats } from './stats';
+import { readStats, sumStats } from './stats';
 import { EMPTY_INPUT } from '@/engine/input';
 import { selectAIPreset } from '@/types/ai';
 import { createMatchStagnation, recordMatchStagnation, matchStagnationSummary } from '../ai-benchmark/stagnation.mjs';
@@ -42,19 +42,30 @@ describe('spectate engine', () => {
     const a = createSpectateSession(config), b = createSpectateSession(config);
     expect(before.now).toBe(a.state.now);
     expect(before.players).toEqual(a.state.players);
-    for (let i = 0; i < 240; i++) a.step();
+    for (let i = 0; i < 640; i++) a.step();
     const replay = a.replay();
-    for (let i = 0; i < 120; i++) b.step();
+    for (let i = 0; i < 320; i++) b.step();
     b.replay(); // reading a partial recording must not affect subsequent simulation
-    for (let i = 0; i < 120; i++) b.step();
+    for (let i = 0; i < 320; i++) b.step();
     expect(a.replay()).toEqual(b.replay());
-    expect(replay.rounds[0].ticks).toBe(240);
+    expect(replay.rounds[0].ticks).toBe(640);
     const file = parseReplay(JSON.parse(JSON.stringify(replay)));
+    expect(file.traits).toEqual(replay.traits);
+    expect(parseReplay({ ...replay, traits: undefined }).traits).toBeUndefined();
+    const points = new Map();
+    const linear = createPlaybackRound(file, 0, points);
+    while (!linear.ended) linear.step();
+    const restored = createPlaybackRound(file, 0, points, 600);
+    expect(restored.tick).toBe(600);
+    while (!restored.ended) restored.step();
+    expect(restored.state).toEqual(linear.state);
+    expect(restored.verify()).toBe(true);
     const player = createPlaybackRound(file, 0);
     while (!player.ended) player.step();
     expect(player.verify()).toBe(true);
     expect(player.state.players).toEqual(a.state.players);
     expect(player.state.projectiles).toEqual(a.state.projectiles);
+    expect(readStats(player.state).map(side => side.damage)).toEqual(readStats(a.state).map(side => side.damage));
   }, 30000);
   // Frozen inputs from 7dcdad4. Disabling stagnation does not undo strategy changes.
   it.each(['expert', 'perfect'] as const)('plays the original C recording (%s)', difficulty => {
@@ -78,7 +89,7 @@ describe('spectate engine', () => {
     }
   });
 
-  it.each(['expert', 'perfect'] as const)('checks stagnation and replay on the reported ice-mage / hacker seed (%s vs perfect)', difficulty => {
+  it.each(['expert', 'perfect'] as const)('checks stagnation and replay on the reported ice-mage / hacker seed (%s vs perfect)', async difficulty => {
     const config = defaultConfig();
     config.seed = 152023400;
     config.characters = ['ice-mage', 'hacker'];
@@ -88,7 +99,11 @@ describe('spectate engine', () => {
     for (const ai of config.ai) ai.stagnationEnabled = false;
     const baseline = createSpectateSession(config);
     const baselineTracker = createMatchStagnation(baseline.state);
-    for (let i = 0; i < 3600; i++) { baseline.step(); recordMatchStagnation(baselineTracker, baseline.state); }
+    for (let i = 0; i < 3600; i++) {
+      if (i % 300 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+      baseline.step();
+      recordMatchStagnation(baselineTracker, baseline.state);
+    }
     const round = baseline.replay().rounds[0];
     expect(round.stagnationEvents).toBeUndefined();
     const baselinePlayback = createPlaybackRound(parseReplay(JSON.parse(JSON.stringify(baseline.replay()))), 0);
@@ -97,7 +112,11 @@ describe('spectate engine', () => {
     for (const ai of config.ai) ai.stagnationEnabled = true;
     const current = createSpectateSession(config);
     const currentTracker = createMatchStagnation(current.state);
-    for (let i = 0; i < 3600 && current.state.isRoundActive; i++) { current.step(); recordMatchStagnation(currentTracker, current.state); }
+    for (let i = 0; i < 3600 && current.state.isRoundActive; i++) {
+      if (i % 300 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+      current.step();
+      recordMatchStagnation(currentTracker, current.state);
+    }
     const before = matchStagnationSummary(baselineTracker)!;
     const after = matchStagnationSummary(currentTracker)!;
     console.info('STAGNATION_REGRESSION', JSON.stringify({ baseline: before, current: after }));
@@ -124,28 +143,30 @@ describe('spectate engine', () => {
     while (!playback.ended) playback.step();
     expect(playback.verify()).toBe(true);
   }, 120000);
-  it.each(['mage', 'hacker'] as const)('checks actual intervention against %s', enemy => {
+  it.each(['mage', 'hacker'] as const)('checks actual intervention against %s', async enemy => {
     const strict = enemy === 'mage';
     const config = defaultConfig();
     config.seed = strict ? 731 : 152023400;
     config.characters = ['ice-mage', enemy];
     config.maxRounds = 1;
     config.ai = [selectAIPreset(config.ai[0], 'perfect'), selectAIPreset(config.ai[1], 'perfect')];
-    const play = () => {
+    const play = async () => {
       const session = createSpectateSession(config);
       const tracker = createMatchStagnation(session.state);
       for (let i = 0; i < 3600 && session.state.isRoundActive; i++) {
+        // Let the test worker deliver pending progress messages during CPU-heavy simulations.
+        if (i % 300 === 0) await new Promise(resolve => setTimeout(resolve, 0));
         session.step();
         recordMatchStagnation(tracker, session.state);
       }
       return { session, metrics: matchStagnationSummary(tracker)! };
     };
-    const { session, metrics } = play();
+    const { session, metrics } = await play();
     for (const ai of config.ai) ai.tacticalFailure = 'off';
-    const off = play();
+    const off = await play();
     const baseline = off.metrics;
     for (const ai of config.ai) ai.tacticalFailure = 'observe';
-    const observed = play();
+    const observed = await play();
     const inputs = (result: typeof off) => {
       const round = result.session.replay().rounds[0];
       return [round.p1Inputs, round.p2Inputs];

@@ -26,8 +26,9 @@ export default function SpectateStats({ stats }: { stats: Stats }) {
     </div>)}
   </dl>;
   return <div className="space-y-3">
-    {rows(basic)}
+    {rows(basic.slice(0, 3))}
     <details className="border-t pt-2"><summary className="cursor-pointer text-sm font-semibold">상세 통계</summary>
+      {rows(basic.slice(3))}
       <div className="mt-2 space-y-3">
         {rows([['decisions', 'AI 판단'], ['observations', 'AI 관측'], ['buffDamage', '버프 중 피해'], ['cloneSeconds', '분신 활성 시간(초)']])}
         {stats['stagnation.count'] !== undefined && <>

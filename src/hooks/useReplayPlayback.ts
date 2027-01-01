@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LOGIC_TICK_MS, type GameEngineState } from '@/engine/round';
 import { ROUND_RESULT_TICKS } from '@/engine/match';
-import { createPlaybackRound, type PlaybackFile } from '@/engine/spectate/playback';
+import { createPlaybackRound, type PlaybackPoints, type PlaybackFile } from '@/engine/spectate/playback';
 
 export function useReplayPlayback(onEnd: (round: number, tick: number) => boolean) {
   const onEndRef = useRef(onEnd);
@@ -10,26 +10,30 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [actualSpeed, setActualSpeed] = useState(0);
   const [index, setIndex] = useState(0);
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<GameEngineState | null>(null);
   const [seeking, setSeeking] = useState(false);
   const [seekTarget, setSeekTarget] = useState<number | null>(null);
   const ref = useRef<ReturnType<typeof createPlaybackRound> | null>(null);
+  const cache = useRef<{ round?: PlaybackFile['rounds'][number]; points: PlaybackPoints }>({ points: new Map() });
   const indexRef = useRef(0);
   const delayRef = useRef(0);
   const seekFrame = useRef(0);
+  const seekGeneration = useRef(0);
   const [generation, setGeneration] = useState(0);
   const publish = useCallback(() => { if (ref.current) { setState(ref.current.state); setTick(ref.current.tick); } }, []);
   const selectRound = useCallback((nextFile: PlaybackFile, nextIndex: number) => {
-    ref.current = createPlaybackRound(nextFile, nextIndex);
+    cache.current = { round: nextFile.rounds[nextIndex], points: new Map() };
+    ref.current = createPlaybackRound(nextFile, nextIndex, cache.current.points);
     indexRef.current = nextIndex;
     delayRef.current = 0;
     setIndex(nextIndex);
     publish();
   }, [publish]);
-  const cancelSeek = useCallback(() => { cancelAnimationFrame(seekFrame.current); setSeeking(false); setSeekTarget(null); }, []);
-  useEffect(() => () => { cancelAnimationFrame(seekFrame.current); }, []);
+  const cancelSeek = useCallback(() => { seekGeneration.current++; cancelAnimationFrame(seekFrame.current); setSeeking(false); setSeekTarget(null); }, []);
+  useEffect(() => () => { seekGeneration.current++; cancelAnimationFrame(seekFrame.current); }, []);
 
   const step = useCallback(() => {
     if (!file || !ref.current) return false;
@@ -50,6 +54,8 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
   useEffect(() => {
     if (!playing || !file || seeking) return;
     let last = performance.now(), carry = 0, raf = 0;
+    let sampleStart = last, sampleTicks = 0;
+    setActualSpeed(0);
     const frame = (now: number) => {
       const elapsed = Math.max(0, now - last);
       last = now;
@@ -58,7 +64,14 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
       let active = true;
       while (carry + 1e-7 >= LOGIC_TICK_MS && active) {
         carry -= LOGIC_TICK_MS;
+        const before = ref.current?.tick;
         active = step();
+        if (ref.current?.tick !== before && ref.current?.tick !== 0) sampleTicks++;
+      }
+      if (now - sampleStart >= 500) {
+        setActualSpeed(sampleTicks * LOGIC_TICK_MS / (now - sampleStart));
+        sampleStart = now;
+        sampleTicks = 0;
       }
       publish();
       if (active) raf = requestAnimationFrame(frame);
@@ -75,22 +88,39 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
     if (!nextFile) return;
     setPlaying(false);
     cancelSeek();
+    setError('');
     setSeekTarget(target);
-    selectRound(nextFile, nextIndex);
-    const game = ref.current!;
+    const request = seekGeneration.current;
+    const round = nextFile.rounds[nextIndex];
+    if (cache.current.round !== round) cache.current = { round, points: new Map() };
+    const game = createPlaybackRound(nextFile, nextIndex, cache.current.points, target);
     setSeeking(true);
     const chunk = () => {
+      if (request !== seekGeneration.current) return;
       try {
         const end = Math.min(target, game.tick + 120);
-        while (game.tick < end && !game.ended) game.step();
-        publish();
+        const started = performance.now();
+        while (game.tick < end && !game.ended && performance.now() - started < 4) game.step();
         if (game.tick < target && !game.ended) seekFrame.current = requestAnimationFrame(chunk);
         else {
+          if (game.tick !== target || (game.ended && !game.verify())) {
+            setPlaying(false);
+            setSeeking(false);
+            setSeekTarget(null);
+            setError('기록된 경기 결과와 재생 결과가 일치하지 않습니다.');
+            return;
+          }
+          ref.current = game;
+          indexRef.current = nextIndex;
+          delayRef.current = 0;
+          setFile(nextFile);
+          setIndex(nextIndex);
+          publish();
           setSeeking(false);
           setSeekTarget(null);
-          if (game.ended && !game.verify()) setError('기록된 경기 결과와 재생 결과가 일치하지 않습니다.');
         }
       } catch (cause) {
+        setPlaying(false);
         setSeeking(false);
         setSeekTarget(null);
         setError(cause instanceof Error ? cause.message : '탐색에 실패했습니다.');
@@ -101,7 +131,6 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
   const open = (next: PlaybackFile, round = 0, target = 0) => {
     setPlaying(false);
     setError('');
-    setFile(next);
     setGeneration(n => n + 1);
     seek(target, next, round);
   };
@@ -109,7 +138,7 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
     open(next, round, target);
     setPlaying(true);
   };
-  const close = () => { cancelSeek(); setPlaying(false); setFile(null); setState(null); };
+  const close = () => { cache.current = { points: new Map() }; ref.current = null; cancelSeek(); setPlaying(false); setFile(null); setState(null); };
   const chooseRound = (round: number) => { if (file) seek(0, file, round); };
   const toggle = () => {
     if (!file || seeking) return;
@@ -119,5 +148,15 @@ export function useReplayPlayback(onEnd: (round: number, tick: number) => boolea
     }
     setPlaying(v => !v);
   };
-  return { file, error, playing, speed, setSpeed, index, tick, state, seeking, seekTarget, open, extend, close, seek, chooseRound, toggle, step: () => { step(); publish(); }, restart: () => { if (file) seek(0, file, 0); } };
+  const stepBack = () => {
+    if (!file || playing || seeking) return;
+    if (tick > 0) seek(tick - 1);
+    else if (index > 0) seek(file.rounds[index - 1].ticks, file, index - 1);
+  };
+  const stepForward = () => {
+    if (!file || playing || seeking) return;
+    if (tick === file.rounds[index].ticks && index + 1 < file.rounds.length) seek(0, file, index + 1);
+    else { step(); publish(); }
+  };
+  return { file, error, playing, speed, setSpeed, actualSpeed: playing && !seeking ? actualSpeed : 0, index, tick, state, seeking, seekTarget, open, extend, close, seek, chooseRound, toggle, stepBack, step: stepForward, restart: () => { if (file) seek(0, file, 0); } };
 }

@@ -127,11 +127,44 @@ describe('Spectate replay', () => {
     fireEvent.change(slider, { target: { value: '450' } });
     expect(slider).toHaveValue('450');
     expect(screen.getByText('탐색 중')).toBeTruthy();
+    expect(screen.getByText('0 / 600 틱')).toBeTruthy();
     fireEvent.change(slider, { target: { value: '300' } });
     expect(slider).toHaveValue('300');
+    expect(screen.getByText('0 / 600 틱')).toBeTruthy();
     act(() => { vi.advanceTimersByTime(100); });
     expect(slider).toHaveValue('300');
+    expect(screen.getByText('300 / 600 틱')).toBeTruthy();
     expect(screen.queryByText('탐색 중')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '한 틱 뒤로' }));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(screen.getByText('299 / 600 틱')).toBeTruthy();
+  });
+
+  it('previews a drag before changing the displayed tick', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay(syntheticReplay(600));
+    await flushAsync();
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: '300' } });
+    expect(screen.getByText('목표 5.0초 · 300틱')).toBeTruthy();
+    expect(screen.getByText('0 / 600 틱')).toBeTruthy();
+    fireEvent.pointerUp(slider);
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(screen.getByText('300 / 600 틱')).toBeTruthy();
+  });
+
+  it('ignores playback shortcuts while a control is focused', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay(syntheticReplay());
+    await flushAsync();
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    fireEvent.keyDown(slider, { key: ' ' });
+    expect(screen.getByRole('button', { name: '재생' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByRole('button', { name: '일시 정지' })).toBeTruthy();
   });
 
   it('restores both sides of the recorded stagnation timeline and seeks to its events', async () => {
