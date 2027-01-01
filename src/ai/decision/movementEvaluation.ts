@@ -19,7 +19,7 @@ shieldUpkeepMana,
 stepProjectileMotion,
 findProjectileCoilContact,
 } from '@/types/combatPhysics';
-import { opponentLineRisk } from '@/ai/navigation/matchup';
+import { activeLineRisk, opponentLineRisk } from '@/ai/navigation/matchup';
 import { predictOpponent,type OpponentModel } from '@/ai/difficulty/learning';
 import { type Strategy } from '@/ai/difficulty/state';
 import { hazardRisk,isMelee,support,type Point } from '@/ai/navigation/navigation';
@@ -27,6 +27,7 @@ import { basicPower, contactLoss, contactSequence, inOwnSpace, overlapWeight, pr
 import { AI_DT,AI_STEPS,overlapsPlayer,hazardOverlapsPlayer,type AIFrame } from '@/ai/observation/world';
 import { type AIParameters,type AITraits,type AIDecisionOptions } from '@/types/ai';
 import { gaussian } from '@/ai/difficulty/random';
+import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { forecastPoint,forecastTime,sampleForecastError } from '@/ai/prediction/forecast';
 import { predictActionStart } from '@/ai/prediction/actionStart';
 import { advancedTactics } from '@/ai/navigation/tacticalAdaptation';
@@ -37,12 +38,15 @@ import { singleCoilSurvivalContext, type CoilClearOutcome } from '@/ai/tactics/c
 
 import type { Action,AIInternalTimingObserver } from '@/ai/decision/controller';
 
+import type { DecisionTrace } from './trace';
+
 import { stagnationScore } from '@/ai/stagnation/policy';
 
 // Bits 1 and 2 consume outbound and return contacts. A piercing hit can recur next tick.
 const REPEATING_HIT = 4;
 
 interface MovementEvaluation {
+  opponentForecast?: Pick<OpponentForecast, 'at' | 'aimAt' | 'hasMotionEvidence'>;
   stagnationPressure?: number;
   frame: AIFrame;
   player: Player;
@@ -57,10 +61,11 @@ interface MovementEvaluation {
   traits: AITraits;
   options?: AIDecisionOptions;
   profile?: AIInternalTimingObserver;
+  trace?: DecisionTrace;
 }
 
 export function createMovementEvaluator({
-  frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile, stagnationPressure = 0,
+  frame, player, opponent, id, model, goal, strategy, ninjaSpacing, prediction, parameters, traits, options, profile, trace, opponentForecast, stagnationPressure = 0,
 }: MovementEvaluation) {
   const { world } = frame;
   const { platforms, now, mapId, isOvertime } = world;
@@ -105,15 +110,25 @@ export function createMovementEvaluator({
     if (forecast) {
       const cached = archerTactics ? targetCache.get(time) : undefined;
       if (cached) return cached;
-      const sample = forecastTime(forecast, error, Math.min(time, forecastHorizon));
+      const sample = error.time ? forecastTime(forecast, error, Math.min(time, forecastHorizon)) :
+        Math.max(0, Math.min(time, forecastHorizon));
       const index = Math.min(enemyFuture.length - 1, Math.floor(sample * 60));
-      const next = Math.min(enemyFuture.length - 1, index + 1);
-      const start = Math.min(forecastHorizon, index / 60), end = Math.min(forecastHorizon, next / 60);
-      const ratio = end > start ? Math.max(0, Math.min(1, (sample - start) / (end - start))) : 0;
-      const from = enemyFuture[index], to = enemyFuture[next];
-      const interpolated = { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
-      const point = error.x || error.y ? forecastPoint(interpolated, forecast, error, Math.min(time, forecastHorizon)) : interpolated;
-      const result = { x: opponent.x + (point.x - opponent.x) * prediction, y: opponent.y + (point.y - opponent.y) * prediction, confidence: from.confidence };
+      const from = enemyFuture[index];
+      let x = from.x, y = from.y;
+      const start = index / 60;
+      if (sample > start && index + 1 < enemyFuture.length) {
+        const to = enemyFuture[index + 1];
+        const end = Math.min(forecastHorizon, (index + 1) / 60);
+        const ratio = Math.min(1, (sample - start) / (end - start));
+        x += (to.x - x) * ratio;
+        y += (to.y - y) * ratio;
+      }
+      if (error.x || error.y) ({ x, y } = forecastPoint({ x, y }, forecast, error, Math.min(time, forecastHorizon)));
+      // Keep exact input scaling even at full precision. Only share a
+      // read-only path sample when the floating-point result is identical.
+      x = opponent.x + (x - opponent.x) * prediction;
+      y = opponent.y + (y - opponent.y) * prediction;
+      const result = x === from.x && y === from.y ? from : { x, y, confidence: from.confidence };
       if (archerTactics) targetCache.set(time, result);
       return result;
     }
@@ -123,14 +138,39 @@ export function createMovementEvaluator({
     if (!result) { result = predictOpponent(model, opponent, tick / 60, platforms, now, true); targetCache.set(tick, result); }
     return result;
   };
+  const contactTargets: ReturnType<typeof targetAt>[] = [];
   const targets: ReturnType<typeof targetAt>[] = [];
-  for (let step = 0; step <= frame.steps; step++) targets.push(targetAt(frame.times[step]));
+  // A blended coordinate is useful for scoring movement, but can fall between
+  // two disjoint paths. Never pass it to the binary shot/skill collision tests.
+  // Ranged aiming can also read the previous step to decide facing.
+  const usesAim = !archerPreparation && (straight || ownBat || player.isFlying || player.attackCooldownRemaining <= 600 + AI_DT * 1000);
+  for (let step = 0; step <= frame.steps; step++) {
+    const time = frame.times[step];
+    const target = targetAt(time);
+    contactTargets.push(target);
+    if (!usesAim || step <= 1 || time >= 0.6 || time > forecastHorizon || !opponentForecast?.hasMotionEvidence) {
+      targets.push(target);
+      continue;
+    }
+    const physical = opponentForecast.aimAt(time * 1000);
+    const influence = physical.confidence * Math.min(1, (0.6 - time) / 0.3);
+    const blended = {
+      x: target.x + (opponent.x + (physical.x - opponent.x) * prediction - target.x) * influence,
+      y: target.y + (opponent.y + (physical.y - opponent.y) * prediction - target.y) * influence,
+      confidence: target.confidence,
+    };
+    targets.push(blended);
+    trace?.('movement', { stage: 'opponent-path', observedAt: now, step, timeMs: time * 1000,
+      contact: { ...target }, physical: { ...physical }, blended: { ...blended } });
+  }
   if (profile) profile('opponentForecast', performance.now() - forecastStarted);
   const environment = options?.parameters.forecasts.environment ?? frame.forecasts?.environment;
   const projectileForecast = options?.parameters.forecasts.projectiles ?? frame.forecasts?.projectiles;
+  const canProjectLineRisk = opponent.archerBurstRemaining > 0 || opponent.isChargingSkill || opponent.napalmDuration > 0;
+  const responsePaths: ReturnType<OpponentForecast['at']>[] = [];
   const horizon = Math.min(forecastHorizon, (projectileForecast?.horizonMs ?? Infinity) / 1000, frame.times[frame.steps]);
   const lastContact = Math.max(1, 1 + Math.floor((horizon - frame.times[1]) / AI_DT + 1e-9));
-  // chooseCombat checks readiness before the engine subtracts this callback's cooldown.
+  // Ranged combat checks readiness before the engine subtracts this callback's cooldown.
   let firstLaunch = 1;
   if (straight) {
     let cooldown = player.attackCooldownRemaining;
@@ -140,7 +180,7 @@ export function createMovementEvaluator({
     }
   }
   const arrivalAt = straight && firstLaunch <= lastContact
-    ? straightShotArrival(frame, straight, targets, lastContact) : undefined;
+    ? straightShotArrival(frame, straight, contactTargets, lastContact) : undefined;
   const environmentPoint = <T extends { x: number; y: number; id: string }>(entity: T, elapsed: number, step?: number): T => {
     const error = frame.environmentErrors.get(entity.id);
     const coil = frame.coilPaths.get(entity.id);
@@ -190,7 +230,7 @@ export function createMovementEvaluator({
   };
   const hasGuidedProjectiles = !player.isClone && paths.some(path => path.projectile.type === 'homing-rocket');
   function evaluate(action: Readonly<Action>, skill = player.isShielding || player.isChargingSkill, sampleNoise = true,
-    clear?: CoilClearOutcome, track = false) {
+    clear?: CoilClearOutcome, track = false, releaseAfterStep = false) {
     const candidateStarted = profile ? performance.now() : 0;
     let motionMs = 0, threatMs = 0, projectileMs = 0, benefitMs = 0;
     const input = { left: action.direction < 0, right: action.direction > 0, jump: action.jump, down: action.drop };
@@ -213,7 +253,10 @@ export function createMovementEvaluator({
     let nextCounterAt = opponent.attackCooldownRemaining;
     let turnRisk = 0;
     const batCandidate = ownBat && createBatCandidate(frame, ownBat, player, opponent, parameters, traits);
-    const direction = player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
+    // The initial turn still costs a real step. Only the subsequent voluntary
+    // input is released, so wind, incoming fire and ledge risk still apply.
+    const direction = releaseAfterStep ? 0 :
+      player.isFlying && action.direction === 0 ? (player.facingRight ? 1 : -1) : action.direction;
     // A sustained coil escape must pass a spacing goal still inside the beam.
     const approaches = !(track && survivalCoil) && direction !== 0 && Math.sign(goal.x - player.x) === direction;
     const hits = paths.length ? new Uint8Array(paths.length) : undefined;
@@ -302,7 +345,23 @@ export function createMovementEvaluator({
         // This view stays local to the candidate and uses the position after movement.
         shieldAt.x = point.x;
         shieldAt.isShielding = shielding;
-        if (opponentInRange) risk += opponentLineRisk(opponent, point, targets[step], elapsed, now) / frame.steps;
+        if (opponentInRange && canProjectLineRisk) {
+          const active = activeLineRisk(opponent, elapsed, now);
+          const baseline = active && opponentLineRisk(opponent, point, contactTargets[step], elapsed, now, active);
+          let increase = 0;
+          // Every branch has the same maximum exposure. A baseline hit
+          // already charges that amount, so no alternative can add risk.
+          if (active && !baseline && opponentForecast && frame.times[step] > frame.times[1] && frame.times[step] <= 0.3) {
+            const response = responsePaths[step] ??= opponentForecast.at(frame.times[step] * 1000);
+            for (let i = 0; i < response.points.length; i++) {
+              const branch = response.points[i];
+              const alternative = { x: opponent.x + (branch.x - opponent.x) * prediction,
+                y: opponent.y + (branch.y - opponent.y) * prediction };
+              increase += response.confidence * branch.weight * opponentLineRisk(opponent, point, alternative, elapsed, now, active);
+            }
+          }
+          risk += (baseline + increase * prediction * 0.25) / frame.steps;
+        }
         if (environmentInRange && lightningByStep) {
           const positions = lightningByStep[step] ??= lightningAt(elapsed, dt);
           for (const x of positions) {
@@ -313,9 +372,9 @@ export function createMovementEvaluator({
           (!pool.duration || (elapsed - pool.impactTime) * 1000 <= pool.duration) && hazardOverlapsPlayer(point, pool, 8))
           risk += (pool.damage === undefined ? 160 : Math.max(160, pool.damage * 120)) / frame.steps;
         if (candidatePools) for (const pool of candidatePools) if (elapsed >= pool.impactTime && overlapsPlayer(point, pool, 8)) risk += Math.max(160, pool.damage * 120) / frame.steps;
-        if (opponentInRange && opponent.isFlying && opponent.invulnerableDuration > elapsed * 1000 && Math.hypot(point.x - targets[step].x, point.y - targets[step].y) < 65) risk += 300 / frame.steps;
-        else if (opponentInRange && enemyMelee && nextCounterAt < elapsed * 1000 && Math.abs(point.y - targets[step].y) < PLAYER_SIZE && Math.abs(point.x - targets[step].x) < opponent.character!.attackRange + 15 &&
-          !shieldFacesX(shieldAt, targets[step].x + PLAYER_SIZE / 2) && !enemy(step).isFrozen && !enemy(step).isStunned) {
+        if (opponentInRange && opponent.isFlying && opponent.invulnerableDuration > elapsed * 1000 && Math.hypot(point.x - contactTargets[step].x, point.y - contactTargets[step].y) < 65) risk += 300 / frame.steps;
+        else if (opponentInRange && enemyMelee && nextCounterAt < elapsed * 1000 && Math.abs(point.y - contactTargets[step].y) < PLAYER_SIZE && Math.abs(point.x - contactTargets[step].x) < opponent.character!.attackRange + 15 &&
+          !shieldFacesX(shieldAt, contactTargets[step].x + PLAYER_SIZE / 2) && !enemy(step).isFrozen && !enemy(step).isStunned) {
           // A turn is possible even during our recovery. A concrete counter replaces this exposure.
           const exposure = contactLoss(self(step), basicPower(enemy(step), isOvertime), opponent) *
             (melee ? 0.67 + 1.83 * vulnerability : 2.5) / frame.steps;
@@ -323,7 +382,7 @@ export function createMovementEvaluator({
           else risk += exposure;
         }
         if (opponentInRange && melee && enemyMelee && nextCounterAt <= elapsed * 1000 && player.attackCooldownRemaining > elapsed * 1000) {
-          const target = targets[step];
+          const target = contactTargets[step];
           const counter = meleeOpportunityAt({
             character: opponent.character, x: target.x, y: target.y, facingRight: opponent.facingRight,
             isStunned: enemy(step).isStunned,
@@ -468,8 +527,8 @@ export function createMovementEvaluator({
               activated!.set(z.id, clock);
             }
           } else {
-            if (z.type === 'fire-ring' ? !fireRingOverlapsPlayer({ ...z, x: targets[step].x + (PLAYER_SIZE - z.width) / 2,
-              y: targets[step].y + (PLAYER_SIZE - z.height) / 2 }, point) : !hazardOverlapsPlayer(point, z)) continue;
+            if (z.type === 'fire-ring' ? !fireRingOverlapsPlayer({ ...z, x: contactTargets[step].x + (PLAYER_SIZE - z.width) / 2,
+              y: contactTargets[step].y + (PLAYER_SIZE - z.height) / 2 }, point) : !hazardOverlapsPlayer(point, z)) continue;
             if (z.type === 'packet-block-zone') {
               const until = elapsed * 1000 + 400;
               const start = Math.max(silenceUntil, elapsed * 1000);
@@ -553,6 +612,10 @@ export function createMovementEvaluator({
           (targets[step].x - point.x) * (start.facingRight ? 1 : -1) >= 0) &&
           (size && !error ? 1 : overlapWeight(point.y - targets[arrival].y, size ? (PLAYER_SIZE + size.height) / 2 : 30, enemyMotion.jump || enemyMotion.flight ? error : error / 2)) *
           overlapWeight(point.x - targets[step].x, id === 'hunter' ? 275 : player.character!.attackRange, error);
+        if (trace && opponentForecast && straight && arrivalAt) {
+          trace('movement', { stage: 'straight-shot', action: { ...action }, projectile: straight.type,
+            step, firstLaunch, canAim, aimRight, arrival: within ? arrival : null, contactWeight: contact });
+        }
         if (contact) {
           const loss = constantLoss ?? contactLoss(enemy(arrival), basicPower(self(step), isOvertime,
             ownSpace && inOwnSpace(frame, player, point, (elapsed - frame.times[1]) * 1000)) * shotDamage, player);
@@ -583,6 +646,8 @@ export function createMovementEvaluator({
       commonCost: weightedRisk - benefit + jumpCost + dropCost + movementCost,
       score: weightedRisk + travelCost * (strategy === 'escape' || strategy === 'flank' ? 0.28 : 0.16) -
         benefit + jumpCost + dropCost + movementCost + noise + stagnationScore(stagnationPressure, risk, player, point, goal) };
+    if (opponentForecast) trace?.('movement', { stage: 'candidate-score', action: { ...action }, skill, risk, benefit, outgoing,
+      travelCost, score: result.score });
     if (profile) {
       profile('candidateEvaluation', performance.now() - candidateStarted);
       profile('candidateMotion', motionMs);
@@ -592,5 +657,6 @@ export function createMovementEvaluator({
     }
     return result;
   }
-  return { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings };
+  const evaluateStep = (action: Action) => evaluate(action, false, false, undefined, false, true);
+  return { evaluate, evaluateStep, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings };
 }

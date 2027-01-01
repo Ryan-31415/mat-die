@@ -1,3 +1,4 @@
+import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { NEUTRAL_AI_TRAITS } from '@/types/ai';
 import type { AIFrame } from '@/ai/observation/world';
 import { atTime, basicPower, contactLoss } from '@/ai/prediction/combatValue';
@@ -5,7 +6,7 @@ import { smoothValue } from './strategyValue';
 import { PLAYER_SIZE, type Player } from '@/types/game';
 import { NINJA_STEALTH, playerMoveSpeed } from '@/types/combatPhysics';
 
-export function abilityOpportunities(frame: AIFrame, player: Player, enemy: Player, point: Pick<Player, 'x' | 'y'>) {
+export function abilityOpportunities(frame: AIFrame, player: Player, enemy: Player, point: Pick<Player, 'x' | 'y'>, forecast?: OpponentForecast) {
   const character = player.character!;
   const { now, isOvertime, knowledge } = frame.world;
   const dx = Math.abs(point.x - enemy.x), dy = Math.abs(point.y - enemy.y);
@@ -17,7 +18,12 @@ export function abilityOpportunities(frame: AIFrame, player: Player, enemy: Play
   const access = height * (1 - smoothValue(dx, reach * 0.75, reach + speed * 1.25));
   const enemyPower = basicPower(enemy, isOvertime);
   const enemyAccess = (1 - smoothValue(dx, enemy.character!.attackRange, enemy.character!.attackRange + 180)) * height;
-  const enemyReady = knowledge?.attack === 'unknown' ? 0.5 : 1 - smoothValue(enemy.attackCooldownRemaining, 0, 1500);
+  const legacyReady = knowledge?.attack === 'unknown' ? 0.5 : 1 - smoothValue(enemy.attackCooldownRemaining, 0, 1500);
+  const time = Math.ceil(firstAttack / 100) * 100;
+  const readiness = forecast && time <= forecast.horizonMs ? forecast.ability('attack') : undefined;
+  const probability = readiness?.evidence !== 'unknown' ? readiness?.readyProbability[time / 100] : undefined;
+  const confidence = probability === undefined ? 0 : (readiness?.confidence ?? 0) * 2 ** (-time / 1200);
+  const enemyReady = legacyReady + ((probability ?? legacyReady) - legacyReady) * confidence;
   const opponentDamage = enemyAccess * enemyReady * contactLoss(player, enemyPower, enemy);
   const loss = contactLoss(atTime(enemy, Math.min(firstAttack, frame.times[frame.steps] * 1000)), basicPower(player, isOvertime), player);
   const remaining = frame.world.hasTimeLimit === false ? Infinity : frame.world.roundTimeRemaining * 1000;

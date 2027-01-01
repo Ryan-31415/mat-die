@@ -47,6 +47,8 @@ export interface AIParameters {
   learningOptions: AILearningParameters; information: Record<AIInfoKey, boolean>;
 }
 export interface AISettings {
+  /** Opt in to E combat policy. Omitted or false uses the D policy. */
+  opponentForecast?: boolean;
   /** Internal comparison switch; normal gameplay defaults to enabled. */
   stagnationEnabled?: boolean;
   /** Defaults to active. Internal off/observe modes preserve the B policy. */

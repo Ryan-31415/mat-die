@@ -1,3 +1,4 @@
+import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { abilityOpportunities, hackValue, manaOpportunityCost, stealthValue } from './abilityValue';
 import { smoothValue } from './strategyValue';
 import { ARENA,PLAYER_SIZE,type Player } from '@/types/game';
@@ -55,7 +56,7 @@ export interface CombatProposal {
 
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
   facingTarget: boolean, threatened: boolean, strategy: Strategy, targetAt: (time: number) => Point, allowLongRange = false, options?: AIDecisionOptions,
-  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[]) {
+  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[], opponentForecast?: OpponentForecast) {
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const understanding = (options?.parameters.character ?? 100) / 100;
   const { now, platforms, mapId } = frame.world;
@@ -145,7 +146,11 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     player.mana >= character.skill.manaCost && player.skillCooldownRemaining <= frame.world.deltaTime
     ? rocketeerShot(frame, launch, opponent, targetAt, true, rocketFacing, allowLongRange) === 'target' : false;
   // Melee hitboxes include the attacker's body even when the fighters face away.
-  if ((facingTarget || isMelee(id)) && targetVulnerable && player.attackCooldownRemaining <= 0) {
+  // A melee contact (or parry) can be gone by the next input. The engine
+  // advances cooldowns before resolving this one. Keep ranged launch timing
+  // coupled to the existing projectile planner.
+  const readyWindow = opponentForecast && isMelee(id) ? frame.world.deltaTime : 0;
+  if ((facingTarget || isMelee(id)) && targetVulnerable && player.attackCooldownRemaining <= readyWindow) {
     if (isMelee(id)) {
       const geometry = basicMeleeGeometry(launch);
       // Damage resolves after both fighters move. Use the permitted opponent
@@ -188,7 +193,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
     return undefined;
   };
   let parryTurn: Direction | undefined, skillTurn: Direction | undefined;
-  if (id === 'ninja' && player.attackCooldownRemaining <= 0) {
+  if (id === 'ninja' && player.attackCooldownRemaining <= readyWindow) {
     parryTurn = findParryDirection(chosen);
     if (parryTurn !== undefined) attack = true;
   }
@@ -208,7 +213,7 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
   let coilCasts: { action: Readonly<Action>; outcome: CoilClearOutcome }[] = [];
   const canCast = !player.isSilenced && !player.isClone;
   let cachedOpportunities: ReturnType<typeof abilityOpportunities> | undefined;
-  const opportunities = () => cachedOpportunities ??= abilityOpportunities(frame, player, opponent, launch);
+  const opportunities = () => cachedOpportunities ??= abilityOpportunities(frame, player, opponent, launch, opponentForecast);
   if (canCast && traits.ultimate > 0 && player.mana >= character.ultimate.manaCost && !player.isChargingSkill) {
     const { loss, followUp, opponentDamage, access } = opportunities();
     const defense = threatened ? Math.max(opponentDamage, loss * (lowHealth ? 0.65 : 0.3)) : 0;

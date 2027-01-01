@@ -39,14 +39,20 @@ export function matchupTactics(player: Player, opponent: Player, frame: AIFrame,
   return { preferred, strategy, flank };
 }
 
-export function opponentLineRisk(opponent: Player, point: { x: number; y: number }, enemyPoint: { x: number; y: number }, elapsed: number, now: number) {
-  const firingRight = opponent.facingRight;
-  const inFront = (point.x - enemyPoint.x) * (firingRight ? 1 : -1) > 0;
-  if (opponent.character!.id === 'rocketeer' && opponent.napalmDuration > 0 && inFront &&
-      Math.abs(point.y - enemyPoint.y) < 32 && Math.abs(point.x - enemyPoint.x) < 600 &&
-      opponent.attackCooldownRemaining <= elapsed * 1000) return 35;
-  if (!inFront || Math.abs(point.y - enemyPoint.y) > 32) return 0;
-  if (opponent.character!.id === 'archer' && opponent.archerBurstRemaining > 0 && elapsed < opponent.archerBurstRemaining * ARCHER_BURST_INTERVAL_MS / 1000) return 90;
-  if (opponent.character!.id === 'scientist' && opponent.isChargingSkill && now - opponent.skillChargeStartTime + elapsed * 1000 > SCIENTIST_FULL_CHARGE_MS * 0.8) return 45;
+/** Timing applies to every movement candidate and every opponent branch. */
+export function activeLineRisk(opponent: Player, elapsed: number, now: number) {
+  const id = opponent.character!.id;
+  if (id === 'rocketeer' && opponent.napalmDuration > 0 && opponent.attackCooldownRemaining <= elapsed * 1000) return 35;
+  if (id === 'archer' && opponent.archerBurstRemaining > 0 && elapsed < opponent.archerBurstRemaining * ARCHER_BURST_INTERVAL_MS / 1000) return 90;
+  if (id === 'scientist' && opponent.isChargingSkill && now - opponent.skillChargeStartTime + elapsed * 1000 > SCIENTIST_FULL_CHARGE_MS * 0.8) return 45;
   return 0;
+}
+
+export function opponentLineRisk(opponent: Player, point: { x: number; y: number }, enemyPoint: { x: number; y: number },
+  elapsed: number, now: number, risk = activeLineRisk(opponent, elapsed, now)) {
+  const dx = point.x - enemyPoint.x;
+  if (dx * (opponent.facingRight ? 1 : -1) <= 0) return 0;
+  const height = Math.abs(point.y - enemyPoint.y);
+  if (opponent.character!.id === 'rocketeer') return height < 32 && Math.abs(dx) < 600 ? risk : 0;
+  return height <= 32 ? risk : 0;
 }

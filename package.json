@@ -18,7 +18,8 @@
     "bench:browser": "node src/engine/browser-benchmark.mjs",
     "bench:ai": "node src/engine/ai-benchmark.mjs",
     "bench:replay": "node src/engine/ai-replay.mjs",
-    "test:bench:ai": "node src/engine/ai-benchmark.mjs --self-test"
+    "test:bench:ai": "node src/engine/ai-benchmark.mjs --self-test",
+    "bench:forecast": "node src/engine/ai-forecast-benchmark.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

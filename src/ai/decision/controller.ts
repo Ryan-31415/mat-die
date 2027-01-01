@@ -1,13 +1,15 @@
 import { combatStrategyValue } from './strategyValue';
 import type { DecisionTrace } from './trace';
 import { resolveCombatMovement } from '@/ai/decision/resolveCombatMovement';
+import { createOpponentForecast, type OpponentForecast } from '@/ai/prediction/opponentForecast';
 import { createMovementEvaluator } from '@/ai/decision/movementEvaluation';
 import { PLAYER_SIZE,type Player } from '@/types/game';
-import { shieldFacesX } from '@/types/combatPhysics';
+import { basicMeleeGeometry, playerOverlapsRect, shieldFacesX } from '@/types/combatPhysics';
 import type { KeyboardState } from '@/engine/input';
 import { createOpponentModel,type Direction,type OpponentModel } from '@/ai/difficulty/learning';
 import { createAIMemory,type AIMemory } from '@/ai/difficulty/state';
 import { isMelee,selectGoal,support } from '@/ai/navigation/navigation';
+import { landingGoal } from '@/ai/navigation/landingGoal';
 import { type AIFrame } from '@/ai/observation/world';
 import { chooseCombat } from '@/ai/decision/combat';
 import { AI_PRESETS,NEUTRAL_AI_TRAITS,type AIDecisionOptions } from '@/types/ai';
@@ -61,7 +63,7 @@ export type AIInternalTimingObserver = (phase: AIInternalTimingPhase, durationMs
 
 /** Deterministic: neither the frame, the learning model nor the prior memory is mutated. */
 export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = createOpponentModel(), previous?: AIMemory, options?: AIDecisionOptions,
-  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver, trace?: DecisionTrace): AIDecision {
+  diagnosePosition?: (decision: PositionDecision) => void, profile?: AIInternalTimingObserver, trace?: DecisionTrace, receiveForecast?: (forecast: OpponentForecast) => void): AIDecision {
   const parameters = options?.parameters ?? AI_PRESETS.perfect;
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const prediction = parameters.prediction / 100;
@@ -89,7 +91,9 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     Math.abs(player.x - opponent.x) >= 180 && situation.low * situation.danger < 0.55 && situation.hold < 0.5;
   const tactical = adaptive ? updateTacticalAdaptation(previous?.tacticalAdaptation, now, player.health, opponent.health,
     reversals >= 2, mapId === 'default', true) : undefined;
-  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical, trace, situation);
+  const stationaryStandoff = prediction > 0 && !!frame.forecasts?.opponent.horizonMs &&
+    model.behavior?.motion?.direction === 0 && previous?.stagnation?.kind === 'static' && !previous.stagnation.last.waiting;
+  const selectedGoal = selectGoal(player, opponent, frame, previous, parameters.character / 100, traits, tactical, trace, situation, stationaryStandoff);
   const { memory, strategy, ninjaSpacing, preferred, protectedGoal } = selectedGoal;
   const observation = options?.stagnationEnabled !== false && !player.isClone
     ? observeStagnation(frame, player, opponent, parameters, trace) : undefined;
@@ -136,12 +140,28 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const id = player.character.id;
   const archerTactics = id === 'archer' && parameters.character >= 50;
   const toward: Direction = opponent.x >= player.x ? 1 : -1;
+  const forecastStarted = profile ? performance.now() : 0;
+  const opponentForecast = model.behavior && prediction > 0 && frame.forecasts?.opponent.horizonMs
+    ? createOpponentForecast(frame, player, opponent, model.behavior, learning, parameters.learningOptions.halfLifeMs,
+      model.observationAge ?? 0) : undefined;
+  if (opponentForecast) receiveForecast?.(opponentForecast);
+  // Respect the existing planner's protected destinations and retries.
+  // This alternative lasts only for the current observation.
+  const landing = opponentForecast && !proposal && !legacy && !reserved && !protectedGoal && !ninjaSpacing &&
+    !failure?.last.constrained && !stagnation?.last.waiting && situation.hold < 0.5 && traits.aggression > 0 &&
+    (strategy === 'approach' || strategy === 'pressure' || strategy === 'kite')
+    ? landingGoal(frame, player, opponent, selectedGoal.goal, preferred, memory.failedPlatform, opponentForecast, prediction)
+    : undefined;
+  if (landing) proposal = landing.goal;
+  const basicReady = player.attackCooldownRemaining <= (opponentForecast && isMelee(id) ? world.deltaTime : 0);
+  if (profile && opponentForecast) profile('opponentForecast', performance.now() - forecastStarted);
   function plan(goal: { x: number; y: number }, alternative: boolean, planOptions = options) {
     const recheck = alternative && tacticalProposal?.mode === 'recheck';
     const planModel = recheck ? { ...model, lastJumpAt: undefined } : model;
-    const { evaluate, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
-      frame, player, opponent, id, model: planModel, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile,
-      stagnationPressure: alternative && !recheck ? pressure : 0,
+    const { evaluate, evaluateStep, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
+      frame, player, opponent, id, model: planModel, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile, trace,
+      opponentForecast: recheck ? undefined : opponentForecast,
+      stagnationPressure: alternative && !recheck && !landing ? pressure : 0,
     });
     const movementStarted = profile ? performance.now() : 0;
     const candidates: Action[] = [];
@@ -235,25 +255,62 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     const advanceRisk = Math.min(...evaluated.filter(c => c.action.direction === toward).map(c => c.risk));
     const allowLongRange = !isMelee(id) && (mapId === 'volcano' || zones.length > 0 || warnings.length > 0) && advanceRisk > best.risk + 20;
     let facingTarget = chosen.direction === toward || (chosen.direction === 0 && player.facingRight === (toward === 1));
-    if (!burstDue && !facingTarget && chosen.direction === 0 && !threatened && strategy !== 'escape' &&
+    const stalled = stagnation?.kind === 'static' || stagnation?.kind === 'dynamic';
+    const approach = opponentForecast && stalled && pressure > 0 && !defensive && !reserved &&
+      !failure?.last.waiting && !failure?.last.constrained && !best.outgoing && situation.hold < 0.5 &&
+      (strategy === 'approach' || strategy === 'pressure') && isMelee(id) &&
+      Math.sign(goal.x - player.x) === toward && Math.abs(opponent.x - player.x) > player.character!.attackRange + PLAYER_SIZE &&
+      !opponent.isShielding && !opponent.isChargingSkill && !frame.paths.some(path => path.projectile.ownerId === opponent.id);
+    if (!burstDue && (!facingTarget || approach) && chosen.direction === 0 && !threatened && strategy !== 'escape' &&
         (strategy !== 'flank' || !shieldFacesX(opponent, player.x + PLAYER_SIZE / 2))) {
-      const turn = evaluated.find(c => c.action.direction === toward && c.action.jump === chosen.jump && c.action.drop === chosen.drop)!;
+      let turn = evaluated.find(c => c.action.direction === toward && c.action.jump === chosen.jump && c.action.drop === chosen.drop)!;
       const steeringBat = id === 'reaper' && parameters.character >= 50 && !player.isFlying &&
         frame.paths.some(path => path.projectile.ownerId === player.id && path.projectile.type === 'bat');
-      if (turn.risk <= best.risk + 1 && (!steeringBat || turn.score <= best.score + 1)) {
+      // A full walk can enter a hazard even when turning in place or
+      // taking the first step towards the existing goal is safe.
+      const movement = parameters.inputs.movement;
+      if (!alternative && (approach || stagnation?.kind === 'static') && !stagnation?.last.waiting &&
+          !protectedGoal && !ninjaSpacing && strategy !== 'recover' && traits.aggression > 0 &&
+          !chosen.jump && !chosen.drop && !forcedMovement && !steeringBat && !player.isShielding && !player.isChargingSkill &&
+          !player.isHacked && basicReady && player.isGrounded && opponent.isGrounded &&
+          !opponent.isInvulnerable && !opponent.isEvading && !shieldFacesX(opponent, player.x + PLAYER_SIZE / 2) &&
+          turn.risk > best.risk + 1 && currentPlatform && support(opponent, platforms) === currentPlatform &&
+          (movement.useCommonPrecision ? parameters.precisionMin : movement.precisionMin) === 100 &&
+          parameters.observationInterval + parameters.reactionMax +
+            (movement.useCommonDelay ? parameters.inputDelayMaxMs : movement.delayMaxMs) <= world.deltaTime &&
+          opponentForecast?.hasMotionEvidence && opponentForecast.horizonMs >= 100) {
+        const melee = basicMeleeGeometry({ character: player.character, x: player.x, y: player.y, facingRight: toward > 0 });
+        const stationary = opponentForecast.at(100).points.reduce((sum, p) =>
+          sum + (p.platformId === currentPlatform.id && Math.abs(p.x - opponent.x) < PLAYER_SIZE / 2 &&
+            (approach || (melee ? playerOverlapsRect(p, melee) : Math.abs(p.x - player.x) <= player.character!.attackRange)) ? p.weight : 0), 0);
+        // Only close a gap if neither resource can support a cast even
+        // without intervening spending. Unknown readiness cannot qualify.
+        if (stationary * prediction > 0.5 && (!approach ||
+            opponentForecast.ability('skill').readyWithoutUseProbability[1] === 0 &&
+            opponentForecast.ability('ultimate').readyWithoutUseProbability[1] === 0)) {
+          const step = evaluateStep(turn.action);
+          if (step.incoming <= best.incoming && step.risk <= best.risk && step.control <= best.control &&
+              support(step.endPoint, platforms) === currentPlatform &&
+              (!approach || Math.abs(step.endPoint.x - goal.x) < Math.abs(player.x - goal.x))) {
+            trace?.('movement', { stage: approach ? 'step-and-stop' : 'turn-and-stop', walkRisk: turn.risk, risk: step.risk, stationary });
+            best = turn = step;
+          }
+        }
+      }
+      if ((!facingTarget || turn === best) && turn.risk <= best.risk + 1 && (!steeringBat || turn.score <= best.score + 1)) {
         chosen.direction = toward; facingTarget = true;
         if (archerTactics) selectedArcherShot = turn.firePoint && turn.firePoint.leadMs <= world.deltaTime
           ? advanced ? shotFor(turn) : archerShots.get(actionKey(turn.action)) : undefined;
       }
     }
-    if (advanced && archerTactics && !selectedArcherShot && !burstDue && player.attackCooldownRemaining <= 0 && strategy !== 'escape') {
+    if (advanced && archerTactics && !selectedArcherShot && !burstDue && basicReady && strategy !== 'escape') {
       const candidate = evaluated.find(c => actionKey(c.action) === actionKey(chosen));
       if (candidate?.firePoint && candidate.firePoint.leadMs <= world.deltaTime) selectedArcherShot = shotFor(candidate);
     }
     if (profile) profile('movementSelection', performance.now() - movementStarted);
     const combatStarted = profile ? performance.now() : 0;
     const proposedCombat = chooseCombat(frame, player, opponent, planModel, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
-      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined);
+      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined, recheck ? undefined : opponentForecast);
     if (profile) profile('combatSelection', performance.now() - combatStarted);
     const { combat, finalAction, changedSkillMotion, finalRisk, finalMotion, coilDecision } = resolveCombatMovement({
       frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,
@@ -275,7 +332,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const recordPositionValue = (ordinary: ReturnType<typeof plan>) => {
     if (!failure) return;
     const { risk, incoming, outgoing } = ordinary.evaluated[0];
-    const attack = player.attackCooldownRemaining <= 0 && ordinary.combat.attack &&
+    const attack = basicReady && ordinary.combat.attack &&
       ordinary.finalAction.direction === 0 && !ordinary.finalAction.jump && !ordinary.finalAction.drop;
     positionValue = { risk, incoming, outgoing, attack };
   };
@@ -308,7 +365,8 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       memory.stagnation!.target = undefined;
       memory.stagnation!.targetUntil = undefined;
     }
-    if (proposal && ordinary.finalRisk < 35) {
+    const canReposition = !emergency && (ordinary.finalAction.jump || ordinary.finalAction.drop || !ordinary.combat.attack);
+    if (proposal && ordinary.finalRisk < 35 && (!landing || canReposition)) {
       const candidate = trial(proposal, true);
       const next = candidate.result;
       const counter = next.combat.attack && !ordinary.combat.attack;
@@ -325,12 +383,20 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
         next.finalAction.direction !== 0 && next.finalRisk <= ordinary.finalRisk;
       const supported = comparison?.supported &&
         (!(stopsApproach || kind === 'pressure') || comparison.safer || counter || advances);
-      const adopt = comparison ? supported && preservesCombat && !next.coilDecision && (tacticalProposal.mode === 'recheck'
+      const holdLedge = landing && changed && preservesCombat && !next.coilDecision &&
+        (landing.canAttack || ordinary.finalAction.jump || ordinary.finalAction.drop || next.finalRisk < ordinary.finalRisk ||
+          (ordinary.finalAction.direction === toward && next.finalAction.direction !== toward)) &&
+        !next.finalAction.jump && !next.finalAction.drop && next.finalRisk <= ordinary.finalRisk &&
+        next.finalMotion.incoming <= ordinary.finalMotion.incoming && next.finalMotion.control <= ordinary.finalMotion.control &&
+        support(next.finalMotion.endPoint, platforms) === ordinary.currentPlatform;
+      const adopt = landing ? holdLedge : comparison ? supported && preservesCombat && !next.coilDecision && (tacticalProposal.mode === 'recheck'
         ? comparison.safe && next.finalRisk <= ordinary.finalRisk && next.combat.attack && !ordinary.combat.attack
         : comparison.adopt && changed) : canAdoptStagnationPlan(ordinary.finalRisk, next.finalRisk);
       if (comparison) trace?.('movement', { stage: 'tactical-failure', ...comparison, changed, kind, adopt, supported, counter,
         mode: tacticalProposal?.mode, preservesCombat,
         baselineRisk: ordinary.finalRisk, candidateRisk: next.finalRisk, goal: proposal });
+      if (landing) trace?.('movement', { stage: 'meet-landing', ...landing, goal: { ...landing.goal }, adopt,
+        baselineRisk: ordinary.finalRisk, candidateRisk: next.finalRisk });
       if (adopt) {
         tacticalAdopted = !!tacticalProposal;
         chosenPlan = candidate.result;
@@ -340,7 +406,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       }
     }
     if (preview && options) for (let i = 0; i < consumed; i++) options.random();
-    if (proposal && !tacticalProposal && !alternative && memory.stagnation) {
+    if (proposal && !landing && !tacticalProposal && !alternative && memory.stagnation) {
       memory.stagnation.target = undefined;
       memory.stagnation.targetUntil = undefined;
       memory.stagnation.pendingAttempt = undefined;
@@ -370,7 +436,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   if (memory.stagnation) {
     const state = memory.stagnation;
     const movement = movementKeys(keys, player.id === 1 ? 1 : 2);
-    const usable = alternative && !tacticalAdopted && (!player.isHacked || compensate);
+    const usable = alternative && !landing && !tacticalAdopted && (!player.isHacked || compensate);
     if (state.pendingAttempt && (!usable || !movement.every((key, i) => key === state.pendingAttempt!.movement[i]))) {
       state.pendingAttempt = undefined;
     }
@@ -442,7 +508,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       ...(failure ? { tacticalFailure: { kind, strength: failure.trial?.strength ?? failure.strength,
         mode: memory.tacticalFailure?.trial?.mode, adopted: tacticalAdopted, outcome: memory.tacticalFailure?.outcome } } : {}),
       ...(memory.stagnation ? { stagnation: { kind: memory.stagnation.kind, ageMs: memory.stagnation.ageMs, pressure,
-        alternateGoal: alternative && tacticalProposal?.mode !== 'recheck' } } : {}),
+        alternateGoal: alternative && !landing && tacticalProposal?.mode !== 'recheck' } } : {}),
       self: { x: player.x, y: player.y, platformId: currentPlatform?.id },
       opponent: { x: opponent.x, y: opponent.y, platformId: support(opponent, platforms)?.id },
       goal: { ...goal, platformId: support(goal, platforms)?.id }, forecastLanding,
