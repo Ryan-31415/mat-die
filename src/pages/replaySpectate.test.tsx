@@ -96,6 +96,7 @@ describe('Spectate replay', () => {
         p1Inputs: packMasks(inputs), p2Inputs: packMasks(inputs.map(() => 0)), statistics: readStats(round.state) };
     });
     expect(rounds.map(r => r.winner)).toEqual([1, 'draw', 'draw']);
+    rounds[0].statistics[0].decisions = 42;
     const replay = { ...initial, complete: true, winner: 1, scores: [1, 0], rounds,
       statistics: sumStats(...rounds.map(r => r.statistics)) };
 
@@ -108,9 +109,28 @@ describe('Spectate replay', () => {
       act(() => { vi.advanceTimersByTime(500); });
       expect(screen.queryByText('기록된 경기 결과와 재생 결과가 일치하지 않습니다.')).toBeNull();
     };
+    // Begin a drag on round one while playback advances across its boundary.
+    seekRoundEnd(0);
+    fireEvent.click(screen.getByRole('button', { name: '재생' }));
+    const slider = screen.getByRole('slider', { name: '재생 위치' });
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: '1' } });
+    fireEvent.change(screen.getByRole('slider', { name: '목표 배속' }), { target: { value: '5' } });
+    for (let frame = 0; frame < 60; frame++) act(() => { vi.advanceTimersByTime(1000 / 60); });
+    expect(screen.getByText('라운드 2 / 3')).toBeTruthy();
+    expect(screen.getByLabelText('라운드')).toHaveValue('0');
+    fireEvent.pointerUp(slider);
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(screen.getByLabelText('라운드')).toHaveValue('0');
+    expect(screen.getByText('1 / ' + rounds[0].ticks + ' 틱')).toBeTruthy();
     seekRoundEnd(1);
     expect(screen.getByText('라운드 종료')).toBeTruthy();
     expect(screen.getByText('무승부')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '전체 경기' }));
+    const panel = within(screen.getByRole('region', { name: 'P1 패널' }));
+    const decisions = panel.getAllByText('AI 판단');
+    expect(decisions[0].parentElement).toHaveTextContent('—');
+    expect(decisions[1].parentElement).toHaveTextContent('42');
 
     seekRoundEnd(2);
     expect(screen.getByText('경기 종료')).toBeTruthy();
@@ -153,6 +173,36 @@ describe('Spectate replay', () => {
     fireEvent.pointerUp(slider);
     act(() => { vi.advanceTimersByTime(100); });
     expect(screen.getByText('300 / 600 틱')).toBeTruthy();
+  });
+
+  it('stops playback immediately when seeking during active replay', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay(syntheticReplay(600));
+    await flushAsync();
+    fireEvent.click(screen.getByRole('button', { name: '재생' }));
+    act(() => { vi.advanceTimersByTime(100); });
+    // Simulate an already-dispatched callback that cancellation cannot retract.
+    const cancel = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {});
+    try {
+      fireEvent.change(screen.getByRole('slider', { name: '재생 위치' }), { target: { value: '450' } });
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(screen.getByText('450 / 600 틱')).toBeTruthy();
+      expect(screen.getByRole('button', { name: '재생' })).toBeEnabled();
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(screen.getByText('450 / 600 틱')).toBeTruthy();
+    } finally { cancel.mockRestore(); }
+  });
+
+  it('shows unavailable replay AI statistics as unknown rather than zero', async () => {
+    vi.useFakeTimers();
+    openReplay();
+    loadReplay(syntheticReplay());
+    await flushAsync();
+    const panel = within(screen.getByRole('region', { name: 'P1 패널' }));
+    expect(panel.getByText('AI 판단').parentElement).toHaveTextContent('—');
+    expect(panel.getByText('AI 관측').parentElement).toHaveTextContent('—');
+    expect(panel.getByText('가한 실질 피해').parentElement).toHaveTextContent('0');
   });
 
   it('ignores playback shortcuts while a control is focused', async () => {

@@ -17,6 +17,7 @@ export default function SpectateStats({ stats }: { stats: Stats }) {
   const value = (key: string) => {
     if (key === 'accuracy') return stats.attempts ? (100 * stats.hits / stats.attempts).toFixed(1) + '%' : '—';
     if (key === 'dps') return stats.seconds ? (stats.damage / stats.seconds).toFixed(2) : '—';
+    if ((key === 'decisions' || key === 'observations' || key.startsWith('stagnation.')) && stats[key] === undefined) return '—';
     const v = stats[key] ?? 0;
     return Number.isInteger(v) ? String(v) : v.toFixed(2);
   };
