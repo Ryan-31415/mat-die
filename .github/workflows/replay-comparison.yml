@@ -1,0 +1,36 @@
+name: Replay comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/replay-comparison.yml'
+      - 'scripts/replay-comparison/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+      - name: Prepare identical runner checkouts
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/replay-base" db213dba664c2d0e1fa81279e99b8489fe14dc0b
+          npm ci
+          cd "$RUNNER_TEMP/replay-base"
+          npm ci
+      - name: Measure paired runs
+        run: node scripts/replay-comparison/run.mjs "$RUNNER_TEMP/replay-base" "$GITHUB_WORKSPACE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-comparison
+          path: replay-comparison-results.json
+          if-no-files-found: warn

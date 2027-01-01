@@ -1,11 +1,11 @@
 import { CHARACTERS, type Character, type CharacterType } from '@/types/game';
 import { MAPS, type MapId } from '@/types/map';
-import { AI_PRESET_LABELS, type AIPreset } from '@/types/ai';
+import { AI_PRESET_LABELS, AI_TRAIT_LABELS, type AIPreset, type AITraits } from '@/types/ai';
 import { createRound } from '@/engine/round';
 import { initialMatchProgress, scoreRound, type Winner } from '@/engine/match';
 import { EMPTY_INPUT } from '@/engine/input';
 import { maskKeys, unpackMasks } from './codec';
-import { parseConfig, validSeed } from './config';
+import { parseConfig, validSeed, type SpectateConfig } from './config';
 import { ENGINE_VERSION, MAX_RECORD_TICKS } from './session';
 import type { SideStats } from './stats';
 import { parseStagnationEvents, type StagnationEvents } from './stagnation';
@@ -27,6 +27,8 @@ export interface PlaybackFile {
   version: 1 | 2; characters: [CharacterType, CharacterType]; difficulties: [string, string];
   map: MapId; seed: number; seconds: number; maxRounds: number;
   complete: boolean; winner: Winner | null; rounds: PlaybackRound[]; statistics?: SideStats; warning: string;
+  traits?: [AITraits, AITraits];
+  config?: SpectateConfig;
 }
 function decodeRound(value: unknown, legacy = false): PlaybackRound {
   if (!value || typeof value !== 'object') throw invalid();
@@ -80,27 +82,40 @@ export function parseReplay(value: unknown): PlaybackFile {
   }
   if (!health(r.scores) || r.scores.some((score, i) => score !== progress.scores[i]) ||
     r.winner !== progress.matchWinner || r.complete !== (progress.matchWinner !== null)) throw invalid();
+  const traitKeys = Object.keys(AI_TRAIT_LABELS);
+  const traits = Array.isArray(r.traits) && r.traits.length === 2 && r.traits.every(side =>
+    side && typeof side === 'object' && traitKeys.every(key => finite(side[key]) && side[key] >= 0 && side[key] <= 2))
+    ? r.traits as [AITraits, AITraits] : undefined;
   return { version: 2, characters: config.characters, difficulties: [config.ai[0].difficulty, config.ai[1].difficulty],
     map: config.map, seed: config.seed, seconds: config.seconds, maxRounds: config.maxRounds, complete: r.complete,
-    winner: r.winner, rounds, statistics: r.statistics, warning: ENGINE_VERSION === 'unknown' || r.engineVersion !== ENGINE_VERSION
+    winner: r.winner, rounds, traits, config, statistics: r.statistics, warning: ENGINE_VERSION === 'unknown' || r.engineVersion !== ENGINE_VERSION
       ? '엔진 버전이 다르거나 확인할 수 없습니다. 정확한 재현이 보장되지 않습니다.' : '' };
 }
 export function difficultyLabel(id: string) {
   return owns(AI_PRESET_LABELS, id) ? AI_PRESET_LABELS[id as AIPreset | 'custom'] : id;
 }
-export function createPlaybackRound(file: PlaybackFile, index: number) {
+// Keep at most two minutes of recent ten-second restore points per active round.
+export type PlaybackPoints = Map<number, ReturnType<ReturnType<typeof createRound>['checkpoint']>>;
+export function createPlaybackRound(file: PlaybackFile, index: number, points?: PlaybackPoints, target = 0) {
   const record = file.rounds[index];
   let tick = 0;
   const game = createRound({
     players: file.characters.map(id => CHARACTERS[id]) as [Character, Character],
     gameMode: 'multi', mapId: file.map, roundTimeLimit: file.seconds, seed: file.seed,
-    startTime: record.startTime, overtime: record.overtime, roundNumber: record.number, collectDiagnostics: false,
+    startTime: record.startTime, overtime: record.overtime, roundNumber: record.number, collectDiagnostics: true,
     ...(record.clones && { runtime: { replayCloneInput: (id: string) => {
       const entries = record.clones?.[String(tick)];
       if (!entries || !Object.prototype.hasOwnProperty.call(entries, id)) throw new Error('분신 입력 기록이 일치하지 않습니다.');
       return maskKeys(entries[id]);
     } } }),
   });
+  if (points) {
+    const nearest = Math.max(0, ...Array.from(points.keys()).filter(position => position <= target));
+    if (nearest) {
+      game.restore(points.get(nearest)!);
+      tick = nearest;
+    }
+  }
   return {
     get state() { return game.state; },
     get tick() { return tick; },
@@ -110,6 +125,10 @@ export function createPlaybackRound(file: PlaybackFile, index: number) {
       const keys = { ...EMPTY_INPUT, ...maskKeys(record.p1[tick] | record.p2[tick]) };
       game.step(keys);
       tick++;
+      if (points && tick % 600 === 0 && !points.has(tick)) {
+        if (points.size >= 12) points.delete(points.keys().next().value!);
+        points.set(tick, game.checkpoint());
+      }
     },
     verify() {
       return tick === record.ticks && game.state.roundWinner === record.winner &&

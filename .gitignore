@@ -30,3 +30,5 @@ dist-ssr
 
 # Generated AI benchmark output
 /benchmark-results/
+
+.nvmrc

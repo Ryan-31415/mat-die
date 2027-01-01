@@ -12,7 +12,7 @@ export default function ScaledArena({ children, focus = false }: { children: Rea
       if (!el.clientWidth) return;
       const available = el.clientWidth / ARENA.width;
       const vertical = Math.max(0.1, (window.innerHeight - 300) / ARENA.height);
-      setScale(focus ? Math.min(available, vertical) : Math.min(1, available));
+      setScale(Math.min(focus ? available : Math.min(1, available), Math.max(0.35, vertical)));
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);

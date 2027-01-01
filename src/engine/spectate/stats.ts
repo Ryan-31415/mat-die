@@ -47,6 +47,17 @@ export function readStats(state: GameEngineState): SideStats {
     return stats;
   }) as SideStats;
 }
+// Input replay reconstructs combat, not the original AI observations or decisions.
+export function readPlaybackStats(state: GameEngineState, ...previous: SideStats[]): SideStats {
+  const result = sumStats(...previous, readStats(state));
+  for (const side of result) {
+    for (const key of Object.keys(side)) {
+      if (key === 'decisions' || key === 'observations' || key.startsWith('stagnation.')) delete side[key];
+    }
+  }
+  return result;
+}
+
 export function sumStats(...rows: SideStats[]): SideStats {
   const result: SideStats = [{}, {}];
   for (const row of rows) for (const i of [0, 1] as const) {

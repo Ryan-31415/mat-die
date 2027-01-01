@@ -301,6 +301,13 @@ export function createRound(config: RoundConfig) {
     get state() { return state; },
     get tick() { return tick; },
     snapshot() { return structuredClone(state); },
+    checkpoint() { return { state: structuredClone(state), tick, roundStart, pending: scheduler.snapshot() }; },
+    restore(point: { state: GameEngineState; tick: number; roundStart: number; pending: ReturnType<typeof scheduler.snapshot> }) {
+      state = structuredClone(point.state);
+      tick = point.tick;
+      roundStart = point.roundStart;
+      scheduler.restore(point.pending);
+    },
     step(keys: KeyboardState, referenceDeltaMs?: number) {
       if (state.isPaused || !state.isRoundActive) return state;
       tick++;
