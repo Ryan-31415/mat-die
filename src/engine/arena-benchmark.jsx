@@ -1,6 +1,7 @@
 // Bundled by browser-benchmark.mjs only. No probes are part of the production application.
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { createAISettings } from '../ai/settings';
 import GameArena from '../components/game/GameArena';
 import { CHARACTERS, PLAYER_SIZE, DEFAULT_SETTINGS } from '../types/game';
 const config = __BENCHMARK__;
@@ -210,10 +211,15 @@ window.dispose = () => {
   root.unmount();
 };
 const results = [];
+const ai = config.aiPolicy ? {
+  ...createAISettings('perfect'),
+  opponentForecast: config.aiPolicy === 'E',
+  futureTactics: config.aiPolicy === 'F',
+} : config.renderTest ? DEFAULT_SETTINGS.ai : undefined;
 const arena = (mapId, players = [CHARACTERS.archer, CHARACTERS.mage], options = {}) => <GameArena player1Character={players[0]}
   player2Character={players[1]} settings={{
     maxRounds: options.maxRounds ?? 3, roundTimeLimit: options.roundTimeLimit ?? (config.startAtStorm ? 60 : 30),
-    soundEnabled: false, ai: config.renderTest ? DEFAULT_SETTINGS.ai : undefined,
+    soundEnabled: false, ai,
   }}
   onMatchEnd={config.lifecycle ? progress => results.push(progress) : cancel} onReturnToMenu={cancel}
   gameMode={options.mode ?? config.gameMode} mapId={mapId} renderPreview={preview} />;
@@ -236,6 +242,11 @@ const waitForScene = async () => {
 };
 window.cycles = async () => {
   const results = [];
+const ai = config.aiPolicy ? {
+  ...createAISettings('perfect'),
+  opponentForecast: config.aiPolicy === 'E',
+  futureTactics: config.aiPolicy === 'F',
+} : config.renderTest ? DEFAULT_SETTINGS.ai : undefined;
   for (let cycle = 0; cycle < 10; cycle++) {
     latestPaint = undefined;
     const mountAt = performance.now();

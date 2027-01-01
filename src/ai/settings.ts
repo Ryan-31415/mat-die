@@ -49,6 +49,8 @@ export interface AIParameters {
 export interface AISettings {
   /** Opt in to E combat policy. Omitted or false uses the D policy. */
   opponentForecast?: boolean;
+  /** Opt in to the future tactical value policy. */
+  futureTactics?: boolean;
   /** Internal comparison switch; normal gameplay defaults to enabled. */
   stagnationEnabled?: boolean;
   /** Defaults to active. Internal off/observe modes preserve the B policy. */
@@ -59,6 +61,7 @@ export interface AISettings {
 export interface AIDecisionOptions {
   parameters: AIParameters; traits: AITraits; random: () => number; stagnationEnabled?: boolean;
   tacticalFailure?: AISettings['tacticalFailure'];
+  futureTactics?: boolean;
   /** Independent preview of the current RNG state; only the chosen plan consumes draws. */
   randomPreview?: () => () => number;
 }

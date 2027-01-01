@@ -14,7 +14,8 @@ import { rawDecisionPercentiles, summarizeAITimingProfile } from './ai-benchmark
 import { aggregateMatchStagnation } from './ai-benchmark/stagnation.mjs';
 
 const { values } = parseArgs({ options: {
-  'opponent-forecast': { type: 'boolean' }, baseline: { type: 'string' }, out: { type: 'string' }, full: { type: 'boolean' }, smoke: { type: 'boolean' }, workers: { type: 'string', default: '2' },
+  'opponent-forecast': { type: 'boolean' }, 'future-tactics': { type: 'boolean' },
+  'final-future': { type: 'boolean' }, baseline: { type: 'string' }, out: { type: 'string' }, full: { type: 'boolean' }, smoke: { type: 'boolean' }, workers: { type: 'string', default: '2' },
   'final-forecast': { type: 'string' }, 'current-e': { type: 'string' },
   accuracy: { type: 'boolean' }, screen: { type: 'boolean' }, resume: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   seed: { type: 'string' }, 'skip-cost': { type: 'boolean' }, 'match-rounds': { type: 'string' }, development: { type: 'string' },
@@ -33,8 +34,15 @@ const finalForecast = Number(values['final-forecast'] ?? 0);
 if (values['final-forecast'] !== undefined) {
   assert([900, 1800].includes(finalForecast) && values['current-e'] && values['opponent-forecast'] &&
     values.seed !== undefined && values['skip-cost'] && !maxRounds && !development && !values.smoke && !values.full && !values.accuracy);
-} else assert(!values['current-e'], '--current-e requires --final-forecast');
-const draws = finalForecast ? 10000 : 5000;
+} else assert(!values['current-e'] || values['future-tactics'], '--current-e requires --final-forecast or --future-tactics');
+const future = values['future-tactics'];
+const finalFuture = values['final-future'];
+assert(!future || !values['opponent-forecast'], 'Choose one candidate policy');
+assert(!finalFuture || future && values['current-e'] && values.seed !== undefined && values['skip-cost'] &&
+  !maxRounds && !development && !values.smoke && !values.full && !values.accuracy);
+assert(!future || !values['current-e'] || finalFuture || values.smoke,
+  'Use --smoke or --final-future for the three-policy schedule');
+const draws = finalForecast || finalFuture ? 10000 : 5000;
 const seed = Number(values.seed ?? (values.accuracy ? 92746103 : values.full ? 83140729 : 7540373));
 const workers = Number(values.workers);
 assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
@@ -52,8 +60,8 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
   if (seen.has(scenario)) return;
   seen.add(scenario);
   for (let i = 0; i < environments; i++) {
-    const block = scenario * (finalForecast ? 32 : 16) + i;
-    const agents = [a, b].map((character, role) => ({ character, difficulty, tacticalFailure: 'active', opponentForecast: values['opponent-forecast'], seed: seedFor(seed, block, role + 1) }));
+    const block = scenario * (finalForecast || finalFuture ? 32 : 16) + i;
+    const agents = [a, b].map((character, role) => ({ character, difficulty, tacticalFailure: 'active', opponentForecast: values['opponent-forecast'], ...(future && { futureTactics: true }), seed: seedFor(seed, block, role + 1) }));
     const stage = { map, block, environmentSeed: seedFor(seed, block, 0), seconds: 60, diagnostics: !maxRounds, ...(maxRounds && { maxRounds }), ...(values.accuracy && { stagnationV2: true }) };
     function add(group, swap, left, right, candidateSide) {
       const [p1, p2] = swap ? [right, left] : [left, right];
@@ -61,11 +69,11 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
     }
     const [left, right] = agents;
     const [oldLeft, oldRight] = agents.map(agent => ({ ...agent, version: 'baseline',
-      ...(values['opponent-forecast'] && { opponentForecast: false }) }));
+      ...(values['opponent-forecast'] && { opponentForecast: false }), ...(future && { futureTactics: false }) }));
     for (const swap of [false, true]) {
       if (maxRounds) {
         if (a !== b) add('B-B', swap, oldLeft, oldRight, 1);
-      } else if (finalForecast || a !== b || i < (values.full ? 2 : 1)) {
+      } else if (finalForecast || future || a !== b || i < (values.full ? 2 : 1)) {
         add('B-B', swap, oldLeft, oldRight, 1);
         add('C-C', swap, left, right, 1);
       }
@@ -76,8 +84,8 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
         add('mirror', swap, left, oldRight, 1);
         add('mirror', swap, { ...left, seed: right.seed }, { ...oldRight, seed: left.seed }, 1);
       }
-      if (finalForecast) {
-        const [eLeft, eRight] = agents.map(agent => ({ ...agent, version: 'currentE' }));
+      if (finalForecast || currentE && future && i === 0) {
+        const [eLeft, eRight] = agents.map(agent => ({ ...agent, version: 'currentE', opponentForecast: true, ...(future && { futureTactics: false }) }));
         const cross = (group, aLeft, aRight, bLeft, bRight) => {
           add(group, swap, aLeft, bRight, 1);
           if (a !== b) add(group, swap, bLeft, aRight, 2);
@@ -93,14 +101,23 @@ function schedule(map, a, b, environments, difficulty = 'perfect') {
   }
 }
 
-if (finalForecast) {
+if (finalFuture) {
+  for (const map of maps) for (const [i, a] of roster.entries()) for (const b of roster.slice(i)) {
+    schedule(map, a, b, a === b ? 10 : 2);
+  }
+  const blocks = maps.length * (10 * roster.length + roster.length * (roster.length - 1));
+  const common = maps.length * roster.length * (roster.length + 1) / 2;
+  assert.equal(jobs.length, blocks * 8 + common * 10);
+} else if (finalForecast) {
   for (const map of maps) for (const [i, a] of roster.entries()) for (const b of roster.slice(i)) {
     schedule(map, a, b, finalForecast / 900 * (a === b ? 9 : 2));
   }
   assert.equal(jobs.length, finalForecast * 12 + maps.length * roster.length * (roster.length + 1) / 2 * 6);
   assert.equal(new Set(Map.groupBy(jobs, row => row.block).values().map(block => block[0].environmentSeed)).size, finalForecast);
-} else if (values.smoke) schedule('default', 'ice-mage', 'hacker', 1);
-else if (development) {
+} else if (values.smoke) {
+  schedule('default', 'ice-mage', 'hacker', 1);
+  if (future) schedule('jungle', 'mage', 'mage', 1);
+} else if (development) {
   // The 800-game schedule has every fighter on every map. The 640-game
   // schedule rotates omissions, and 1200 adds a second nonmirror fixture.
   const count = development === 640 ? 8 : 10;
@@ -291,7 +308,7 @@ function reductionInterval(rows, measure = row => row.stagnation.nonStrategicMs)
   estimates.sort((a, b) => a - b);
   return [estimates[Math.floor(draws * .025)], estimates[Math.ceil(draws * .975) - 1]];
 }
-const score = rows => compareScores(rows, pairedBase, seed, draws, Boolean(finalForecast));
+const score = rows => compareScores(rows, pairedBase, seed, draws, Boolean(finalForecast || finalFuture));
 const cost = [];
 const byGroup = group('B-B');
 const fixtureCount = Math.min(8, byGroup.length);
@@ -357,22 +374,34 @@ const stagnationComparison = maxRounds ? undefined : {
     character, compareStagnation(selfPlayRows.filter(row => row.p1.character === character || row.p2.character === character), pairedBase, seed, draws),
   ])),
 };
-const summary = { before, after, wallMs, stagnationComparison, ...(byDifficulty && { byDifficulty }), relativeReduction: !maxRounds && before.nonStrategicRate > 0 ? 1 - after.nonStrategicRate / before.nonStrategicRate : null,
+const eSelf = group('E-E');
+const commonBlocks = new Set(eSelf.map(row => row.block));
+const commonF = selfPlayRows.filter(row => commonBlocks.has(row.block));
+const commonD = group('B-B').filter(row => commonBlocks.has(row.block));
+const eBySeat = new Map(eSelf.map(row => [seatKey(row), row]));
+const commonPolicyComparison = future && commonBlocks.size ? {
+  blocks: commonBlocks.size,
+  selfPlay: { D: selfPlay(commonD), E: selfPlay(eSelf), F: selfPlay(commonF) },
+  eVsD: compareRecovery(eSelf, pairedBase, seed, draws),
+  fVsD: compareRecovery(commonF, pairedBase, seed, draws),
+  fVsE: compareRecovery(commonF, row => eBySeat.get(seatKey(row)), seed, draws),
+} : undefined;
+const summary = { before, after, wallMs, ...(future && { commonPolicyComparison }), stagnationComparison, ...(byDifficulty && { byDifficulty }), relativeReduction: !maxRounds && before.nonStrategicRate > 0 ? 1 - after.nonStrategicRate / before.nonStrategicRate : null,
   relativeReductionInterval95: maxRounds ? null : reductionInterval(group('C-C')),
   unknownAsStagnationReduction: !maxRounds && before.nonStrategicRate + before.unknownRate > 0
     ? 1 - (after.nonStrategicRate + after.unknownRate) / (before.nonStrategicRate + before.unknownRate) : null,
   nonmirror: score(nonmirror), mirror: score(mirror),
   byCharacter: scoresBy(nonmirror, row => candidate(row).character), byMap: scoresBy(nonmirror, row => row.map),
   mirrorByCharacter: scoresBy(mirror, row => candidate(row).character), mirrorByMap: scoresBy(mirror, row => row.map),
-  ...(finalForecast && { recoveryComparison: compareRecovery(selfPlayRows, pairedBase, seed, draws),
+  ...((finalForecast || future) && { recoveryComparison: compareRecovery(selfPlayRows, pairedBase, seed, draws),
     recoveryByCharacter: Object.fromEntries(roster.map(character => [character,
       compareRecovery(selfPlayRows.filter(row => row.p1.character === character || row.p2.character === character),
         pairedBase, seed, draws, character)])),
-    currentEComparison: {
-    selfPlay: selfPlay(group('E-E')),
-    mirror: score(group('mirror-vs-e')), nonmirror: score(group('nonmirror-vs-e')),
-    mirrorVsD: score(group('mirror-e-vs-d')), nonmirrorVsD: score(group('nonmirror-e-vs-d')),
-  }, combinedByCharacter: scoresBy([...nonmirror, ...mirror], row => candidate(row).character),
+    ...(currentE && { currentEComparison: {
+      selfPlay: selfPlay(eSelf),
+      mirror: score(group('mirror-vs-e')), nonmirror: score(group('nonmirror-vs-e')),
+      mirrorVsD: score(group('mirror-e-vs-d')), nonmirrorVsD: score(group('nonmirror-e-vs-d')),
+    } }), combinedByCharacter: scoresBy([...nonmirror, ...mirror], row => candidate(row).character),
     combinedByMap: scoresBy([...nonmirror, ...mirror], row => row.map) }),
   cost };
 if (finalForecast) {

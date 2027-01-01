@@ -15,6 +15,8 @@ assert(Number.isInteger(inputProbes) && inputProbes >= 0);
 const renderPreview = process.env.ENGINE_RENDER_PREVIEW;
 const map = process.env.ENGINE_BENCH_MAP ?? 'jungle';
 const gameMode = process.env.ENGINE_BENCH_MODE ?? 'multi';
+const aiPolicy = process.env.ENGINE_BENCH_AI_POLICY;
+assert(!aiPolicy || gameMode === 'single' && ['D', 'E', 'F'].includes(aiPolicy));
 const waitForStorm = process.env.ENGINE_BENCH_WAIT_STORM === '1';
 const replay = process.env.ENGINE_BENCH_REPLAY === '1';
 const stormDirection = process.env.ENGINE_BENCH_STORM_DIRECTION;
@@ -76,10 +78,11 @@ const bundles = {};
 for (const variant of ['before', 'after']) {
   if ((lifecycle || cold || profile) && variant === 'before') continue;
   const config = {
-    fixedStart, startAtStorm, stormDirection, gameMode, map, snapshots, lifecycle, composite, replay, cold,
+    fixedStart, startAtStorm, stormDirection, gameMode, map,
+    aiPolicy: variant === 'after' ? aiPolicy : aiPolicy ? 'D' : undefined, snapshots, lifecycle, composite, replay, cold,
     renderTest: !!renderPreview, longReplay: sampleMs >= 8000,
     denyWebGl: variant === 'after' && denyWebGl,
-    renderPreview: variant === 'after' ? renderPreview : undefined,
+    renderPreview: variant === 'after' || aiPolicy ? renderPreview : undefined,
     passThrough: process.env.ENGINE_BENCH_PASS_THROUGH === '1',
   };
   const plugins = [];
@@ -302,7 +305,7 @@ export async function measureInBrowser({ browserInfo, cmd, evaluate, diagnostics
     assert(run.arena && !run.hidden && run.frames.length > 10);
     assert(!run.startupPause && !run.paused, JSON.stringify({ i, variant, paused: run.paused, ticks: run.ticks }));
     if (graphicsMode === 'windowed') assert(run.focused, 'Lost foreground during ' + variant + ' sample ' + i);
-    if (variant === 'after' && renderPreview) assert.equal(run.renderer, denyWebGl ? 'dom' : renderPreview);
+    if ((variant === 'after' || aiPolicy) && renderPreview) assert.equal(run.renderer, variant === 'after' && denyWebGl ? 'dom' : renderPreview);
     if (replay) {
       if (sampleMs >= 8000) assert(run.vines > 0, 'First vine was not displayed');
       replayReference ??= run.checkpoints;
@@ -364,7 +367,7 @@ export async function measureInBrowser({ browserInfo, cmd, evaluate, diagnostics
   }
   return {
     baselineAssets, builtAssets, startAtStorm, stormDirection, composite, replay, replayReference,
-    baseline: revision, browser: browserInfo.Browser, sampleMs, map, gameMode, graphicsMode, deviceScaleFactor,
+    baseline: revision, browser: browserInfo.Browser, sampleMs, map, gameMode, aiPolicy, graphicsMode, deviceScaleFactor,
     renderPreview, fixedStart, waitForStorm, denyWebGl, warmupResults, values, input, pauseCheck, contextLoss,
   };
 }

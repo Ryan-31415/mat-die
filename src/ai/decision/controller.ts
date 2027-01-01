@@ -1,3 +1,4 @@
+import { createFutureTactics } from './futureTactics';
 import { combatStrategyValue } from './strategyValue';
 import type { DecisionTrace } from './trace';
 import { resolveCombatMovement } from '@/ai/decision/resolveCombatMovement';
@@ -10,7 +11,7 @@ import { createOpponentModel,type Direction,type OpponentModel } from '@/ai/diff
 import { createAIMemory,type AIMemory } from '@/ai/difficulty/state';
 import { isMelee,selectGoal,support } from '@/ai/navigation/navigation';
 import { landingGoal } from '@/ai/navigation/landingGoal';
-import { type AIFrame } from '@/ai/observation/world';
+import { AI_DT, type AIFrame } from '@/ai/observation/world';
 import { chooseCombat } from '@/ai/decision/combat';
 import { AI_PRESETS,NEUTRAL_AI_TRAITS,type AIDecisionOptions } from '@/types/ai';
 import { advancedTactics,saferFacingCandidate,uncertainShotWeight,updateTacticalAdaptation,verticalReversals } from '@/ai/navigation/tacticalAdaptation';
@@ -144,23 +145,25 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
   const opponentForecast = model.behavior && prediction > 0 && frame.forecasts?.opponent.horizonMs
     ? createOpponentForecast(frame, player, opponent, model.behavior, learning, parameters.learningOptions.halfLifeMs,
       model.observationAge ?? 0) : undefined;
+  const future = options?.futureTactics && opponentForecast
+    ? createFutureTactics(frame, player, opponent, opponentForecast, prediction) : undefined;
   if (opponentForecast) receiveForecast?.(opponentForecast);
   // Respect the existing planner's protected destinations and retries.
   // This alternative lasts only for the current observation.
-  const landing = opponentForecast && !proposal && !legacy && !reserved && !protectedGoal && !ninjaSpacing &&
+  const landing = !future && opponentForecast && !proposal && !legacy && !reserved && !protectedGoal && !ninjaSpacing &&
     !failure?.last.constrained && !stagnation?.last.waiting && situation.hold < 0.5 && traits.aggression > 0 &&
     (strategy === 'approach' || strategy === 'pressure' || strategy === 'kite')
     ? landingGoal(frame, player, opponent, selectedGoal.goal, preferred, memory.failedPlatform, opponentForecast, prediction)
     : undefined;
   if (landing) proposal = landing.goal;
-  const basicReady = player.attackCooldownRemaining <= (opponentForecast && isMelee(id) ? world.deltaTime : 0);
+  const basicReady = player.attackCooldownRemaining <= (opponentForecast && !future && isMelee(id) ? world.deltaTime : 0);
   if (profile && opponentForecast) profile('opponentForecast', performance.now() - forecastStarted);
   function plan(goal: { x: number; y: number }, alternative: boolean, planOptions = options) {
     const recheck = alternative && tacticalProposal?.mode === 'recheck';
     const planModel = recheck ? { ...model, lastJumpAt: undefined } : model;
     const { evaluate, evaluateStep, forecastHorizon, targetAt, canJump, currentPlatform, zones, warnings } = createMovementEvaluator({
       frame, player, opponent, id, model: planModel, goal, strategy, ninjaSpacing, prediction, parameters, traits, options: planOptions, profile, trace,
-      opponentForecast: recheck ? undefined : opponentForecast,
+      opponentForecast: recheck || future ? undefined : opponentForecast,
       stagnationPressure: alternative && !recheck && !landing ? pressure : 0,
     });
     const movementStarted = profile ? performance.now() : 0;
@@ -171,8 +174,35 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
       if (player.isFlying || (currentPlatform?.type === 'one-way' && (goal.y > player.y + 40 || strategy === 'escape' || advanced && id === 'archer' &&
           (player.attackCooldownRemaining <= 300 || (player.archerBurstRemaining ?? 0) > 0 || !!tactical?.mode)) && !player.isJumping)) candidates.push({ direction, jump: false, drop: true });
     }
-    const evaluated = candidates.map(action => evaluate(action));
+    const futureMovement = future && !alternative && !recheck && !reserved && !protectedGoal && !ninjaSpacing &&
+      strategy !== 'escape' && !player.isShielding && !player.isChargingSkill && future.needsPath();
+    const evaluated = candidates.map(action => evaluate(action, undefined, true, undefined, Boolean(futureMovement)));
     let best = evaluated.reduce((a, b) => a.score <= b.score ? a : b);
+    const assessFuture = futureMovement && best.risk < 35 && best.incoming < player.health;
+    const pathFor = (candidate: typeof best) => (ms: number) => {
+      const tracked = candidate.trajectory;
+      const step = 1 + Math.round((ms / 1000 - frame.times[1]) / AI_DT);
+      return tracked?.[Math.min(tracked.length - 1, Math.max(0, step))] ?? candidate.endPoint;
+    };
+    if (assessFuture && future) {
+      const reference = best;
+      const movementValue = (candidate: typeof best) => {
+        const path = pathFor(candidate);
+        const opening = candidate.outgoing === 0 ? future.futureAttack(path) : 0;
+        return 2 * (future.skillRisk(path) * traits.defense - opening * traits.aggression);
+      };
+      const shortlist = evaluated.filter(c => c !== reference && c.score <= reference.score + 4 &&
+        c.incoming <= reference.incoming && c.outgoing >= reference.outgoing && c.risk <= reference.risk + 1 &&
+        c.control <= reference.control).sort((a, b) => a.score - b.score).slice(0, 2);
+      const referenceValue = shortlist.length ? movementValue(reference) : 0;
+      let ranked = reference.score + referenceValue;
+      for (const candidate of shortlist) {
+        const score = candidate.score + movementValue(candidate);
+        if (score < ranked) { best = candidate; ranked = score; }
+      }
+      if (best !== reference) trace?.('movement', { stage: 'future-tactics', from: reference.action, to: best.action,
+        baseline: reference.score, score: ranked, referenceValue });
+    }
     const priorMovement = previous?.movement;
     const sameMovementGoal = previous?.goal && memory.goal && previous.strategy === strategy &&
       Math.hypot(previous.goal.x - memory.goal.x, previous.goal.y - memory.goal.y) < 20;
@@ -278,7 +308,7 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
           (movement.useCommonPrecision ? parameters.precisionMin : movement.precisionMin) === 100 &&
           parameters.observationInterval + parameters.reactionMax +
             (movement.useCommonDelay ? parameters.inputDelayMaxMs : movement.delayMaxMs) <= world.deltaTime &&
-          opponentForecast?.hasMotionEvidence && opponentForecast.horizonMs >= 100) {
+          !future && opponentForecast?.hasMotionEvidence && opponentForecast.horizonMs >= 100) {
         const melee = basicMeleeGeometry({ character: player.character, x: player.x, y: player.y, facingRight: toward > 0 });
         const stationary = opponentForecast.at(100).points.reduce((sum, p) =>
           sum + (p.platformId === currentPlatform.id && Math.abs(p.x - opponent.x) < PLAYER_SIZE / 2 &&
@@ -309,8 +339,10 @@ export function decideAI(frame: AIFrame, player: Player, model: OpponentModel = 
     }
     if (profile) profile('movementSelection', performance.now() - movementStarted);
     const combatStarted = profile ? performance.now() : 0;
+    const executedMovement = assessFuture && future ? evaluated.find(c => actionKey(c.action) === actionKey(chosen)) : undefined;
     const proposedCombat = chooseCombat(frame, player, opponent, planModel, chosen, facingTarget, threatened, strategy, targetAt, allowLongRange, planOptions,
-      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined, recheck ? undefined : opponentForecast);
+      selectedArcherShot, trace, alternative, id === 'hacker' ? evaluated.find(c => actionKey(c.action) === actionKey(chosen))?.trajectory : undefined, recheck || future ? undefined : opponentForecast,
+      future && executedMovement ? { assess: future, path: () => pathFor(executedMovement) } : undefined);
     if (profile) profile('combatSelection', performance.now() - combatStarted);
     const { combat, finalAction, changedSkillMotion, finalRisk, finalMotion, coilDecision } = resolveCombatMovement({
       frame, player, id, traits, evaluated, best, evaluate, combat: proposedCombat, profile,

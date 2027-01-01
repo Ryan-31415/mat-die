@@ -107,7 +107,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
   }
   let latest: AIWorld | undefined;
   let observationAge = 0;
-  const forecastEnabled = settings.opponentForecast === true && parameters.learning > 0 && parameters.prediction > 0 &&
+  const forecastEnabled = (settings.opponentForecast === true || settings.futureTactics === true) && parameters.learning > 0 && parameters.prediction > 0 &&
     parameters.forecasts.opponent.horizonMs > 0;
   let model = previous.session.model;
   if (!forecastEnabled && model.behavior) model = { ...model, behavior: undefined, observationAge: undefined };
@@ -139,7 +139,7 @@ export function stepDifficulty(world: AIWorld, settings: AISettings, previous: D
     const traits = resolveTraits(settings, previous.session);
     if (profile) profile('frame', performance.now() - frameStarted);
     const decisionStarted = profile ? performance.now() : 0;
-    const policy = { parameters, traits, tacticalFailure: settings.tacticalFailure, stagnationEnabled: settings.stagnationEnabled };
+    const policy = { parameters, traits, futureTactics: settings.futureTactics, tacticalFailure: settings.tacticalFailure, stagnationEnabled: settings.stagnationEnabled };
     let forecast: OpponentForecast | undefined;
     const decision = decideAI(frame, latest.players[observerId - 1], model, memory, {
       ...policy, random: rng.next, randomPreview: () => seededRandom(rng.state()).next,

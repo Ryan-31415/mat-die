@@ -477,10 +477,12 @@ describe('opponent forecast', () => {
     expect(pending.checks).toHaveLength(1);
   });
 
-  it.each(AI_PRESET_IDS)('preserves %s inputs and learning across hidden-resource and diagnostic changes', preset => {
+  it.each(AI_PRESET_IDS.flatMap(preset => [[preset, 'E'], [preset, 'F']] as const))(
+    '%s policy %s preserves inputs and learning across hidden-resource and diagnostic changes', (preset, policy) => {
     const { frame, enemy } = fixture();
     const settings = createAISettings(preset);
-    settings.opponentForecast = true;
+    if (policy === 'F') settings.futureTactics = true;
+    else settings.opponentForecast = true;
     settings.parameters.information.mana = false;
     const run = (mana: number, diagnostic: boolean) => {
       let runtime = createDifficultyRuntime(createDifficultySession(731));
@@ -498,7 +500,7 @@ describe('opponent forecast', () => {
       expect(runtime.decisionsMade).toBeGreaterThan(0);
       if (preset === 'perfect') {
         expect(runtime.session.model.behavior?.error).toBeDefined();
-        expect(candidateTraces > 0).toBe(diagnostic);
+        if (policy === 'E') expect(candidateTraces > 0).toBe(diagnostic);
       }
       return { runtime, inputs };
     };

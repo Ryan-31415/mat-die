@@ -1,4 +1,5 @@
 import type { OpponentForecast } from '@/ai/prediction/opponentForecast';
+import type { FutureTactics, TacticalPath } from './futureTactics';
 import { abilityOpportunities, hackValue, manaOpportunityCost, stealthValue } from './abilityValue';
 import { smoothValue } from './strategyValue';
 import { ARENA,PLAYER_SIZE,type Player } from '@/types/game';
@@ -56,7 +57,8 @@ export interface CombatProposal {
 
 export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, model: OpponentModel, chosen: Readonly<Action>,
   facingTarget: boolean, threatened: boolean, strategy: Strategy, targetAt: (time: number) => Point, allowLongRange = false, options?: AIDecisionOptions,
-  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[], opponentForecast?: OpponentForecast) {
+  archerShot?: ArcherShotOutcome, trace?: import('./trace').DecisionTrace, alternative = false, trajectory?: readonly Point[], opponentForecast?: OpponentForecast,
+  future?: { assess: FutureTactics; path: () => TacticalPath }) {
   const traits = options?.traits ?? NEUTRAL_AI_TRAITS;
   const understanding = (options?.parameters.character ?? 100) / 100;
   const { now, platforms, mapId } = frame.world;
@@ -262,10 +264,19 @@ export function chooseCombat(frame: AIFrame, player: Player, opponent: Player, m
       case 'hacker':
         if (!opponent.isHacked && targetVulnerable) {
           const hack = hackValue(frame, player, opponent, opportunities());
-          ultimateValue = hack.damageReduction + hack.inversion;
+          const projected = future && !launch.isStunned && !launch.isFrozen ? future.assess.hack(future.path()) : undefined;
+          ultimateValue = (projected?.net ?? hack.damageReduction) + hack.inversion;
+          if (projected) trace?.('combat', { alternative, stage: 'future-hack', ...projected });
           trace?.('combat', { alternative, stage: 'hack-value', ...hack });
         }
         break;
+    }
+    if (future && ultimateValue > 0 && !launch.isStunned && !launch.isFrozen) {
+      const projected = future.assess.ultimate(future.path());
+      if (projected) {
+        ultimateValue = projected.net;
+        trace?.('combat', { alternative, stage: 'future-ultimate', ...projected });
+      }
     }
     ultimateCost = manaOpportunityCost(frame, player, character.ultimate.manaCost, loss,
       player.skillCooldownRemaining, traits, true);

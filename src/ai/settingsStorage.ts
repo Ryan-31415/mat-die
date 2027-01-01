@@ -38,6 +38,7 @@ const longTime = z.number().finite().min(1000).max(30000);
 const storedSettings = z.object({
   version: z.literal(2),
   settings: legacySettings.shape.settings.extend({
+    futureTactics: z.boolean().optional(),
     parameters: z.object({
       reactionMin: milliseconds, reactionMax: milliseconds, precisionMin: percent, precisionMax: percent,
       inputDelayMaxMs: milliseconds.default(0),
