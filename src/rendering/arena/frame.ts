@@ -11,7 +11,7 @@ export type ArenaFrame = Readonly<Pick<GameEngineState,
 
 // The engine can mutate nested objects. The renderer borrows this frame only during draw.
 export interface ArenaRenderer {
-  draw(frame: ArenaFrame, mapId: MapId, presentationMs: number): void;
+  draw(frame: ArenaFrame, mapId: MapId, presentationMs: number, timeline?: boolean): void;
   snapshot(): ArenaPlayback;
   dispose(): void;
 }

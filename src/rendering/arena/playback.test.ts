@@ -50,3 +50,13 @@ describe('arena animation handoff', () => {
     playback.end();
   });
 });
+
+it('samples the published tick independently of seek order and initial motion', () => {
+  const clock = createPlaybackClock(new Map([['storm', 500]]));
+  for (const time of [300, 100, 100, 300]) {
+    clock.begin(time, 1, true);
+    expect(clock.elapsed('storm')).toBe(time);
+    expect(clock.elapsed('zone/1', time - 150)).toBe(Math.max(0, time - 150));
+    clock.end();
+  }
+});

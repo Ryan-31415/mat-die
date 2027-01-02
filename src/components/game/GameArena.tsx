@@ -1,8 +1,9 @@
 import { memo } from 'react';
-import ArenaScene, { type ArenaPreview } from './arena/ArenaScene';
+import type { ArenaPreview } from './arena/ArenaScene';
 import type { MatchProgress } from '@/engine/match';
-import { Character, ARENA } from '@/types/game';
-import { MapId, MAPS } from '@/types/map';
+import ArenaView from './ArenaView';
+import { Character } from '@/types/game';
+import { MapId } from '@/types/map';
 import { useGameMatch } from '@/hooks/useGameEngine';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import GameUI from './GameUI';
@@ -42,7 +43,7 @@ const GameArena = ({
   aiSessionRef,
   renderPreview,
 }: GameArenaProps) => {
-  const map = MAPS[mapId];
+
   const input = useKeyboard();
   const { gameState, togglePause, matchProgress } = useGameMatch({
     players: [player1Character, player2Character],
@@ -73,16 +74,8 @@ const GameArena = ({
       />
 
       {/* Arena */}
-      <div
-        className={`arena-frame relative border-4 border-primary/50 rounded-lg overflow-hidden bg-gradient-to-b ${map.bgGradient}`}
-        style={{
-          width: ARENA.width,
-          height: ARENA.height,
-          ...map.arenaStyle,
-        }}
-      >
-        <ArenaScene preview={renderPreview ?? developmentPreview} gameState={gameState} mapId={mapId}
-          player1Character={player1Character} player2Character={player2Character} />
+      <ArenaView preview={renderPreview ?? developmentPreview} state={gameState} mapId={mapId}
+        player1Character={player1Character} player2Character={player2Character}>
 
         {/* Round winner overlay */}
         {gameState.roundWinner && (
@@ -112,7 +105,7 @@ const GameArena = ({
             </div>
           </div>
         )}
-      </div>
+      </ArenaView>
 
       <ControlReminder gameMode={gameMode} />
     </div>

@@ -1,3 +1,4 @@
+import { sampleAnimation } from '../visualClock';
 import { useLayoutEffect, useRef } from 'react';
 import { motionKey, visitArenaMotion, type ArenaPlayback } from '@/rendering/arena/playback';
 import type { GameEngineState } from '@/engine/round';
@@ -12,14 +13,16 @@ import PlatformRenderer from '../PlatformRenderer';
 import MapEffectsRenderer from '../MapEffectsRenderer';
 
 export interface ArenaSceneProps {
+  timeline?: boolean;
   gameState: GameEngineState;
   mapId: MapId;
   player1Character: Character;
   player2Character: Character;
 }
 
-export default function DomArenaScene({ gameState, mapId, player1Character, player2Character, resumeAt, resume }:
+export default function DomArenaScene({ timeline, gameState, mapId, player1Character, player2Character, resumeAt, resume }:
   ArenaSceneProps & { resumeAt?: number; resume?: ArenaPlayback }) {
+  const visualTime = timeline ? gameState.combatVisual.time : undefined;
   const map = MAPS[mapId];
   const boundary = useRef<HTMLDivElement>(null);
 
@@ -60,12 +63,13 @@ export default function DomArenaScene({ gameState, mapId, player1Character, play
             background: map.groundStyle?.background,
             boxShadow: map.groundStyle?.boxShadow as string,
             animation: 'pulse 1s infinite',
+            ...(timeline ? sampleAnimation(gameState.combatVisual.time) : {}),
           } : {}),
         }}
       />
 
       {/* Map environment effects */}
-      <MapEffectsRenderer now={gameState.now}
+      <MapEffectsRenderer visualTime={visualTime} now={gameState.now}
         mapId={mapId}
         players={gameState.players}
         isRoundActive={gameState.isRoundActive}
@@ -84,23 +88,23 @@ export default function DomArenaScene({ gameState, mapId, player1Character, play
 
       {/* Hazard zones */}
       {gameState.hazardZones.map(zone => (
-        <HazardRenderer now={gameState.now} key={zone.id} zone={zone} resumeMs={resume?.get(motionKey.zone(zone.id))} />
+        <HazardRenderer sampled={timeline} now={gameState.now} key={zone.id} zone={zone} resumeMs={resume?.get(motionKey.zone(zone.id))} />
       ))}
 
       {/* Projectiles */}
       {gameState.projectiles.map(projectile => (
-        <ProjectileRenderer now={gameState.now} key={projectile.id} projectile={projectile} />
+        <ProjectileRenderer sampled={timeline} now={gameState.now} key={projectile.id} projectile={projectile} />
       ))}
 
       {/* Players */}
-      <PlayerRenderer
+      <PlayerRenderer sampled={timeline}
         now={gameState.now}
         player={gameState.players[0]}
         character={player1Character}
         attack={gameState.combatVisual.attacks[visualActorId(gameState.players[0])]}
         visualTime={gameState.combatVisual.time}
       />
-      <PlayerRenderer
+      <PlayerRenderer sampled={timeline}
         now={gameState.now}
         player={gameState.players[1]}
         character={player2Character}
@@ -110,7 +114,7 @@ export default function DomArenaScene({ gameState, mapId, player1Character, play
 
       {/* Clones */}
       {gameState.clones.map((clone, index) => (
-        <PlayerRenderer
+        <PlayerRenderer sampled={timeline}
           now={gameState.now}
           key={visualActorId(clone, index)}
           cloneIndex={index}
@@ -123,6 +127,7 @@ export default function DomArenaScene({ gameState, mapId, player1Character, play
 
       {/* Projectile impact effects */}
       {gameState.explosionEffects.map(effect => {
+        if (timeline) return <ExplosionRenderer key={effect.id} effect={effect} now={gameState.now} />;
         const age = resume?.get(motionKey.impact(effect.id));
         if (age !== undefined && age >= effect.duration) return null;
         return <ExplosionRenderer key={effect.id} effect={effect} isPaused={gameState.isPaused}

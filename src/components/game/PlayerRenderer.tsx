@@ -1,3 +1,4 @@
+import { sampleAnimation } from './visualClock';
 import { motionKey } from '@/rendering/arena/playback';
 import { CloneHealthBar, PlayerIndicators } from './arena/PlayerIndicators';
 import { Player, Character, PLAYER_SIZE } from '@/types/game';
@@ -6,6 +7,7 @@ import WeaponVisual from './weapons/WeaponVisual';
 import { weaponPose } from './weapons/weaponPose';
 
 interface PlayerRendererProps {
+  sampled?: boolean;
   now?: number;
   player: Player;
   character: Character;
@@ -14,7 +16,7 @@ interface PlayerRendererProps {
   cloneIndex?: number;
 }
 
-const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTime = 0, cloneIndex }: PlayerRendererProps) => {
+const PlayerRenderer = ({ now = Date.now(), sampled, player, character, attack, visualTime = 0, cloneIndex }: PlayerRendererProps) => {
   const pose = weaponPose(character.id, attack ? visualTime - attack.startedAt : null, player);
   const trailPositions = player.trailPositions || [];
 
@@ -99,6 +101,7 @@ const PlayerRenderer = ({ now = Date.now(), player, character, attack, visualTim
             : ''
             } ${player.isStunned ? 'opacity-50' : ''} ${player.isFlying ? 'rounded-full' : 'rounded-lg'}`}
           style={{
+            ...(sampled ? sampleAnimation(visualTime) : {}),
             backgroundColor: player.isFlying ? '#1e293b' : character.color,
             background: player.isFlying ? 'radial-gradient(circle, #475569 0%, #0f172a 100%)' : character.color,
             boxShadow: (player.buffDuration > 0 || player.isFlying)

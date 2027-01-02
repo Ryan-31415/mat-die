@@ -188,7 +188,7 @@ function initializeScene(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, 
   }
 
   return {
-    draw(frame, mapId, presentationMs) {
+    draw(frame, mapId, presentationMs, timeline = false) {
       if (disposed || gl.isContextLost()) return;
       if (dirty || dpr !== window.devicePixelRatio) {
         dirty = false;
@@ -216,8 +216,8 @@ function initializeScene(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, 
       if (!cssWidth || !cssHeight) return;
       target?.bind();
       gl.clear(gl.COLOR_BUFFER_BIT);
-      const time = presentationMs - arenaStartedAt;
-      clock.begin(time, frame.combatVisual.roundId);
+      const time = timeline ? frame.combatVisual.time : presentationMs - arenaStartedAt;
+      clock.begin(time, frame.combatVisual.roundId, timeline);
       paintWorld(frame, mapId, time);
       mapEffects.draw(frame, mapId, cssWidth, cssHeight, time, motionPreference.matches);
       mapEffects.lightning(frame, cssHeight, false);
@@ -228,12 +228,12 @@ function initializeScene(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, 
       }
       for (const projectile of frame.projectiles) {
         const animated = projectile.type === 'bat' || projectile.type === 'electric-orb';
-        drawProjectile(projectile, frame.now, animated ? clock.elapsed(motionKey.projectile(projectile.id)) : 0);
+        drawProjectile(projectile, frame.now, animated ? clock.elapsed(motionKey.projectile(projectile.id), frame.now - projectile.createdAt) : 0);
       }
       paintActors(frame, origin, paintPackets);
       mapEffects.lightning(frame, cssHeight, true);
       drawHazard.arcs(frame.hazardZones, frame.now);
-      effects.impacts(frame, presentationMs);
+      effects.impacts(frame, presentationMs, timeline);
       for (const zone of frame.hazardZones) {
         if (zone.type === 'electric-explosion') drawHazard.draw(zone, frame.now);
       }

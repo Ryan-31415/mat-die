@@ -150,7 +150,7 @@ export function createArenaEffects(sprites: SpriteRenderer, artwork: Artwork, cl
         }
       }
     },
-    impacts(frame: ArenaFrame, time: number) {
+    impacts(frame: ArenaFrame, time: number, timeline = false) {
       const delta = lastPresentation === undefined ? 0 : Math.max(0, time - lastPresentation);
       lastPresentation = time;
       for (const id of explosions.keys()) {
@@ -158,7 +158,7 @@ export function createArenaEffects(sprites: SpriteRenderer, artwork: Artwork, cl
       }
       for (const effect of frame.explosionEffects) {
         const stored = explosions.get(effect.id);
-        const age = stored !== undefined && (frame.isPaused || frame.roundWinner)
+        const age = !timeline && stored !== undefined && (frame.isPaused || frame.roundWinner)
           ? stored + (frame.isPaused ? 0 : delta) : Math.max(0, frame.now - effect.createdAt);
         explosions.set(effect.id, age);
         if (age >= effect.duration) continue;

@@ -54,7 +54,7 @@ export function createHazardDrawing(sprites: SpriteRenderer, artwork: Artwork, c
   });
 
   function draw(zone: HazardZone, now: number) {
-    const time = clock.elapsed(motionKey.zone(zone.id));
+    const time = clock.elapsed(motionKey.zone(zone.id), now - zone.createdAt);
     const { x, y, width, height, type } = zone;
     const style = styles[type];
     const age = Math.max(0, now - zone.createdAt);

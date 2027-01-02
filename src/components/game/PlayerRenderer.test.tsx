@@ -28,3 +28,16 @@ describe('scientist charge bar', () => {
     expect(screen.queryByRole('progressbar', { name: '전자총 충전' })).not.toBeInTheDocument();
   });
 });
+
+it('restores the paused skill pulse after rewinding a spectator frame', () => {
+  const character = CHARACTERS.scientist;
+  const player = { ...createInitialPlayer(1, character, 0), isChargingSkill: true };
+  const display = (time: number) => (
+    <PlayerRenderer sampled player={player} character={character} now={10000 + time} visualTime={time} />
+  );
+  const { container, rerender } = render(display(750));
+  const actor = container.querySelector('[data-arena-motion]');
+  expect(actor).toHaveStyle({ animationPlayState: 'paused', animationDelay: '-750ms' });
+  rerender(display(250));
+  expect(actor).toHaveStyle({ animationDelay: '-250ms' });
+});
