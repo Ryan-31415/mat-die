@@ -171,6 +171,11 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const reset = () => {
     if (!confirmDiscard()) return;
     if (focus) void exitFocus();
+    if (replaySource === 'live') {
+      playback.close();
+      clearDiagnostics();
+      setReplaySource(null);
+    }
     stopPreload();
     game.reset();
     setSaved(false);
@@ -557,16 +562,11 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           </div>
         </div>
         <div role="group" aria-label="경기 관리" className="flex flex-wrap justify-center gap-1 mt-1 [&>button]:h-9 [&>button]:text-xs">
-          {replayFile && <>
+          {replaySource === 'file' && <>
             <Button variant="outline" onClick={playback.restart}>처음부터</Button>
-            {replaySource === 'live' && preloadedReplay.current && (preloadedReplay.current.rounds.length > replayFile.rounds.length || (preloadedReplay.current.rounds[playback.index]?.ticks ?? 0) > replayFile.rounds[playback.index].ticks) &&
-              <Button variant="outline" onClick={() => {
-                try { playback.open(parseReplay(preloadedReplay.current!), playback.index, playback.tick); }
-                catch { setNotice('미리 계산한 경기를 불러오지 못했습니다.'); }
-              }}>미리 계산 갱신</Button>}
-            {replaySource !== 'live' && <Button variant="outline" onClick={() => { if (ready && focus) void exitFocus(); playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>관전으로 돌아가기</Button>}
+            <Button variant="outline" onClick={() => { if (ready && focus) void exitFocus(); playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>관전으로 돌아가기</Button>
           </>}
-          {!replayFile && !finished && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
+          {(replaySource === 'live' || (!replayFile && !finished)) && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
         </div>
         <div className="w-full space-y-2 mt-1 text-muted-foreground">
           {!replayFile && preloadedRounds.length > 0 && <p className="text-xs text-center text-muted-foreground">미리 계산된 경기 구간까지 탐색할 수 있습니다.</p>}
