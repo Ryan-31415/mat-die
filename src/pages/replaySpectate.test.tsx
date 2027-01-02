@@ -421,11 +421,15 @@ describe('Spectate', () => {
       expect(screen.getByText('메뉴 화면')).toBeTruthy();
     } finally { confirm.mockRestore(); }
   });
-  it('renders the ready HUD, validates the seed, and saves independent difficulty settings', () => {
+  it('previews the map without the match HUD, validates the seed, and saves independent difficulty settings', () => {
     const ui = renderSpectate();
     expect(screen.getByText('대전 준비')).toBeTruthy();
-    expect(screen.getByText('라운드 1 / 3')).toBeTruthy();
-    expect(screen.getAllByText('체력')).toHaveLength(2);
+    expect(screen.queryByText('라운드 1 / 3')).toBeNull();
+    expect(screen.queryByText('체력')).toBeNull();
+    expect(screen.queryByRole('button', { name: '경기 일시 정지' })).toBeNull();
+    const match = within(screen.getByRole('region', { name: '경기 설정' }));
+    expect(match.getByLabelText('라운드 수')).toBeTruthy();
+    expect(match.getByLabelText('시드')).toBeTruthy();
     const p1 = screen.getByLabelText('P1 난이도') as HTMLSelectElement;
     const p2 = screen.getByLabelText('P2 난이도') as HTMLSelectElement;
     expect(p1.value).toBe('hard');
@@ -451,6 +455,8 @@ describe('Spectate', () => {
     fireEvent.click(screen.getByRole('button', { name: /^일시 정지$/ }));
     expect(screen.getByRole('button', { name: '한 틱 진행' })).not.toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
+    expect(screen.getByText('라운드 1 / 3')).toBeTruthy();
+    expect(screen.getAllByText('체력')).toHaveLength(2);
     const p1 = screen.getByRole('region', { name: 'P1 패널' });
     const p2 = screen.getByRole('region', { name: 'P2 패널' });
     expect(within(p1).getByText('가한 실질 피해')).toBeTruthy();
