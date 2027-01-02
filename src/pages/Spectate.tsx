@@ -55,6 +55,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const loadGeneration = useRef(0);
   const preloadWorker = useRef<Worker | null>(null);
   const preloadedReplay = useRef<SpectateReplay | null>(null);
+  const [fullReplay, setFullReplay] = useState<SpectateReplay | null>(null);
   const [preloadedRounds, setPreloadedRounds] = useState<{ number: number; overtime: boolean; ticks: number }[]>([]);
   const [saved, setSaved] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -139,6 +140,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     preloadWorker.current?.terminate();
     preloadWorker.current = null;
     preloadedReplay.current = null;
+    setFullReplay(null);
     setPreloadedRounds([]);
   };
   useEffect(() => () => { preloadWorker.current?.terminate(); }, []);
@@ -157,20 +159,26 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       preloadWorker.current = worker;
       worker.onmessage = (event: MessageEvent<{ replay?: SpectateReplay; error?: boolean; done?: boolean }>) => {
         if (preloadWorker.current !== worker) return;
-        if (event.data.error) { worker.terminate(); preloadWorker.current = null; setNotice('미래 경기 미리 계산을 중단했습니다.'); return; }
+        if (event.data.error) { worker.terminate(); preloadWorker.current = null; setNotice('사전 계산이 중단되었습니다. 경기 종료 후 저장할 수 있습니다.'); return; }
         if (event.data.replay) {
           preloadedReplay.current = event.data.replay;
+          if (event.data.done && event.data.replay.complete) setFullReplay(event.data.replay);
           setPreloadedRounds(event.data.replay.rounds.map(({ number, overtime, ticks }) => ({ number, overtime, ticks })));
         }
         if (event.data.done) { worker.terminate(); preloadWorker.current = null; }
       };
-      worker.onerror = () => { if (preloadWorker.current === worker) { worker.terminate(); preloadWorker.current = null; setNotice('미래 경기 미리 계산을 시작하지 못했습니다.'); } };
+      worker.onerror = () => { if (preloadWorker.current === worker) { worker.terminate(); preloadWorker.current = null; setNotice('사전 계산에 실패했습니다. 경기 종료 후 저장할 수 있습니다.'); } };
       worker.postMessage(next);
-    } catch { setNotice('미래 경기 미리 계산을 시작하지 못했습니다.'); }
+    } catch { setNotice('사전 계산에 실패했습니다. 경기 종료 후 저장할 수 있습니다.'); }
   };
   const reset = () => {
     if (!confirmDiscard()) return;
     if (focus) void exitFocus();
+    if (replaySource === 'live') {
+      playback.close();
+      clearDiagnostics();
+      setReplaySource(null);
+    }
     stopPreload();
     game.reset();
     setSaved(false);
@@ -191,22 +199,34 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       try { await root.current?.requestFullscreen?.(); } catch { /* In-page focus mode remains available. */ }
     }
   };
+  const completedReplay = useMemo(() => {
+    if (fullReplay) return fullReplay;
+    if (finished && game.session.current?.progress.matchWinner != null) return game.session.current.replay();
+    return null;
+  }, [fullReplay, finished, game.session]);
   const download = () => {
-    if (!game.session.current) return;
+    if (!completedReplay?.complete) return;
     try {
-      const replay = game.session.current.replay();
+      const replay = completedReplay;
       const url = URL.createObjectURL(new Blob([JSON.stringify(replay)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'mat-die-spectate-' + replay.config.seed + (replay.complete ? '' : '-partial') + '.json';
+      a.download = 'mat-die-spectate-' + replay.config.seed + '.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      if (replay.complete || limited) setSaved(true);
+      setSaved(true);
       setNotice('리플레이 파일 저장을 요청했습니다.');
     } catch { setNotice('리플레이를 저장하지 못했습니다.'); }
   };
 
   useEffect(() => () => { loadGeneration.current++; diagnosticsGeneration.current++; }, []);
+  const saveButton = (
+    <Button variant="outline" disabled={!completedReplay} onClick={download}>
+      <Download className="w-4 h-4 mr-1"/>
+      {completedReplay ? '리플레이 저장' : limited ? '전체 기록 없음' : '전체 리플레이 준비 중'}
+    </Button>
+  );
+
   const loadFile = (source: File) => {
     const id = ++loadGeneration.current;
     if (source.size > 64 * 1024 * 1024) { setFileError('리플레이 파일이 너무 큽니다.'); return; }
@@ -310,7 +330,6 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     ? timelineDuration : timelineIndex === liveRound - 1 ? Math.min(timelineDuration, liveTick) : 0;
   const timelinePercent = (tick: number) => Math.min(100, Math.max(0, tick / Math.max(1, timelineDuration) * 100));
   const recordedPercent = timelinePercent(recordedTicks);
-  const selectedPercent = timelinePercent(previewTick ?? position);
   const futureAvailable = recordedTicks < timelineDuration;
   const futurePlayback = replaySource === 'live' && !!replayFile &&
     (playback.index > liveRound - 1 || (playback.index === liveRound - 1 && playback.tick > liveTick));
@@ -455,13 +474,13 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
                 <h2 className="text-3xl font-bold">{limited ? '기록 한도 도달' : finished ? '경기 종료' : '라운드 종료!'}</h2>
                 {!state.isRoundActive && <p className="text-xl font-bold text-primary">{(finished ? game.progress.matchWinner : state.roundWinner) === 'draw' ? '무승부' : '플레이어 ' + (finished ? game.progress.matchWinner : state.roundWinner) + ' 승리!'}</p>}
                 {finished && <>
-                  {limited && <p className="text-sm text-destructive">기록 한도에 도달해 중단했습니다. 부분 리플레이를 저장할 수 있습니다.</p>}
+                  {limited && <p className="text-sm text-destructive">기록 한도에 도달해 중단했습니다. 전체 경기를 저장할 수 없습니다.</p>}
                   <p className="text-2xl font-mono">{game.progress.scores.join(' : ')}</p>
                   <p>{CHARACTERS[liveConfig.characters[0]].nameKo} ({AI_PRESET_LABELS[liveConfig.ai[0].difficulty]}) vs {CHARACTERS[liveConfig.characters[1]].nameKo} ({AI_PRESET_LABELS[liveConfig.ai[1].difficulty]})</p>
                   <div className="flex flex-wrap gap-2 justify-center">
                     <Button onClick={() => start()}>동일 시드로 재경기</Button><Button variant="outline" onClick={() => start(true)}>새 시드로 재경기</Button>
                     <Button variant="outline" onClick={() => watchRecording()}>리플레이 보기</Button>
-                    <Button variant="outline" onClick={download}>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button>
+                    {saveButton}<Button variant="outline" onClick={reset}>설정으로 돌아가기</Button>
                   </div>
                 </>}
               </div>
@@ -486,7 +505,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           </div>
           <div className="relative">
             {previewTick !== null && <output className="absolute bottom-full z-10 -translate-x-1/2 rounded bg-primary px-2 py-1 text-primary-foreground text-xs whitespace-nowrap tabular-nums pointer-events-none" style={{ left: 'clamp(5rem, ' + 100 * previewTick / Math.max(1, dragMax ?? duration) + '%, calc(100% - 5rem))' }}>목표 {(previewTick / 60).toFixed(1)}초 · {previewTick}틱</output>}
-          <input type="range" min={0} max={dragMax ?? duration} value={previewTick ?? position} aria-label="재생 위치" aria-valuetext={`${((previewTick ?? position) / 60).toFixed(1)}초 · ${previewTick ?? position}틱`} className="spectate-timeline block w-full h-7 cursor-pointer" style={{ '--current': `${selectedPercent}%`, '--recorded': `${Math.max(selectedPercent, recordedPercent)}%` } as CSSProperties} onPointerDown={e => {
+          <input type="range" min={0} max={dragMax ?? duration} value={previewTick ?? position} aria-label="재생 위치" aria-valuetext={`${((previewTick ?? position) / 60).toFixed(1)}초 · ${previewTick ?? position}틱`} className="spectate-timeline block w-full h-7 cursor-pointer" style={{ '--current': timelinePercent(previewTick ?? position) + '%', '--recorded': `${recordedPercent}%` } as CSSProperties} onPointerDown={e => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
             dragging.current = { round: replayFile ? playback.index : liveRound - 1, file: replayFile };
             setDragMax(Number(e.currentTarget.max));
@@ -507,7 +526,6 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
             if (replayFile) playback.seek(tick);
             else watchRecording(liveRound - 1, tick);
           }}/>
-          {futureAvailable && recordedPercent > 0 && <span aria-hidden="true" title="실시간 기록 끝" className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-4 w-px bg-slate-600 dark:bg-slate-100" style={{ left: `clamp(7.5px, ${recordedPercent}%, calc(100% - 7.5px))` }}/>}
           </div>
         </div>
         <div role="group" aria-label="재생 조작" className="flex flex-wrap items-center justify-center sm:justify-between gap-2 w-full rounded-b-xl border bg-card px-3 py-2 shadow-sm">
@@ -559,16 +577,11 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           </div>
         </div>
         <div role="group" aria-label="경기 관리" className="flex flex-wrap justify-center gap-1 mt-1 [&>button]:h-9 [&>button]:text-xs">
-          {replayFile && <>
+          {replaySource === 'file' && <>
             <Button variant="outline" onClick={playback.restart}>처음부터</Button>
-            {replaySource === 'live' && preloadedReplay.current && (preloadedReplay.current.rounds.length > replayFile.rounds.length || (preloadedReplay.current.rounds[playback.index]?.ticks ?? 0) > replayFile.rounds[playback.index].ticks) &&
-              <Button variant="outline" onClick={() => {
-                try { playback.open(parseReplay(preloadedReplay.current!), playback.index, playback.tick); }
-                catch { setNotice('미리 계산한 경기를 불러오지 못했습니다.'); }
-              }}>미리 계산 갱신</Button>}
-            {replaySource !== 'live' && <Button variant="outline" onClick={() => { if (ready && focus) void exitFocus(); playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>관전으로 돌아가기</Button>}
+            <Button variant="outline" onClick={() => { if (ready && focus) void exitFocus(); playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>관전으로 돌아가기</Button>
           </>}
-          {!replayFile && !finished && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
+          {(replaySource === 'live' || (!replayFile && !finished)) && <>{saveButton}<Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
         </div>
         <div className="w-full space-y-2 mt-1 text-muted-foreground">
           {!replayFile && preloadedRounds.length > 0 && <p className="text-xs text-center text-muted-foreground">미리 계산된 경기 구간까지 탐색할 수 있습니다.</p>}

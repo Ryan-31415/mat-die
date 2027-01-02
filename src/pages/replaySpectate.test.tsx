@@ -342,7 +342,7 @@ describe('Spectate', () => {
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick));
     expect(screen.getByText('실시간 관전')).toBeTruthy();
     expect(screen.getByRole('button', { name: '계속' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '리플레이 저장' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '전체 리플레이 준비 중' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick + 1));
   });
@@ -385,6 +385,7 @@ describe('Spectate', () => {
       recording.rounds[0].stagnationEvents = [[{ tick: 30, kind: 'static' }], []];
       act(() => FakeWorker.instance.onmessage!({ data: { replay: recording } } as MessageEvent));
       const slider = screen.getByRole('slider', { name: '재생 위치' });
+      expect(screen.getByRole('button', { name: '전체 리플레이 준비 중' })).toBeDisabled();
       expect(slider).toHaveAttribute('max', '40');
       expect(slider).toHaveValue(String(liveTick));
       expect(screen.getByText('사전 계산')).toBeTruthy();
@@ -393,6 +394,10 @@ describe('Spectate', () => {
       expect(screen.getByText('P1: 정적 교착')).toBeTruthy();
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('30');
       expect(screen.getByText('사전 계산 재생')).toBeTruthy();
+      act(() => FakeWorker.instance.onmessage!({ data: { replay: { ...recording, complete: true }, done: false } } as MessageEvent));
+      expect(screen.getByRole('button', { name: '전체 리플레이 준비 중' })).toBeDisabled();
+      act(() => FakeWorker.instance.onmessage!({ data: { replay: { ...recording, complete: true }, done: true } } as MessageEvent));
+      expect(screen.getByRole('button', { name: '리플레이 저장' })).toBeEnabled();
       fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(liveTick));
       expect(screen.getByRole('button', { name: '계속' })).toBeEnabled();
