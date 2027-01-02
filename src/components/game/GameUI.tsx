@@ -59,7 +59,7 @@ const RoundInfo = memo(function RoundInfo({
             {isOvertime ? (
               <span className="text-destructive motion-safe:animate-pulse">연장전 (데미지 2x + 마나 2x)</span>
             ) : (
-              `라운드 ${currentRound} / ${maxRounds}`
+              <span className="whitespace-nowrap">라운드 {currentRound} / {maxRounds}</span>
             )}
           </div>
           <div className={spectator ? "text-3xl font-mono font-bold tabular-nums text-primary leading-none" : "text-2xl font-mono font-bold text-primary"}>
@@ -86,7 +86,7 @@ export default function GameUI({ players, scores, currentRound, maxRounds, timeR
   onPause, onReturnToMenu, isPaused, pauseDisabled, spectator, playerLabels }: GameUIProps) {
   // Engine objects can be mutated between ticks. Compare independent snapshots of visible fields.
   return (
-    <div className={spectator ? "w-full grid gap-2 mb-2 rounded-xl border bg-card p-1.5 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(140px,0.46fr)_minmax(0,1fr)] sm:items-center sm:content-center" : "w-full max-w-4xl mb-4 space-y-2 min-h-fit"}>
+    <div className={spectator ? "w-full grid gap-2 mb-2 rounded-xl border bg-card p-1.5 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(184px,0.46fr)_minmax(0,1fr)] sm:items-center sm:content-center" : "w-full max-w-4xl mb-4 space-y-2 min-h-fit"}>
       <RoundInfo spectator={spectator} currentRound={currentRound} maxRounds={maxRounds} firstScore={scores[0]} secondScore={scores[1]}
         timeRemaining={Math.floor(timeRemaining)} isOvertime={isOvertime} isPaused={isPaused} pauseDisabled={pauseDisabled}
         onPause={onPause} onReturnToMenu={onReturnToMenu} />

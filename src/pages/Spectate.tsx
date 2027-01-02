@@ -1,10 +1,10 @@
 import { characterIcons } from '@/components/game/characterIcons';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
-import { Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepBack, StepForward, Play, Pause, Radio, History, FileVideo, ArrowRightToLine } from 'lucide-react';
+import { Home, Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepBack, StepForward, Play, Pause, Radio, History, FileVideo, ArrowRightToLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { CHARACTERS, type CharacterType } from '@/types/game';
 import { AI_PRESET_IDS, AI_PRESET_LABELS, AI_PRESET_COLORS, AI_TRAIT_LABELS, selectAIPreset, type AISettings, type AIPreset, type AITrait } from '@/types/ai';
 import { MAPS, type MapId } from '@/types/map';
@@ -259,7 +259,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || advanced !== null || target?.closest('input, select, textarea, button, summary, a, [contenteditable="true"], [role="button"], [role="slider"], [role="dialog"]')) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || advanced !== null || helpOpen || target?.closest('input, select, textarea, button, summary, a, [contenteditable="true"], [role="button"], [role="slider"], [role="dialog"]')) return;
       if (event.repeat && [' ', 'k', 'f', 's'].includes(event.key.toLowerCase())) return;
       const key = event.key.toLowerCase();
       const round = replayFile ? playback.index : liveRound - 1;
@@ -290,7 +290,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       else if (key === '[' || key === ']') patch({ speed: SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(config.speed as typeof SPEEDS[number]) + (key === '[' ? -1 : 1)))] });
       else if (key === 'f') void toggleFocus();
       else if (key === 's') patch({ showStats: !config.showStats });
-      else if (key === '?') setHelpOpen(open => !open);
+      else if (key === '?') setHelpOpen(true);
       else return;
       event.preventDefault();
     };
@@ -346,7 +346,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       <h2 className={'font-bold ' + (i === 0 ? 'text-slate-700 dark:text-slate-200' : 'text-red-700 dark:text-red-300')}>{`P${i + 1} ${setup ? '설정' : character.nameKo}`}</h2>
       {setup ? <>
         <div className="flex items-center gap-3">
-          <span aria-hidden className="rounded-lg bg-muted p-3" style={{ color: character.color }}>{characterIcons[character.id]}</span>
+          <span aria-hidden className="rounded-lg text-white p-3" style={{ backgroundColor: character.color }}>{characterIcons[character.id]}</span>
           <label className="block flex-1 min-w-0 text-sm space-y-1">캐릭터
             <select className={selectClass} value={config.characters[i]} aria-label={'P' + (i + 1) + ' 캐릭터'} onChange={e => {
               const characters: [CharacterType, CharacterType] = [...config.characters]; characters[i] = e.target.value as CharacterType; patch({ characters });
@@ -397,7 +397,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     <main className={'mx-auto min-w-0 ' + (setup ? 'max-w-5xl' : 'spectate-stage ' + (focus ? 'spectate-stage-focus' : ''))}>
       {setup ? <>
         <header className="flex items-center justify-between rounded-xl border bg-card shadow-sm p-2 mb-3">
-          <Button variant="ghost" onClick={goHome}>메인 메뉴</Button>
+          <Button variant="ghost" size="icon" aria-label="메인 메뉴" title="메인 메뉴" onClick={goHome}><Home className="h-5 w-5" /></Button>
           <h1 className="text-xl font-bold">대전 준비</h1>
           <Button variant="ghost" onClick={() => { const c = defaultConfig(); setConfig(c); setSeedText(String(c.seed)); }}><RotateCcw className="w-4 h-4 mr-1"/>기본값</Button>
         </header>
@@ -442,7 +442,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
         <h1 className="sr-only">{replaySource === 'file' ? '리플레이' : replayFile ? '경기 다시 보기' : 'AI 관전'}</h1>
         <GameUI spectator players={state.players} currentRound={state.combatVisual.roundId} maxRounds={replayFile?.maxRounds ?? liveConfig.maxRounds} scores={replayFile ? scores : game.progress.scores} timeRemaining={state.roundTimeRemaining}
           isPaused={replayFile ? !playback.playing : paused} onPause={replayFile ? playback.toggle : game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={playback.seeking || (!replayFile && (ready || finished))} playerLabels={replayFile ? replayFile.difficulties.map(d => AI_PRESET_LABELS[d as AIPreset] ?? d) as [string, string] : liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
-        <ScaledArena focus={focus} fitWidth>
+        <ScaledArena focus={focus}>
           <ArenaView state={displayed} mapId={replayFile?.map ?? liveConfig.map} player1Character={CHARACTERS[replayFile?.characters[0] ?? liveConfig.characters[0]]} player2Character={CHARACTERS[replayFile?.characters[1] ?? liveConfig.characters[1]]}>
             {playback.seeking && <div role="status" className="absolute z-10 bottom-4 right-4 rounded bg-background/80 px-2 py-1 text-sm font-semibold pointer-events-none">탐색 중</div>}
             {replayFile && !state.isRoundActive && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
@@ -524,7 +524,37 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
           <SpectateSpeedControl target={config.speed} actual={actual} onChange={speed => patch({ speed })}/>
-          <details className="relative text-xs" open={helpOpen} onToggle={event => setHelpOpen(event.currentTarget.open)}><summary className="cursor-pointer rounded-md border px-2.5 py-2 focus-visible:ring-2 focus-visible:ring-ring">단축키</summary><p className="absolute z-30 bottom-full right-0 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-3 text-popover-foreground leading-relaxed shadow-xl">스페이스/K 재생 · ,/. 한 틱 · ←/→ 5초 · Home/End 처음/끝 · 0~9 위치 · [/] 배속 · F 전체 화면 · S 통계 · ? 도움말</p></details>
+          <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">단축키</Button>
+            </DialogTrigger>
+            <DialogContent container={document.fullscreenElement === root.current ? root.current : undefined} className="max-h-[90vh] max-w-sm overflow-y-auto" aria-describedby={undefined}>
+              <DialogHeader><DialogTitle>관전 단축키</DialogTitle></DialogHeader>
+              <dl className="divide-y text-sm">
+                {[
+                  ['재생 / 일시 정지', 'Space', 'K'],
+                  ['한 틱 뒤로 / 앞으로', ',', '.'],
+                  ['5초 뒤로 / 앞으로', '←', '→'],
+                  ['라운드 처음 / 끝', 'Home', 'End'],
+                  ['라운드 위치 (0~90%)', '0~9'],
+                  ['배속 낮추기 / 높이기', '[', ']'],
+                  ['전체 화면 전환', 'F'],
+                  ['통계 표시 / 숨기기', 'S'],
+                  ['단축키 열기', '?'],
+                  ['닫기', 'Esc'],
+                ].map(([action, ...keys]) => (
+                  <div key={action} className="flex items-center justify-between gap-2 py-2">
+                    <dt>{action}</dt>
+                    <dd className="flex gap-1">
+                      {keys.map(key => (
+                        <kbd key={key} className="min-w-7 rounded border border-b-2 bg-muted px-2 py-1 text-center font-mono text-xs font-semibold">{key}</kbd>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </DialogContent>
+          </Dialog>
           <Button variant="outline" onClick={toggleFocus}>{focus ? <Minimize className="w-4 h-4 mr-1"/> : <Maximize className="w-4 h-4 mr-1"/>}{focus ? '전체 화면 종료' : '전체 화면'}</Button>
           </div>
         </div>

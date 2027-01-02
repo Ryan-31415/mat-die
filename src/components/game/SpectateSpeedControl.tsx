@@ -29,8 +29,15 @@ export default function SpectateSpeedControl({ target, actual, onChange }: {
     </summary>
     <div className="absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl">
       <div className="flex items-center justify-between text-sm font-semibold"><span>목표 배속</span><span className="text-blue-700 dark:text-blue-300 tabular-nums">{target}×</span></div>
-      <input type="range" className="h-8 w-full accent-blue-600" aria-label="목표 배속" aria-valuetext={`${target}배`} min={0} max={SPEEDS.length - 1} step={1} value={SPEEDS.indexOf(target as typeof SPEEDS[number])} onChange={e => onChange(SPEEDS[Number(e.target.value)])}/>
-      <div className="flex justify-between text-[10px] tabular-nums text-muted-foreground">{SPEEDS.map(speed => <span key={speed}>{speed}×</span>)}</div>
+      <input type="range" className="block h-8 w-full accent-blue-600 [&::-webkit-slider-thumb]:w-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:border-0" aria-label="목표 배속" aria-valuetext={`${target}배`} min={0} max={SPEEDS.length - 1} step={1} value={SPEEDS.indexOf(target as typeof SPEEDS[number])} onChange={e => onChange(SPEEDS[Number(e.target.value)])}/>
+      <div className="mx-2 flex justify-between text-[10px] tabular-nums text-muted-foreground">
+        {SPEEDS.map(speed => (
+          <span key={speed} className="flex w-0 flex-col items-center gap-1">
+            <span className="h-1.5 w-px bg-current" />
+            <span>{speed}×</span>
+          </span>
+        ))}
+      </div>
       <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">실제 배속은 최근 0.5초 기준이에요.</p>
     </div>
   </details>;

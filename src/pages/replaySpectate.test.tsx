@@ -234,6 +234,11 @@ describe('Spectate replay', () => {
     loadReplay(syntheticReplay());
     await flushAsync();
     const slider = screen.getByRole('slider', { name: '재생 위치' });
+    fireEvent.click(screen.getByRole('button', { name: '단축키' }));
+    const help = screen.getByRole('dialog', { name: '관전 단축키' });
+    expect(help.textContent).toContain('배속 낮추기');
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(slider, { key: ' ' });
     expect(screen.getByRole('button', { name: '재생' })).toBeTruthy();
     fireEvent.keyDown(window, { key: ' ' });
