@@ -49,12 +49,12 @@ const RoundInfo = memo(function RoundInfo({
   return (
     <>
       {/* Top bar: Round info and timer */}
-      <div className={spectator ? "flex items-center justify-between sm:col-start-2 sm:row-start-1" : "flex items-center justify-between"}>
+      <div className={spectator ? "flex items-center justify-between gap-2 sm:col-start-2 sm:row-start-1" : "flex items-center justify-between"}>
         <Button variant="ghost" size="icon" aria-label="메인 메뉴" onClick={onReturnToMenu}>
           <Home className="h-5 w-5" />
         </Button>
 
-        <div className={spectator ? "flex items-center gap-3" : "text-center"}>
+        <div className={spectator ? "flex flex-1 flex-col items-center gap-0.5 text-center" : "text-center"}>
           <div className={spectator ? "text-sm font-bold" : "text-lg font-bold"}>
             {isOvertime ? (
               <span className="text-destructive motion-safe:animate-pulse">연장전 (데미지 2x + 마나 2x)</span>
@@ -62,21 +62,21 @@ const RoundInfo = memo(function RoundInfo({
               `라운드 ${currentRound} / ${maxRounds}`
             )}
           </div>
-          <div className="text-2xl font-mono font-bold text-primary">
+          <div className={spectator ? "text-3xl font-mono font-bold tabular-nums text-primary leading-none" : "text-2xl font-mono font-bold text-primary"}>
             {formatTime(timeRemaining)}
           </div>
         </div>
 
-        <Button variant="ghost" size="icon" aria-label={isPaused ? "관전 재개" : "경기 일시 정지"} disabled={pauseDisabled} onClick={onPause}>
+        {spectator ? <span aria-hidden="true" className="w-10 shrink-0"/> : <Button variant="ghost" size="icon" aria-label={isPaused ? "관전 재개" : "경기 일시 정지"} disabled={pauseDisabled} onClick={onPause}>
           {isPaused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
-        </Button>
+        </Button>}
       </div>
 
       {/* Score display */}
-      <div className={spectator ? "flex justify-center gap-3 font-bold sm:col-start-2 sm:row-start-2" : "flex justify-center gap-4 text-xl font-bold"}>
-        <span className="text-primary">P1: {firstScore}</span>
+      <div className={spectator ? "flex justify-center gap-3 font-bold tabular-nums sm:col-start-2 sm:row-start-2" : "flex justify-center gap-4 text-xl font-bold"}>
+        <span className={spectator ? "text-slate-700 dark:text-slate-200" : "text-primary"}>P1: {firstScore}</span>
         <span className="text-muted-foreground">-</span>
-        <span className="text-destructive">P2: {secondScore}</span>
+        <span className={spectator ? "text-red-700 dark:text-red-300" : "text-destructive"}>P2: {secondScore}</span>
       </div>
     </>
   );
@@ -86,7 +86,7 @@ export default function GameUI({ players, scores, currentRound, maxRounds, timeR
   onPause, onReturnToMenu, isPaused, pauseDisabled, spectator, playerLabels }: GameUIProps) {
   // Engine objects can be mutated between ticks. Compare independent snapshots of visible fields.
   return (
-    <div className={spectator ? "w-full grid gap-1 mb-1 sm:grid-cols-[1fr_270px_1fr] sm:items-center sm:content-center" : "w-full max-w-4xl mb-4 space-y-2 min-h-fit"}>
+    <div className={spectator ? "w-full grid gap-2 mb-2 rounded-xl border bg-card p-1.5 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(140px,0.46fr)_minmax(0,1fr)] sm:items-center sm:content-center" : "w-full max-w-4xl mb-4 space-y-2 min-h-fit"}>
       <RoundInfo spectator={spectator} currentRound={currentRound} maxRounds={maxRounds} firstScore={scores[0]} secondScore={scores[1]}
         timeRemaining={Math.floor(timeRemaining)} isOvertime={isOvertime} isPaused={isPaused} pauseDisabled={pauseDisabled}
         onPause={onPause} onReturnToMenu={onReturnToMenu} />
@@ -117,19 +117,21 @@ const PlayerStats = memo(function PlayerStats({ compact, player, isPlayer1, labe
   const skillUnavailable = player.skillCooldownRemaining > 0 || player.mana < character.skill.manaCost;
 
   return (
-    <div className={`flex-1 min-w-0 ${compact ? "p-2 text-sm bg-card sm:row-start-1 sm:row-span-2" : "p-3"} rounded-lg border ${isPlayer1 ? 'border-primary/50' : 'border-destructive/50'}`}>
+    <div className={`flex-1 min-w-0 ${compact ? "p-2 text-sm bg-muted/30 sm:row-start-1 sm:row-span-2 " + (isPlayer1 ? "border-slate-300 dark:border-slate-600" : "border-red-200 dark:border-red-700") : "p-3 " + (isPlayer1 ? "border-primary/50" : "border-destructive/50")} rounded-lg border`}>
       <div className={compact ? "flex items-center justify-between mb-1" : "flex items-center justify-between mb-2"}>
         <span
           className={`font-bold ${isPlayer1 ? 'text-primary' : 'text-destructive'}`}
         >
-          P{player.id} - {character.nameKo}{label && <span className="ml-2 text-xs font-medium text-muted-foreground">{label}</span>}
+          {compact ? <><span className={`inline-block rounded px-1.5 py-0.5 mr-1.5 text-[11px] font-bold text-white ${isPlayer1 ? 'bg-slate-700' : 'bg-red-600'}`}>P{player.id}</span><span className="text-foreground">{character.nameKo}</span></> : <>P{player.id} - {character.nameKo}</>}{label && <span className="ml-1.5 text-xs font-medium text-muted-foreground">{label}</span>}
         </span>
         <div
-          className="w-6 h-6 rounded"
+          className={compact ? "w-4 h-4 rounded-sm shrink-0 border" : "w-6 h-6 rounded"}
+          title={compact ? "캐릭터 색상" : undefined}
           style={{ backgroundColor: character.color }}
         />
       </div>
 
+      <div className={compact ? "sm:grid sm:grid-cols-2 sm:gap-2" : undefined}>
       {/* Health bar */}
       <div className={compact ? "mb-1" : "space-y-1 mb-2"}>
         <div className="flex justify-between text-xs">
@@ -138,7 +140,7 @@ const PlayerStats = memo(function PlayerStats({ compact, player, isPlayer1, labe
         </div>
         <div className={`${compact ? "h-2" : "h-3"} bg-muted rounded-full overflow-hidden`}>
           <div
-            className="h-full bg-red-500 motion-safe:transition-all duration-100"
+            className={`h-full motion-safe:transition-all duration-100 ${compact ? (isPlayer1 ? "bg-slate-600 dark:bg-slate-300" : "bg-red-500") : "bg-red-500"}`}
             style={{ width: `${healthPercent}%` }}
           />
         </div>
@@ -158,10 +160,11 @@ const PlayerStats = memo(function PlayerStats({ compact, player, isPlayer1, labe
         </div>
       </div>
 
+      </div>
       {/* Skill cooldown */}
       <div className="flex gap-2">
         <div className="flex-1">
-          <div className="text-xs mb-1">스킬 ({character.skill.manaCost}%)</div>
+          <div className="text-xs mb-1">{compact ? <span className="grid leading-4"><span className="font-medium whitespace-nowrap text-[10px] sm:text-xs">스킬 <span className="text-muted-foreground">마나 {character.skill.manaCost}%</span></span><span className="tabular-nums text-muted-foreground text-[10px] sm:text-xs">{player.skillCooldownRemaining > 0 ? `쿨타임 ${(player.skillCooldownRemaining / 1000).toFixed(1)}초` : player.mana < character.skill.manaCost ? '마나 부족' : '쿨타임 완료'}</span></span> : `스킬 (${character.skill.manaCost}%)`}</div>
           <div className="h-2 bg-muted rounded-full overflow-hidden">
             <div
               className={`h-full motion-safe:transition-all duration-100 ${skillUnavailable ? 'bg-muted-foreground' : 'bg-violet-500'
@@ -172,7 +175,7 @@ const PlayerStats = memo(function PlayerStats({ compact, player, isPlayer1, labe
         </div>
 
         <div className="flex-1">
-          <div className="text-xs mb-1">궁극기 (100%)</div>
+          <div className="text-xs mb-1">{compact ? <span className="grid leading-4"><span className="font-medium whitespace-nowrap text-[10px] sm:text-xs">궁극기 <span className="text-muted-foreground">마나 100%</span></span><span className="tabular-nums text-muted-foreground text-[10px] sm:text-xs">{Math.floor(player.mana) >= 100 ? '충전 완료' : `충전 ${Math.floor(manaPercent)}%`}</span></span> : '궁극기 (100%)'}</div>
           <div className="h-2 bg-muted rounded-full overflow-hidden">
             <div
               className={`h-full motion-safe:transition-all duration-100 ${Math.floor(player.mana) >= 100 ? 'bg-amber-500' : 'bg-amber-500/50'

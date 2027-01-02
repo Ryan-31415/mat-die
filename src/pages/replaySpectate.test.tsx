@@ -329,11 +329,13 @@ describe('Spectate', () => {
     fireEvent.change(slider, { target: { value: '1' } });
 
     expect(router.state.location.pathname).toBe('/spectate');
+    expect(screen.getByText('기록 재생')).toBeTruthy();
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('1');
     fireEvent.change(screen.getByRole('slider', { name: '재생 위치' }), { target: { value: String(lastTick - 1) } });
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick - 1));
     fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick));
+    expect(screen.getByText('실시간 관전')).toBeTruthy();
     expect(screen.getByRole('button', { name: '계속' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '리플레이 저장' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
@@ -380,10 +382,12 @@ describe('Spectate', () => {
       const slider = screen.getByRole('slider', { name: '재생 위치' });
       expect(slider).toHaveAttribute('max', '40');
       expect(slider).toHaveValue(String(liveTick));
+      expect(screen.getByText('사전 계산')).toBeTruthy();
       fireEvent.click(screen.getByText('전술적 교착 기록 (AI 관측 기준)'));
       fireEvent.click(screen.getByLabelText('P1 정적 교착 30틱'));
       expect(screen.getByText('P1: 정적 교착')).toBeTruthy();
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('30');
+      expect(screen.getByText('사전 계산 재생')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(liveTick));
       expect(screen.getByRole('button', { name: '계속' })).toBeEnabled();
@@ -452,6 +456,8 @@ describe('Spectate', () => {
     fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
     expect(screen.queryByLabelText('P1 난이도')).toBeNull();
     expect(screen.getByRole('button', { name: '한 틱 진행' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '경기 일시 정지' })).toBeNull();
+    expect(screen.getByText('실시간 관전')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^일시 정지$/ }));
     expect(screen.getByRole('button', { name: '한 틱 진행' })).not.toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));

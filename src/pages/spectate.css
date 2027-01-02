@@ -1,0 +1,45 @@
+/* Only the spectator surface changes; the simulation and other game modes retain their layout. */
+.spectate-stage {
+  width: min(100%, max(680px, calc(160vh - 524px)), 1280px);
+  width: min(100%, max(680px, calc(160dvh - 524px)), 1280px);
+}
+.spectate-stage-focus {
+  width: min(100%, max(680px, calc(160vh - 524px)), 1600px);
+  width: min(100%, max(680px, calc(160dvh - 524px)), 1600px);
+}
+.spectate-timeline {
+  --current: 0%;
+  --recorded: 100%;
+  appearance: none;
+  background: transparent;
+  touch-action: pan-y;
+}
+.spectate-timeline::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, hsl(221 83% 53%) 0 var(--current), hsl(215 20% 66%) var(--current) var(--recorded), hsl(217 92% 87%) var(--recorded) 100%);
+}
+.spectate-timeline::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, hsl(221 83% 53%) 0 var(--current), hsl(215 20% 66%) var(--current) var(--recorded), hsl(217 92% 87%) var(--recorded) 100%);
+}
+.spectate-timeline::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -4.5px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: hsl(221 83% 53%);
+  box-shadow: 0 0 0 1px hsl(221 83% 53%);
+}
+.spectate-timeline::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: hsl(221 83% 53%);
+  box-shadow: 0 0 0 1px hsl(221 83% 53%);
+}
+.spectate-timeline:focus-visible { outline: 2px solid hsl(221 83% 53%); outline-offset: 2px; border-radius: 4px; }
