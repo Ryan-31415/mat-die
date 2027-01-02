@@ -1,7 +1,7 @@
 import { characterIcons } from '@/components/game/characterIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
-import { Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepForward } from 'lucide-react';
+import { Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepBack, StepForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -489,12 +489,12 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
         <div role="group" aria-label="재생 조작" className="flex flex-wrap items-center justify-center gap-1 sm:gap-2 w-full rounded-b-xl border bg-card p-2 shadow-sm [&>button]:px-2 [&>button]:text-xs sm:[&>button]:text-sm">
           {replayFile ? <>
             <Button onClick={playback.toggle} disabled={playback.seeking}>{playback.playing ? '일시 정지' : '재생'}</Button>
-            <Button variant="outline" disabled={playback.playing || playback.seeking || (playback.index === 0 && playback.tick === 0)} onClick={playback.stepBack}>한 틱 뒤로</Button>
-            <Button variant="outline" disabled={playback.playing || playback.seeking} onClick={playback.step}>한 틱 진행</Button>
+            <Button variant="outline" disabled={playback.playing || playback.seeking || (playback.index === 0 && playback.tick === 0)} onClick={playback.stepBack}><StepBack aria-hidden="true"/>한 틱 뒤로</Button>
+            <Button variant="outline" disabled={playback.playing || playback.seeking} onClick={playback.step}><StepForward aria-hidden="true"/>한 틱 진행</Button>
           </> : !finished && <>
             <Button disabled={playback.seeking} onClick={game.pause}>{paused ? '계속' : '일시 정지'}</Button>
-            <Button variant="outline" disabled={playback.seeking || !paused || (liveRound === 1 && liveTick === 0)} onClick={() => liveTick > 0 ? watchRecording(liveRound - 1, liveTick - 1) : watchRecording(liveRound - 2, game.session.current?.replay().rounds[liveRound - 2].ticks ?? 0)}>한 틱 뒤로</Button>
-            <Button variant="outline" disabled={playback.seeking || !paused} onClick={game.singleStep}><StepForward className="w-4 h-4 mr-1"/>한 틱 진행</Button>
+            <Button variant="outline" disabled={playback.seeking || !paused || (liveRound === 1 && liveTick === 0)} onClick={() => liveTick > 0 ? watchRecording(liveRound - 1, liveTick - 1) : watchRecording(liveRound - 2, game.session.current?.replay().rounds[liveRound - 2].ticks ?? 0)}><StepBack aria-hidden="true"/>한 틱 뒤로</Button>
+            <Button variant="outline" disabled={playback.seeking || !paused} onClick={game.singleStep}><StepForward aria-hidden="true"/>한 틱 진행</Button>
           </>}
           <details className="text-xs rounded-lg bg-muted px-2 py-1 tabular-nums max-w-full">
             <summary className="cursor-pointer list-none" title="최근 0.5초의 재생 진행 속도">
