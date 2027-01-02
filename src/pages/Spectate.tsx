@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { characterIcons } from '@/components/game/characterIcons';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
-import { Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepForward } from 'lucide-react';
+import { Home, Dices, Copy, Maximize, Minimize, RotateCcw, Download, StepBack, StepForward, Play, Pause, Radio, History, FileVideo, ArrowRightToLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { CHARACTERS, type CharacterType } from '@/types/game';
 import { AI_PRESET_IDS, AI_PRESET_LABELS, AI_PRESET_COLORS, AI_TRAIT_LABELS, selectAIPreset, type AISettings, type AIPreset, type AITrait } from '@/types/ai';
 import { MAPS, type MapId } from '@/types/map';
@@ -12,6 +13,8 @@ import GameUI from '@/components/game/GameUI';
 import AIDifficultySelect from '@/components/game/AIDifficultySelect';
 import ScaledArena from '@/components/game/ScaledArena';
 import SpectateStats from '@/components/game/SpectateStats';
+import SpectateSpeedControl from '@/components/game/SpectateSpeedControl';
+import './spectate.css';
 import StagnationTimeline from '@/components/game/StagnationTimeline';
 import { STAGNATION_LABELS } from '@/engine/spectate/stagnation';
 import { useSpectateMatch } from '@/hooks/useSpectateMatch';
@@ -87,6 +90,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const displayed = playback.file ? { ...state, isPaused: !playback.playing } : paused || ready ? { ...state, isPaused: true } : state;
   const liveConfig = game.session.current?.config ?? config;
   const replayFile = playback.file;
+  const setup = ready && !replayFile;
   const replayMatchEnded = replayFile?.complete && playback.index === replayFile.rounds.length - 1;
   const replayWinner = replayMatchEnded ? replayFile.winner : state.roundWinner;
   const replayStats = replayFile && config.showStats ? readPlaybackStats(state, ...(total ? replayFile.rounds.slice(0, playback.index).flatMap(round => round.statistics ? [round.statistics] : []) : [])) : undefined;
@@ -164,14 +168,26 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       worker.postMessage(next);
     } catch { setNotice('미래 경기 미리 계산을 시작하지 못했습니다.'); }
   };
-  const reset = () => { if (confirmDiscard()) { stopPreload(); game.reset(); setSaved(false); setNotice(''); } };
+  const reset = () => {
+    if (!confirmDiscard()) return;
+    if (focus) void exitFocus();
+    stopPreload();
+    game.reset();
+    setSaved(false);
+    setNotice('');
+  };
   const goHome = () => navigate('/');
+  const exitFocus = async () => {
+    setFocus(false);
+    if (document.fullscreenElement === root.current) await document.exitFullscreen().catch(() => undefined);
+  };
   const toggleFocus = async () => {
+    if (setup) return;
     if (focus) {
-      setFocus(false);
-      if (document.fullscreenElement === root.current) await document.exitFullscreen().catch(() => undefined);
+      await exitFocus();
     } else {
       setFocus(true);
+      root.current?.scrollTo?.(0, 0);
       try { await root.current?.requestFullscreen?.(); } catch { /* In-page focus mode remains available. */ }
     }
   };
@@ -243,7 +259,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || advanced !== null || target?.closest('input, select, textarea, button, summary, a, [contenteditable="true"], [role="button"], [role="slider"], [role="dialog"]')) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || advanced !== null || helpOpen || target?.closest('input, select, textarea, button, summary, a, [contenteditable="true"], [role="button"], [role="slider"], [role="dialog"]')) return;
       if (event.repeat && [' ', 'k', 'f', 's'].includes(event.key.toLowerCase())) return;
       const key = event.key.toLowerCase();
       const round = replayFile ? playback.index : liveRound - 1;
@@ -274,7 +290,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
       else if (key === '[' || key === ']') patch({ speed: SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(config.speed as typeof SPEEDS[number]) + (key === '[' ? -1 : 1)))] });
       else if (key === 'f') void toggleFocus();
       else if (key === 's') patch({ showStats: !config.showStats });
-      else if (key === '?') setHelpOpen(open => !open);
+      else if (key === '?') setHelpOpen(true);
       else return;
       event.preventDefault();
     };
@@ -282,12 +298,25 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     return () => window.removeEventListener('keydown', handleKey);
   });
 
-  const setup = ready && !replayFile;
   const actual = replayFile ? playback.actualSpeed : game.actualSpeed;
-  const speedAngle = (speed: number) => speed < 0.25 ? speed * 120 : Math.min(180, (Math.log2(speed) + 3) * 30);
   const duration = replayFile ? replayFile.rounds[playback.index].ticks : currentMaxTick;
   const position = replayFile ? playback.tick : liveTick;
   const previewTick = dragTick ?? playback.seekTarget;
+  const timelineIndex = dragging.current?.round ?? (replayFile ? playback.index : liveRound - 1);
+  const timelineDuration = dragMax ?? duration;
+  // A saved file is entirely recorded. For a live match, only ticks already
+  // simulated by the live session are recorded; the worker may offer future ticks.
+  const recordedTicks = replaySource === 'file' || timelineIndex < liveRound - 1
+    ? timelineDuration : timelineIndex === liveRound - 1 ? Math.min(timelineDuration, liveTick) : 0;
+  const timelinePercent = (tick: number) => Math.min(100, Math.max(0, tick / Math.max(1, timelineDuration) * 100));
+  const recordedPercent = timelinePercent(recordedTicks);
+  const selectedPercent = timelinePercent(previewTick ?? position);
+  const futureAvailable = recordedTicks < timelineDuration;
+  const futurePlayback = replaySource === 'live' && !!replayFile &&
+    (playback.index > liveRound - 1 || (playback.index === liveRound - 1 && playback.tick > liveTick));
+  const modeLabel = replaySource === 'file' ? '파일 리플레이' : replayFile
+    ? (futurePlayback ? '사전 계산 재생' : '기록 재생') : '실시간 관전';
+  const ModeIcon = replaySource === 'file' ? FileVideo : replayFile ? History : Radio;
   const clearDrag = () => {
     dragging.current = null;
     setDragTick(null);
@@ -308,42 +337,34 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     const stats = replayStats ?? (total ? game.statistics.total : game.statistics.round);
     const recorded = total ? replayFile?.statistics : replayFile?.rounds[playback.index].statistics;
     const complete = total ? replayFile?.complete : replayFile?.rounds[playback.index]?.winner != null;
+    const character = CHARACTERS[source.characters[i]];
+    const { reactionMin, reactionMax } = ai.parameters;
     const color = AI_PRESET_COLORS[ai.difficulty];
     const memory = state.evaluationState?.controllers[i === 0 ? 1 : 2]?.memory;
     const stagnation = memory?.stagnation;
-    return <section aria-label={'P' + (i + 1) + ' 패널'} className={'min-w-0 max-h-[500px] overflow-y-auto rounded-lg border bg-card p-3 space-y-3 ' + (i === 0 ? 'border-primary/50' : 'border-destructive/50')}>
-      <h2 className={'font-bold ' + (i === 0 ? 'text-primary' : 'text-destructive')}>P{i + 1} {setup ? '설정' : CHARACTERS[source.characters[i]].nameKo}</h2>
+    return <section aria-label={'P' + (i + 1) + ' 패널'} className={'min-w-0 rounded-xl border bg-card p-4 space-y-2 shadow-sm ' + (i === 0 ? 'border-slate-300 dark:border-slate-600' : 'border-red-200 dark:border-red-700')}>
+      <h2 className={'font-bold ' + (i === 0 ? 'text-slate-700 dark:text-slate-200' : 'text-red-700 dark:text-red-300')}>{`P${i + 1} ${setup ? '설정' : character.nameKo}`}</h2>
       {setup ? <>
-        <label className="block text-sm space-y-1">캐릭터
-          <select className={selectClass} value={config.characters[i]} aria-label={'P' + (i + 1) + ' 캐릭터'} onChange={e => {
-            const characters: [CharacterType, CharacterType] = [...config.characters]; characters[i] = e.target.value as CharacterType; patch({ characters });
-          }}>{Object.values(CHARACTERS).map(c => <option value={c.id} key={c.id}>{c.nameKo}</option>)}</select>
-        </label>
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="rounded-lg text-white p-3" style={{ backgroundColor: character.color }}>{characterIcons[character.id]}</span>
+          <label className="block flex-1 min-w-0 text-sm space-y-1">캐릭터
+            <select className={selectClass} value={config.characters[i]} aria-label={'P' + (i + 1) + ' 캐릭터'} onChange={e => {
+              const characters: [CharacterType, CharacterType] = [...config.characters]; characters[i] = e.target.value as CharacterType; patch({ characters });
+            }}>{Object.values(CHARACTERS).map(c => <option value={c.id} key={c.id}>{c.nameKo}</option>)}</select>
+          </label>
+        </div>
+        <p className="text-xs text-muted-foreground">{character.skill.name} · {character.ultimate.name}</p>
         <label className="block text-sm space-y-1">난이도
           <select aria-label={'P' + (i + 1) + ' 난이도'} className={selectClass} value={ai.difficulty} onChange={e => changeAI(i, selectAIPreset(ai, e.target.value as AIPreset))}>
             {AI_PRESET_IDS.map(id => <option value={id} key={id}>{AI_PRESET_LABELS[id]}</option>)}
             {ai.difficulty === 'custom' && <option value="custom" disabled>사용자 지정</option>}
           </select>
         </label>
-        <div className="rounded text-center py-1 text-xs font-bold" style={{ background: color, color: ai.difficulty === 'medium' ? '#1c1917' : 'white' }}>{AI_PRESET_LABELS[ai.difficulty]}</div>
+        <p className="flex items-center gap-2 text-xs tabular-nums">
+          <span className="rounded-full w-2 h-2" style={{ background: color }}/>
+          {AI_PRESET_LABELS[ai.difficulty]} · 반응 시간 {reactionMin}~{reactionMax}ms
+        </p>
         <Button variant="outline" className="w-full" onClick={() => setAdvanced(i)}>AI 세부 설정</Button>
-        {i === 0 ? <>
-          <label className="block text-sm space-y-1">맵<select className={selectClass} value={config.map} onChange={e => patch({ map: e.target.value as MapId })}>{Object.values(MAPS).map(m => <option value={m.id} key={m.id}>{m.nameKo}</option>)}</select></label>
-          <label htmlFor="spectate-seed" className="block text-sm">시드</label>
-          <div className="flex items-center gap-1">
-            <Input id="spectate-seed" className="min-w-0" type="number" min={0} max={0xffffffff} step={1} value={seedText} aria-invalid={!valid} onChange={e => {
-              const v = e.target.value; setSeedText(v); if (v.trim() && validSeed(Number(v))) patch({ seed: Number(v) });
-            }} />
-            <Button variant="outline" size="icon" className="shrink-0" aria-label="무작위 시드" onClick={() => updateSeed(randomSeed(config.seed))}><Dices className="h-4 w-4"/></Button>
-            <Button variant="ghost" size="icon" className="shrink-0" disabled={!valid} aria-label="시드 복사" onClick={async () => {
-              try { await navigator.clipboard.writeText(seedText); setNotice('시드를 복사했습니다.'); } catch { setNotice('시드를 직접 복사하세요.'); }
-            }}><Copy className="h-4 w-4"/></Button>
-          </div>
-          {!valid && <p className="text-xs text-destructive">0~4294967295 사이의 정수를 입력하세요.</p>}
-        </> : <>
-          <label className="block text-sm space-y-1">라운드 수<select className={selectClass} value={config.maxRounds} onChange={e => patch({ maxRounds: Number(e.target.value) })}>{ROUND_COUNTS.map(n => <option key={n} value={n}>{n} 라운드</option>)}</select></label>
-          <label className="block text-sm space-y-1">라운드 제한 시간<select className={selectClass} value={config.seconds} onChange={e => patch({ seconds: Number(e.target.value) })}>{TIME_LIMITS.map(n => <option key={n} value={n}>{n ? n + '초' : '무제한'}</option>)}</select></label>
-        </>}
       </> : <>
         <p className="text-sm font-medium">{AI_PRESET_LABELS[difficulty as AIPreset] ?? (difficulty || '기록 없음')}</p>
         <details className="text-xs" open={traitsOpen[i]} onToggle={event => updateTraitsOpen(event.currentTarget.open)}>
@@ -370,18 +391,57 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     </section>;
   };
 
-  const layout = 'min-h-screen flex flex-col items-center justify-start bg-gradient-to-b from-background to-muted p-2 sm:p-4 gap-2 overflow-auto ' + (focus ? 'h-screen' : '');
-  return <div ref={root} className={layout}>
-    <h1 className="sr-only">{replaySource === 'file' ? '리플레이' : replayFile ? '경기 다시 보기' : 'AI 관전'}</h1>
-    <input ref={fileInput} type="file" accept="application/json,.json" aria-label="리플레이 파일" className="sr-only" onChange={e => { const source = e.target.files?.[0]; if (source) loadFile(source); e.target.value = ''; }}/>
+  return <div ref={root} className={'min-h-screen bg-muted/30 p-2 text-foreground sm:px-4 sm:py-3 ' + (focus ? 'h-screen overflow-auto' : '')}>
+    <input ref={fileInput} type="file" accept="application/json,.json" aria-label="리플레이 파일" tabIndex={-1} className="sr-only" onChange={e => { const source = e.target.files?.[0]; if (source) loadFile(source); e.target.value = ''; }}/>
     {startInReplay && !replayFile && <p className="text-sm">리플레이 열기를 눌러 파일을 선택하세요.</p>}
-    <div className={'w-full grid gap-3 items-start mx-auto ' + (focus ? 'max-w-full grid-cols-1' : !setup ? 'max-w-[960px] grid-cols-1 sm:grid-cols-2' : 'max-w-[1400px] grid-cols-1 min-[1240px]:grid-cols-[minmax(0,1fr)_800px_minmax(0,1fr)]')}>
-      {!focus && <aside className={setup ? "order-2 min-[1240px]:order-1" : "order-2 min-w-0"}>{sidePanel(0)}</aside>}
-      <main className={setup ? "min-w-0 flex flex-col items-center order-1 min-[1240px]:order-2" : "min-w-0 flex flex-col items-center order-1 col-span-full"}>
-        <div className="w-full flex justify-center [&>div]:mb-1 max-lg:[&>div>div:last-child>div>div]:mb-0 max-lg:[&>div>div:last-child>div>div:last-child]:gap-1 lg:[&>div]:grid lg:[&>div]:grid-cols-[1fr_2fr] lg:[&>div]:gap-x-2 lg:[&>div>div:last-child]:col-start-2 lg:[&>div>div:last-child]:row-start-1 lg:[&>div>div:last-child]:row-span-2 lg:[&>div>div:last-child]:mt-0 [&>div>div:last-child>div>div]:mb-1 [&>div]:space-y-1 [&>div>div:last-child]:gap-1 [&>div>div:last-child>div]:p-1 [&>div>div:last-child>div]:text-xs">
-        <GameUI players={state.players} currentRound={state.combatVisual.roundId} maxRounds={replayFile?.maxRounds ?? liveConfig.maxRounds} scores={replayFile ? scores : game.progress.scores} timeRemaining={state.roundTimeRemaining}
-          isPaused={replayFile ? !playback.playing : paused} onPause={replayFile ? playback.toggle : game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={playback.seeking || (!replayFile && (ready || finished))} playerLabels={replayFile ? replayFile.difficulties.map(d => AI_PRESET_LABELS[d as AIPreset] ?? d) as [string, string] : liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
+    <main className={'mx-auto min-w-0 ' + (setup ? 'max-w-5xl' : 'spectate-stage ' + (focus ? 'spectate-stage-focus' : ''))}>
+      {setup ? <>
+        <header className="flex items-center justify-between rounded-xl border bg-card shadow-sm p-2 mb-3">
+          <Button variant="ghost" size="icon" aria-label="메인 메뉴" title="메인 메뉴" onClick={goHome}><Home className="h-5 w-5" /></Button>
+          <h1 className="text-xl font-bold">대전 준비</h1>
+          <Button variant="ghost" onClick={() => { const c = defaultConfig(); setConfig(c); setSeedText(String(c.seed)); }}><RotateCcw className="w-4 h-4 mr-1"/>기본값</Button>
+        </header>
+        <div className="grid gap-3 md:grid-cols-2">
+          {sidePanel(0)}
+          {sidePanel(1)}
         </div>
+        <section aria-label="경기 설정" className="mt-3 grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-[3fr_2fr]">
+          <div className="min-w-0">
+            <ScaledArena preview>
+              <ArenaView state={initial} mapId={config.map} player1Character={CHARACTERS[config.characters[0]]} player2Character={CHARACTERS[config.characters[1]]}>
+                <span className="absolute left-4 top-4 rounded bg-background/90 px-3 py-1 text-lg font-bold">{MAPS[config.map].nameKo}</span>
+              </ArenaView>
+            </ScaledArena>
+            <p className="mt-2 text-sm text-muted-foreground">{MAPS[config.map].description}</p>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <h2 className="font-bold text-lg">경기 설정</h2>
+            <label className="block text-sm space-y-1">맵<select aria-label="맵" className={selectClass} value={config.map} onChange={e => patch({ map: e.target.value as MapId })}>{Object.values(MAPS).map(m => <option value={m.id} key={m.id}>{m.nameKo}</option>)}</select></label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block text-sm space-y-1">라운드 수<select aria-label="라운드 수" className={selectClass} value={config.maxRounds} onChange={e => patch({ maxRounds: Number(e.target.value) })}>{ROUND_COUNTS.map(n => <option key={n} value={n}>{n} 라운드</option>)}</select></label>
+              <label className="block text-sm space-y-1">라운드 제한 시간<select aria-label="라운드 제한 시간" className={selectClass} value={config.seconds} onChange={e => patch({ seconds: Number(e.target.value) })}>{TIME_LIMITS.map(n => <option key={n} value={n}>{n ? n + '초' : '무제한'}</option>)}</select></label>
+            </div>
+            <div>
+            <label htmlFor="spectate-seed" className="block text-sm">시드</label>
+              <div className="flex items-center gap-1">
+                <Input id="spectate-seed" className="min-w-0" type="number" min={0} max={0xffffffff} step={1} value={seedText} aria-invalid={!valid} onChange={e => {
+                  const v = e.target.value; setSeedText(v); if (v.trim() && validSeed(Number(v))) patch({ seed: Number(v) });
+                }} />
+                <Button variant="outline" size="icon" className="shrink-0" aria-label="무작위 시드" onClick={() => updateSeed(randomSeed(config.seed))}><Dices className="h-4 w-4"/></Button>
+                <Button variant="ghost" size="icon" className="shrink-0" disabled={!valid} aria-label="시드 복사" onClick={async () => {
+                  try { await navigator.clipboard.writeText(seedText); setNotice('시드를 복사했습니다.'); } catch { setNotice('시드를 직접 복사하세요.'); }
+                }}><Copy className="h-4 w-4"/></Button>
+              </div>
+              {!valid && <p className="text-xs text-destructive">0~4294967295 사이의 정수를 입력하세요.</p>}
+            </div>
+            <Button className="w-full text-base" disabled={!valid} onClick={() => start()}>관전 시작</Button>
+            <Button variant="outline" className="w-full" onClick={() => fileInput.current?.click()}>리플레이 열기</Button>
+          </div>
+        </section>
+      </> : <>
+        <h1 className="sr-only">{replaySource === 'file' ? '리플레이' : replayFile ? '경기 다시 보기' : 'AI 관전'}</h1>
+        <GameUI spectator players={state.players} currentRound={state.combatVisual.roundId} maxRounds={replayFile?.maxRounds ?? liveConfig.maxRounds} scores={replayFile ? scores : game.progress.scores} timeRemaining={state.roundTimeRemaining}
+          isPaused={replayFile ? !playback.playing : paused} onPause={replayFile ? playback.toggle : game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={playback.seeking || (!replayFile && (ready || finished))} playerLabels={replayFile ? replayFile.difficulties.map(d => AI_PRESET_LABELS[d as AIPreset] ?? d) as [string, string] : liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
         <ScaledArena focus={focus}>
           <ArenaView state={displayed} mapId={replayFile?.map ?? liveConfig.map} player1Character={CHARACTERS[replayFile?.characters[0] ?? liveConfig.characters[0]]} player2Character={CHARACTERS[replayFile?.characters[1] ?? liveConfig.characters[1]]}>
             {playback.seeking && <div role="status" className="absolute z-10 bottom-4 right-4 rounded bg-background/80 px-2 py-1 text-sm font-semibold pointer-events-none">탐색 중</div>}
@@ -390,8 +450,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
               <p className="text-xl font-bold text-primary">{replayWinner === 'draw' ? '무승부' : '플레이어 ' + replayWinner + ' 승리'}</p></div>
             </div>}
             {!replayFile && paused && state.isRoundActive && <div className="absolute top-4 right-4 px-2 py-1 rounded bg-background/80 text-sm font-semibold pointer-events-none">일시 정지됨</div>}
-            {!replayFile && ready && <div className="absolute top-4 inset-x-0 text-center text-muted-foreground font-semibold pointer-events-none">대전 준비</div>}
-            {!replayFile && !ready && (!state.isRoundActive || finished) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+            {!replayFile && (!state.isRoundActive || finished) && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
               <div className="text-center p-4 space-y-3">
                 <h2 className="text-3xl font-bold">{limited ? '기록 한도 도달' : finished ? '경기 종료' : '라운드 종료!'}</h2>
                 {!state.isRoundActive && <p className="text-xl font-bold text-primary">{(finished ? game.progress.matchWinner : state.roundWinner) === 'draw' ? '무승부' : '플레이어 ' + (finished ? game.progress.matchWinner : state.roundWinner) + ' 승리!'}</p>}
@@ -409,17 +468,25 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
             </div>}
           </ArenaView>
         </ScaledArena>
-        {(replayFile || !ready) && <div className="w-full mt-2 rounded-t-xl bg-card border border-b-0 px-3 pt-2 space-y-1">
+        <div className="w-full mt-2 rounded-t-xl bg-card shadow-sm border border-b-0 px-3 pt-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${replayFile ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'}`}><ModeIcon className="h-3.5 w-3.5" aria-hidden="true"/>{modeLabel}</span>
+          <span className="text-xs text-muted-foreground">{finished && !replayFile ? '경기 종료됨' : (replayFile ? !playback.playing : paused) ? '정지' : '진행 중'}</span>
           <label className="text-sm">라운드 <select aria-label="라운드" className="border rounded bg-background p-1" value={dragging.current?.round ?? (replayFile ? playback.index : liveRound - 1)} disabled={dragMax !== null} onChange={e => {
             const index = Number(e.target.value);
             if (replayFile) playback.chooseRound(index);
             else watchRecording(index, 0);
           }}>{(replayFile?.rounds ?? availableRounds).map((round, i) => <option value={i} key={i}>{round.overtime ? '연장전' : round.number}</option>)}</select></label>
-          <span className="text-sm text-muted-foreground ml-3">{replayFile ? playback.tick : liveTick} / {replayFile ? replayFile.rounds[playback.index].ticks : currentMaxTick} 틱</span>
-          <span className="float-right text-sm tabular-nums">{(position / 60).toFixed(1)}초</span>
+          <span className="font-medium tabular-nums">{(position / 60).toFixed(1)}초 / {(duration / 60).toFixed(1)}초</span>
+          <span className="text-muted-foreground tabular-nums">{replayFile ? playback.tick : liveTick} / {replayFile ? replayFile.rounds[playback.index].ticks : currentMaxTick} 틱</span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+          {futureAvailable && <span className="flex items-center gap-2 text-[11px] text-muted-foreground"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-slate-400" aria-hidden="true"/>기록</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true"/>사전 계산</span></span>}
+          {replaySource === 'live' && replayFile && <Button size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => { if (ready && focus) void exitFocus(); playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}><ArrowRightToLine className="h-3.5 w-3.5" aria-hidden="true"/>현재 시점으로</Button>}
+          </div>
+          </div>
           <div className="relative">
-            {previewTick !== null && <output className="absolute bottom-full -translate-x-1/2 rounded bg-primary px-2 py-1 text-primary-foreground text-xs whitespace-nowrap tabular-nums pointer-events-none" style={{ left: 'clamp(5rem, ' + 100 * previewTick / Math.max(1, dragMax ?? duration) + '%, calc(100% - 5rem))' }}>목표 {(previewTick / 60).toFixed(1)}초 · {previewTick}틱</output>}
-          <input type="range" min={0} max={dragMax ?? duration} value={previewTick ?? position} aria-label="재생 위치" className="w-full h-6 cursor-pointer accent-primary touch-pan-y" onPointerDown={e => {
+            {previewTick !== null && <output className="absolute bottom-full z-10 -translate-x-1/2 rounded bg-primary px-2 py-1 text-primary-foreground text-xs whitespace-nowrap tabular-nums pointer-events-none" style={{ left: 'clamp(5rem, ' + 100 * previewTick / Math.max(1, dragMax ?? duration) + '%, calc(100% - 5rem))' }}>목표 {(previewTick / 60).toFixed(1)}초 · {previewTick}틱</output>}
+          <input type="range" min={0} max={dragMax ?? duration} value={previewTick ?? position} aria-label="재생 위치" aria-valuetext={`${((previewTick ?? position) / 60).toFixed(1)}초 · ${previewTick ?? position}틱`} className="spectate-timeline block w-full h-7 cursor-pointer" style={{ '--current': `${selectedPercent}%`, '--recorded': `${Math.max(selectedPercent, recordedPercent)}%` } as CSSProperties} onPointerDown={e => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
             dragging.current = { round: replayFile ? playback.index : liveRound - 1, file: replayFile };
             setDragMax(Number(e.currentTarget.max));
@@ -440,42 +507,71 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
             if (replayFile) playback.seek(tick);
             else watchRecording(liveRound - 1, tick);
           }}/>
+          {futureAvailable && recordedPercent > 0 && <span aria-hidden="true" title="실시간 기록 끝" className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-4 w-px bg-slate-600 dark:bg-slate-100" style={{ left: `clamp(7.5px, ${recordedPercent}%, calc(100% - 7.5px))` }}/>}
           </div>
-        </div>}
-        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2 w-full rounded-b-xl border bg-card p-2 shadow-sm [&>button]:px-2 [&>button]:text-xs sm:[&>button]:text-sm">
+        </div>
+        <div role="group" aria-label="재생 조작" className="flex flex-wrap items-center justify-center sm:justify-between gap-2 w-full rounded-b-xl border bg-card px-3 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 [&>button]:px-2.5 [&>button]:text-xs sm:[&>button]:text-sm">
           {replayFile ? <>
-            <Button onClick={playback.toggle} disabled={playback.seeking}>{playback.playing ? '일시 정지' : '재생'}</Button>
+            <Button className="min-w-20 gap-1.5" onClick={playback.toggle} disabled={playback.seeking}>{playback.playing ? <Pause aria-hidden="true"/> : <Play aria-hidden="true"/>}{playback.playing ? '일시 정지' : '재생'}</Button>
+            <Button variant="outline" disabled={playback.playing || playback.seeking || (playback.index === 0 && playback.tick === 0)} onClick={playback.stepBack}><StepBack aria-hidden="true"/>한 틱 뒤로</Button>
+            <Button variant="outline" disabled={playback.playing || playback.seeking} onClick={playback.step}><StepForward aria-hidden="true"/>한 틱 진행</Button>
+          </> : !finished && <>
+            <Button className="min-w-20 gap-1.5" disabled={playback.seeking} onClick={game.pause}>{paused ? <Play aria-hidden="true"/> : <Pause aria-hidden="true"/>}{paused ? '계속' : '일시 정지'}</Button>
+            <Button variant="outline" disabled={playback.seeking || !paused || (liveRound === 1 && liveTick === 0)} onClick={() => liveTick > 0 ? watchRecording(liveRound - 1, liveTick - 1) : watchRecording(liveRound - 2, game.session.current?.replay().rounds[liveRound - 2].ticks ?? 0)}><StepBack aria-hidden="true"/>한 틱 뒤로</Button>
+            <Button variant="outline" disabled={playback.seeking || !paused} onClick={game.singleStep}><StepForward aria-hidden="true"/>한 틱 진행</Button>
+          </>}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+          <SpectateSpeedControl target={config.speed} actual={actual} onChange={speed => patch({ speed })}/>
+          <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">단축키</Button>
+            </DialogTrigger>
+            <DialogContent container={document.fullscreenElement === root.current ? root.current : undefined} className="max-h-[90vh] max-w-sm overflow-y-auto" aria-describedby={undefined}>
+              <DialogHeader><DialogTitle>관전 단축키</DialogTitle></DialogHeader>
+              <dl className="divide-y text-sm">
+                {[
+                  ['재생 / 일시 정지', 'Space', 'K'],
+                  ['한 틱 뒤로 / 앞으로', ',', '.'],
+                  ['5초 뒤로 / 앞으로', '←', '→'],
+                  ['라운드 처음 / 끝', 'Home', 'End'],
+                  ['라운드 위치 (0~90%)', '0~9'],
+                  ['배속 낮추기 / 높이기', '[', ']'],
+                  ['전체 화면 전환', 'F'],
+                  ['통계 표시 / 숨기기', 'S'],
+                  ['단축키 열기', '?'],
+                  ['닫기', 'Esc'],
+                ].map(([action, ...keys]) => (
+                  <div key={action} className="flex items-center justify-between gap-2 py-2">
+                    <dt>{action}</dt>
+                    <dd className="flex gap-1">
+                      {keys.map(key => (
+                        <kbd key={key} className="min-w-7 rounded border border-b-2 bg-muted px-2 py-1 text-center font-mono text-xs font-semibold">{key}</kbd>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </DialogContent>
+          </Dialog>
+          <Button variant="outline" onClick={toggleFocus}>{focus ? <Minimize className="w-4 h-4 mr-1"/> : <Maximize className="w-4 h-4 mr-1"/>}{focus ? '전체 화면 종료' : '전체 화면'}</Button>
+          </div>
+        </div>
+        <div role="group" aria-label="경기 관리" className="flex flex-wrap justify-center gap-1 mt-1 [&>button]:h-9 [&>button]:text-xs">
+          {replayFile && <>
             <Button variant="outline" onClick={playback.restart}>처음부터</Button>
             {replaySource === 'live' && preloadedReplay.current && (preloadedReplay.current.rounds.length > replayFile.rounds.length || (preloadedReplay.current.rounds[playback.index]?.ticks ?? 0) > replayFile.rounds[playback.index].ticks) &&
               <Button variant="outline" onClick={() => {
                 try { playback.open(parseReplay(preloadedReplay.current!), playback.index, playback.tick); }
                 catch { setNotice('미리 계산한 경기를 불러오지 못했습니다.'); }
               }}>미리 계산 갱신</Button>}
-            <Button variant="outline" disabled={playback.playing || playback.seeking || (playback.index === 0 && playback.tick === 0)} onClick={playback.stepBack}>한 틱 뒤로</Button>
-            <Button variant="outline" disabled={playback.playing || playback.seeking} onClick={playback.step}>한 틱 진행</Button>
-            <Button variant="outline" onClick={() => { playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>{replaySource === 'live' ? '현재 시점으로' : '관전으로 돌아가기'}</Button>
-          </> : ready ? <Button disabled={!valid} onClick={() => start()}>관전 시작</Button> : !finished && <>
-            <Button variant="outline" disabled={playback.seeking} onClick={game.pause}>{paused ? '계속' : '일시 정지'}</Button>
-            <Button variant="outline" disabled={playback.seeking || !paused || (liveRound === 1 && liveTick === 0)} onClick={() => liveTick > 0 ? watchRecording(liveRound - 1, liveTick - 1) : watchRecording(liveRound - 2, game.session.current?.replay().rounds[liveRound - 2].ticks ?? 0)}>한 틱 뒤로</Button>
-            <Button variant="outline" disabled={playback.seeking || !paused} onClick={game.singleStep}><StepForward className="w-4 h-4 mr-1"/>한 틱 진행</Button>
+            {replaySource !== 'live' && <Button variant="outline" onClick={() => { if (ready && focus) void exitFocus(); playback.close(); clearDiagnostics(); setReplaySource(null); if (startInReplay) navigate('/spectate', { replace: true }); }}>관전으로 돌아가기</Button>}
           </>}
-          <details className="text-sm border rounded p-2">
-            <summary className="cursor-pointer" title="최근 0.5초의 재생 진행 속도 (라운드 결과 대기 포함)">목표 {config.speed}× · 실제 {actual.toFixed(2)}×
-              <span aria-hidden="true" className="relative inline-block w-10 h-5 ml-2 overflow-hidden align-middle">
-                <span className="absolute w-10 h-10 rounded-full motion-safe:transition-[background] " style={{ background: `conic-gradient(from 270deg, hsl(var(--primary)) ${speedAngle(actual)}deg, hsl(var(--muted)) 0deg)` }}/>
-                <span className="absolute left-[19px] bottom-0 w-0.5 h-4 bg-foreground origin-bottom" style={{ transform: `rotate(${speedAngle(config.speed) - 90}deg)` }}/>
-              </span>
-            </summary>
-            <label>배속 <input type="range" aria-label="목표 배속" min={0} max={SPEEDS.length - 1} step={1} value={SPEEDS.indexOf(config.speed as typeof SPEEDS[number])} onChange={e => patch({ speed: SPEEDS[Number(e.target.value)] })}/></label>
-          </details>
-          <details className="text-xs" open={helpOpen} onToggle={event => setHelpOpen(event.currentTarget.open)}><summary className="cursor-pointer">단축키</summary><p>스페이스/K 재생 · ,/. 한 틱 · ←/→ 5초 · Home/End 처음/끝 · 0~9 위치 · [/] 배속 · F 전체 화면 · S 통계 · ? 도움말</p></details>
-          <Button variant="outline" onClick={toggleFocus}>{focus ? <Minimize className="w-4 h-4 mr-1"/> : <Maximize className="w-4 h-4 mr-1"/>}{focus ? '전체 화면 종료' : '전체 화면'}</Button>
-          {!replayFile && !ready && !finished && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
-          {ready && !replayFile && <Button variant="outline" onClick={() => fileInput.current?.click()}>리플레이 열기</Button>}
-          {ready && !replayFile && <Button variant="ghost" onClick={() => { const c = defaultConfig(); setConfig(c); setSeedText(String(c.seed)); }}><RotateCcw className="w-4 h-4 mr-1"/>기본값</Button>}
+          {!replayFile && !finished && <><Button variant="outline" onClick={download}><Download className="w-4 h-4 mr-1"/>리플레이 저장</Button><Button variant="outline" onClick={reset}>설정으로 돌아가기</Button></>}
         </div>
-        {(replayFile || !ready) && <div className="w-full mt-2 space-y-2 text-muted-foreground">
-          {!replayFile && preloadedRounds.length > 0 && <p className="text-xs text-muted-foreground">미리 계산된 경기 구간까지 탐색할 수 있습니다.</p>}
+        <div className="w-full space-y-2 mt-1 text-muted-foreground">
+          {!replayFile && preloadedRounds.length > 0 && <p className="text-xs text-center text-muted-foreground">미리 계산된 경기 구간까지 탐색할 수 있습니다.</p>}
           {replaySource === 'file' && replayFile?.version === 1 && playback.index === 0 && <details className="w-full text-xs border rounded p-2">
             <summary className="cursor-pointer">AI 판단 진단</summary>
             <Input type="file" accept="application/json,.json" aria-label="AI 진단 파일" onChange={e => { const source = e.target.files?.[0]; if (source) void loadDiagnostics(source); e.target.value = ''; }}/>
@@ -499,18 +595,21 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           {replayFile?.warning && <p className="text-sm text-amber-600">{replayFile.warning}</p>}
           {replayFile && !replayFile.complete && <p className="text-sm">부분 리플레이</p>}
           {playback.error && <p role="alert" className="text-sm text-destructive">{playback.error}</p>}
-        </div>}
-        {(replayFile || !ready) && !focus && <div className="flex flex-wrap justify-center gap-2 mt-2">
-          <Button size="sm" variant="ghost" onClick={() => patch({ showStats: !config.showStats })}>{config.showStats ? '통계 숨기기' : '통계 표시'}</Button>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-2 rounded-lg border bg-card px-2 py-1.5">
+          <Button size="sm" aria-expanded={config.showStats} variant="ghost" onClick={() => patch({ showStats: !config.showStats })}>{config.showStats ? '통계 숨기기' : '통계 표시'}</Button>
           <Button size="sm" variant={!total ? 'default' : 'outline'} aria-pressed={!total} onClick={() => setTotal(false)}>{!total && <span aria-hidden="true">✓ </span>}현재 라운드</Button>
           <Button size="sm" variant={total ? 'default' : 'outline'} aria-pressed={total} onClick={() => setTotal(true)}>{total && <span aria-hidden="true">✓ </span>}전체 경기</Button>
-          <span className="text-xs self-center text-muted-foreground">시드 {replayFile?.seed ?? liveConfig.seed} · {MAPS[replayFile?.map ?? liveConfig.map].nameKo} · {replayFile?.maxRounds ?? liveConfig.maxRounds}라운드 · {(replayFile?.seconds ?? liveConfig.seconds) ? `${replayFile?.seconds ?? liveConfig.seconds}초` : '시간 무제한'}</span>
-        </div>}
+          <span className="text-xs self-center text-center text-muted-foreground">시드 {replayFile?.seed ?? liveConfig.seed} · {MAPS[replayFile?.map ?? liveConfig.map].nameKo} · {replayFile?.maxRounds ?? liveConfig.maxRounds}라운드 · {(replayFile?.seconds ?? liveConfig.seconds) ? `${replayFile?.seconds ?? liveConfig.seconds}초` : '시간 무제한'}</span>
+        </div>
+        <div className="grid gap-3 mt-3 sm:grid-cols-2">
+          {sidePanel(0)}
+          {sidePanel(1)}
+        </div>
+      </>}
         {fileError && <p role="alert" className="text-xs text-destructive mt-2">{fileError}</p>}
         {notice && <p role="status" className="text-xs text-muted-foreground mt-2">{notice}</p>}
-      </main>
-      {!focus && <aside className="order-3 min-w-0">{sidePanel(1)}</aside>}
-    </div>
+    </main>
     <Dialog open={advanced !== null} onOpenChange={open => { if (!open) setAdvanced(null); }}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>P{(advanced ?? 0) + 1} AI 세부 설정</DialogTitle></DialogHeader>

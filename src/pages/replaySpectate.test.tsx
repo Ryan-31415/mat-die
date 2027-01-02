@@ -234,6 +234,11 @@ describe('Spectate replay', () => {
     loadReplay(syntheticReplay());
     await flushAsync();
     const slider = screen.getByRole('slider', { name: '재생 위치' });
+    fireEvent.click(screen.getByRole('button', { name: '단축키' }));
+    const help = screen.getByRole('dialog', { name: '관전 단축키' });
+    expect(help.textContent).toContain('배속 낮추기');
+    fireEvent.keyDown(help, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(slider, { key: ' ' });
     expect(screen.getByRole('button', { name: '재생' })).toBeTruthy();
     fireEvent.keyDown(window, { key: ' ' });
@@ -329,11 +334,13 @@ describe('Spectate', () => {
     fireEvent.change(slider, { target: { value: '1' } });
 
     expect(router.state.location.pathname).toBe('/spectate');
+    expect(screen.getByText('기록 재생')).toBeTruthy();
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('1');
     fireEvent.change(screen.getByRole('slider', { name: '재생 위치' }), { target: { value: String(lastTick - 1) } });
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick - 1));
     fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
     expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(lastTick));
+    expect(screen.getByText('실시간 관전')).toBeTruthy();
     expect(screen.getByRole('button', { name: '계속' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '리플레이 저장' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
@@ -380,10 +387,12 @@ describe('Spectate', () => {
       const slider = screen.getByRole('slider', { name: '재생 위치' });
       expect(slider).toHaveAttribute('max', '40');
       expect(slider).toHaveValue(String(liveTick));
+      expect(screen.getByText('사전 계산')).toBeTruthy();
       fireEvent.click(screen.getByText('전술적 교착 기록 (AI 관측 기준)'));
       fireEvent.click(screen.getByLabelText('P1 정적 교착 30틱'));
       expect(screen.getByText('P1: 정적 교착')).toBeTruthy();
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue('30');
+      expect(screen.getByText('사전 계산 재생')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: '현재 시점으로' }));
       expect(screen.getByRole('slider', { name: '재생 위치' })).toHaveValue(String(liveTick));
       expect(screen.getByRole('button', { name: '계속' })).toBeEnabled();
@@ -421,11 +430,15 @@ describe('Spectate', () => {
       expect(screen.getByText('메뉴 화면')).toBeTruthy();
     } finally { confirm.mockRestore(); }
   });
-  it('renders the ready HUD, validates the seed, and saves independent difficulty settings', () => {
+  it('previews the map without the match HUD, validates the seed, and saves independent difficulty settings', () => {
     const ui = renderSpectate();
     expect(screen.getByText('대전 준비')).toBeTruthy();
-    expect(screen.getByText('라운드 1 / 3')).toBeTruthy();
-    expect(screen.getAllByText('체력')).toHaveLength(2);
+    expect(screen.queryByText('라운드 1 / 3')).toBeNull();
+    expect(screen.queryByText('체력')).toBeNull();
+    expect(screen.queryByRole('button', { name: '경기 일시 정지' })).toBeNull();
+    const match = within(screen.getByRole('region', { name: '경기 설정' }));
+    expect(match.getByLabelText('라운드 수')).toBeTruthy();
+    expect(match.getByLabelText('시드')).toBeTruthy();
     const p1 = screen.getByLabelText('P1 난이도') as HTMLSelectElement;
     const p2 = screen.getByLabelText('P2 난이도') as HTMLSelectElement;
     expect(p1.value).toBe('hard');
@@ -448,9 +461,13 @@ describe('Spectate', () => {
     fireEvent.click(screen.getByRole('button', { name: '관전 시작' }));
     expect(screen.queryByLabelText('P1 난이도')).toBeNull();
     expect(screen.getByRole('button', { name: '한 틱 진행' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '경기 일시 정지' })).toBeNull();
+    expect(screen.getByText('실시간 관전')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^일시 정지$/ }));
     expect(screen.getByRole('button', { name: '한 틱 진행' })).not.toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '한 틱 진행' }));
+    expect(screen.getByText('라운드 1 / 3')).toBeTruthy();
+    expect(screen.getAllByText('체력')).toHaveLength(2);
     const p1 = screen.getByRole('region', { name: 'P1 패널' });
     const p2 = screen.getByRole('region', { name: 'P2 패널' });
     expect(within(p1).getByText('가한 실질 피해')).toBeTruthy();
