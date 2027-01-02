@@ -76,7 +76,7 @@ export function createMapEnvironmentDrawing(sprites: SpriteRenderer, artwork: Ar
           ctx.restore();
         }
       });
-      const elapsed = clock.elapsed(motionKey.vine(vine.id, vine.destroyedAt));
+      const elapsed = clock.elapsed(motionKey.vine(vine.id, vine.destroyedAt), frame.now - (vine.destroyedAt ?? vine.createdAt));
       let dy = 0, scale = 1, angle = 0, opacity = 1;
       if (!reducedMotion && vine.destroyedAt !== undefined) {
         const progress = elapsed / 700;
@@ -153,7 +153,7 @@ export function createMapEnvironmentDrawing(sprites: SpriteRenderer, artwork: Ar
         ctx.font = '18px sans-serif';
         ctx.fillText('👻', x, y);
       });
-      const phase = (clock.elapsed(motionKey.soul(zone.id)) % 2000) / 1000;
+      const phase = (clock.elapsed(motionKey.soul(zone.id), frame.now - zone.createdAt) % 2000) / 1000;
       sprites.draw(soul, zone.x - 20, zone.y - 20, soul.width, soul.height,
         1 - .5 * bezier(phase > 1 ? 2 - phase : phase, .42, 0, .58, 1));
     }
@@ -172,7 +172,7 @@ export function createMapEnvironmentDrawing(sprites: SpriteRenderer, artwork: Ar
             ctx.fillStyle = '#ffff64';
             ctx.fillRect(0, 0, 1, 1);
           });
-          const strength = age > 1000 ? pulse(clock.elapsed(motionKey.warning(strike.id)), 200) : 1;
+          const strength = age > 1000 ? pulse(clock.elapsed(motionKey.warning(strike.id), age - 1000), 200) : 1;
           sprites.draw(fill, strike.x - 20, 0, 40, height, (.1 + age / 7500) * strength);
           const warning = artwork.get('lightning-warning/' + height, 40, height, ctx => {
             ctx.strokeStyle = 'rgba(255,255,0,.5)';

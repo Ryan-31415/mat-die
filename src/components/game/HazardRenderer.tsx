@@ -1,3 +1,5 @@
+import { sampleAnimation } from './visualClock';
+import { bezier } from '@/rendering/arena/webgl/timing';
 import { forEachPacketGlyph, packetPeriod } from '@/rendering/arena/particles';
 import { motionKey } from '@/rendering/arena/playback';
 import { HazardZone } from '@/types/projectile';
@@ -5,12 +7,13 @@ import { HazardZone } from '@/types/projectile';
 interface HazardRendererProps {
   now?: number;
   zone: HazardZone;
+  sampled?: boolean;
   resumeMs?: number;
 }
 
 import { useRef, useEffect, type CSSProperties } from 'react';
 
-const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProps) => {
+const HazardRenderer = ({ now = Date.now(), zone, sampled, resumeMs = sampled ? Math.max(0, now - zone.createdAt) : undefined }: HazardRendererProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Matrix effect for packet block zone
@@ -21,6 +24,7 @@ const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProp
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    if (sampled) ctx.clearRect(0, 0, canvas.width, canvas.height);
     let animationFrameId: number;
     const columns = Math.floor(canvas.width / 10);
     const drops: number[] = new Array(columns).fill(1);
@@ -59,11 +63,12 @@ const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProp
       });
       ctx.globalAlpha = 1;
       for (let i = 0; i < columns; i++) drops[i] = (step + 1) % packetPeriod(rows, i) + 1;
+      if (sampled) return;
       animationFrameId = requestAnimationFrame(draw);
     }
 
     return () => cancelAnimationFrame(animationFrameId);
-  }, [zone.type, zone.width, zone.height, resumeMs]);
+  }, [zone.type, zone.width, zone.height, resumeMs, sampled]);
 
   const getHazardStyle = (): CSSProperties => {
     switch (zone.type) {
@@ -105,8 +110,8 @@ const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProp
           border: '2px solid #374151',
           borderRadius: '4px',
           boxShadow: isTransparent ? 'none' : '0 2px 4px rgba(0,0,0,0.5)',
-          opacity: isTransparent ? 0 : 1,
-          transition: 'opacity 0.5s ease-in-out',
+          opacity: isTransparent ? (sampled ? 1 - bezier((age - 1500) / 500, .42, 0, .58, 1) : 0) : 1,
+          transition: sampled ? undefined : 'opacity 0.5s ease-in-out',
         };
       }
       case 'blizzard':
@@ -153,6 +158,7 @@ const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProp
         width: zone.width,
         height: zone.height,
         ...getHazardStyle(),
+        ...(sampled ? sampleAnimation(now - zone.createdAt) : {}),
       }}
     >
       {/* Tesla coil health bar */}
@@ -183,6 +189,7 @@ const HazardRenderer = ({ now = Date.now(), zone, resumeMs }: HazardRendererProp
             style={{
               boxShadow: '0 0 10px #0ff',
               animation: 'pulse 0.2s infinite',
+              ...(sampled ? sampleAnimation(now - zone.createdAt) : {}),
             }}
           />
 

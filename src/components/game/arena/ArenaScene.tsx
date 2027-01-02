@@ -35,7 +35,7 @@ const defaultPreview: ArenaPreview = { backend: 'webgl2' };
 export default function ArenaScene({ preview = defaultPreview, ...scene }: ArenaSceneProps & { preview?: ArenaPreview }) {
   const [fallback, setFallback] = useState<ArenaPlayback>();
   if (preview.backend === 'dom' || typeof WebGL2RenderingContext === 'undefined' || fallback) {
-    return <ObservedDomScene {...scene} preview={preview} resume={fallback} />;
+    return <ObservedDomScene {...scene} preview={preview} resume={scene.timeline ? undefined : fallback} />;
   }
   return <WebGLArenaScene {...scene} preview={preview} onFailure={setFallback} />;
 }

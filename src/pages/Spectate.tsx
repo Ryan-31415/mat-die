@@ -88,7 +88,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
   const initial = useMemo(() => preview(config), [config]);
   const automaticTraits = useMemo(() => aiSeeds(config.seed).map(seed => createDifficultySession(seed).automaticTraits), [config.seed]);
   const state = playback.state ?? game.state ?? initial;
-  const displayed = playback.file ? { ...state, isPaused: !playback.playing } : paused || ready ? { ...state, isPaused: true } : state;
+  const [sceneId, setSceneId] = useState(0);
   const liveConfig = game.session.current?.config ?? config;
   const replayFile = playback.file;
   const setup = ready && !replayFile;
@@ -154,6 +154,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     setNotice('');
     stopPreload();
     game.start(next);
+    setSceneId(id => id + 1);
     try {
       const worker = new Worker(new URL('../engine/spectate/preload.worker.ts', import.meta.url), { type: 'module' });
       preloadWorker.current = worker;
@@ -237,6 +238,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
         const file = parseReplay(JSON.parse(String(reader.result)));
         if (game.phase === 'running') game.pause();
         playback.open(file);
+        setSceneId(id => id + 1);
         clearDiagnostics();
         replayText.current = String(reader.result).trim();
         setReplaySource('file');
@@ -427,7 +429,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
         <section aria-label="경기 설정" className="mt-3 grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-[3fr_2fr]">
           <div className="min-w-0">
             <ScaledArena preview>
-              <ArenaView state={initial} mapId={config.map} player1Character={CHARACTERS[config.characters[0]]} player2Character={CHARACTERS[config.characters[1]]}>
+              <ArenaView timeline thumbnail state={initial} mapId={config.map} player1Character={CHARACTERS[config.characters[0]]} player2Character={CHARACTERS[config.characters[1]]}>
                 <span className="absolute left-4 top-4 rounded bg-background/90 px-3 py-1 text-lg font-bold">{MAPS[config.map].nameKo}</span>
               </ArenaView>
             </ScaledArena>
@@ -462,7 +464,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
         <GameUI spectator players={state.players} currentRound={state.combatVisual.roundId} maxRounds={replayFile?.maxRounds ?? liveConfig.maxRounds} scores={replayFile ? scores : game.progress.scores} timeRemaining={state.roundTimeRemaining}
           isPaused={replayFile ? !playback.playing : paused} onPause={replayFile ? playback.toggle : game.pause} onReturnToMenu={goHome} isOvertime={state.isOvertime} pauseDisabled={playback.seeking || (!replayFile && (ready || finished))} playerLabels={replayFile ? replayFile.difficulties.map(d => AI_PRESET_LABELS[d as AIPreset] ?? d) as [string, string] : liveConfig.ai.map(a => AI_PRESET_LABELS[a.difficulty]) as [string, string]}/>
         <ScaledArena focus={focus}>
-          <ArenaView state={displayed} mapId={replayFile?.map ?? liveConfig.map} player1Character={CHARACTERS[replayFile?.characters[0] ?? liveConfig.characters[0]]} player2Character={CHARACTERS[replayFile?.characters[1] ?? liveConfig.characters[1]]}>
+          <ArenaView key={sceneId} timeline state={state} mapId={replayFile?.map ?? liveConfig.map} player1Character={CHARACTERS[replayFile?.characters[0] ?? liveConfig.characters[0]]} player2Character={CHARACTERS[replayFile?.characters[1] ?? liveConfig.characters[1]]}>
             {playback.seeking && <div role="status" className="absolute z-10 bottom-4 right-4 rounded bg-background/80 px-2 py-1 text-sm font-semibold pointer-events-none">탐색 중</div>}
             {replayFile && !state.isRoundActive && <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
               <div className="text-center"><h2 className="text-3xl font-bold">{replayMatchEnded ? '경기 종료' : '라운드 종료'}</h2>

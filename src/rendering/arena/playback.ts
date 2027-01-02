@@ -37,14 +37,17 @@ export function createPlaybackClock(initial?: ArenaPlayback) {
   let round: number | undefined;
   let frame = 0;
   let time = 0;
+  let sampled = false;
   return {
-    begin(presentationMs: number, roundId: number) {
+    begin(presentationMs: number, roundId: number, timeline = false) {
+      sampled = timeline;
       if (round !== roundId) entries.clear();
       round = roundId;
       time = presentationMs;
       frame++;
     },
-    elapsed(key: string) {
+    elapsed(key: string, ageMs = time) {
+      if (sampled) return Math.max(0, ageMs);
       const entry = entries.get(key);
       if (!entry) {
         const age = initial?.get(key) ?? 0;

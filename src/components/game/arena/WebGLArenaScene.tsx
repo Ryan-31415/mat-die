@@ -96,7 +96,7 @@ export default function WebGLArenaScene({ preview, onFailure, ...scene }: Props)
   useLayoutEffect(() => {
     if (!ready || !rendererRef.current) return;
     let animationFrame = 0;
-    const render = (time: number) => rendererRef.current?.draw(gameState, mapId, time);
+    const render = (time: number) => rendererRef.current?.draw(gameState, mapId, time, scene.timeline);
     try {
       render(performance.now());
       preview.onPaint?.({
@@ -114,7 +114,7 @@ export default function WebGLArenaScene({ preview, onFailure, ...scene }: Props)
       gameState.projectiles.some(p => p.type === 'bat' || p.type === 'electric-orb') ||
       [...gameState.players, ...gameState.clones].some(p => p.isUsingSkill || p.isChargingSkill || p.isUsingUltimate) ||
       (!gameState.isPaused && gameState.explosionEffects.length > 0);
-    if (!hasDecorations) {
+    if (scene.timeline || !hasDecorations) {
       // A scale-only change may dispatch neither resize nor a media query change.
       // Static paused scenes have no next draw on which to notice the new DPR.
       const scale = window.devicePixelRatio;
@@ -140,7 +140,7 @@ export default function WebGLArenaScene({ preview, onFailure, ...scene }: Props)
     };
     animationFrame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animationFrame);
-  }, [gameState, mapId, preview, fallback, ready, viewportVersion]);
+  }, [scene.timeline, gameState, mapId, preview, fallback, ready, viewportVersion]);
 
   return <>
     {!ready && <DomArenaScene {...scene} />}

@@ -1,3 +1,4 @@
+import { sampleAnimation } from './visualClock';
 import { motionKey } from '@/rendering/arena/playback';
 import { rocketLabel } from '@/rendering/arena/indicators';
 import { BatArtwork, RocketArtwork } from './projectiles/ProjectileArtwork';
@@ -5,11 +6,12 @@ import { getProjectileStyle } from './projectiles/projectileStyle';
 import { Projectile } from '@/types/projectile';
 
 interface ProjectileRendererProps {
+  sampled?: boolean;
   now?: number;
   projectile: Projectile;
 }
 
-const ProjectileRenderer = ({ now = Date.now(), projectile }: ProjectileRendererProps) => {
+const ProjectileRenderer = ({ now = Date.now(), sampled, projectile }: ProjectileRendererProps) => {
   if (projectile.type === 'rocket' || projectile.type === 'homing-rocket') {
     const color = projectile.type === 'rocket' ? '#ef4444' : '#3b82f6';
     const angle = Math.atan2(projectile.velocityY, projectile.velocityX) * 180 / Math.PI;
@@ -48,6 +50,7 @@ const ProjectileRenderer = ({ now = Date.now(), projectile }: ProjectileRenderer
     );
   }
 
+  const motion = sampled ? sampleAnimation(now - projectile.createdAt) : undefined;
   if (projectile.type === 'bat') {
     // Calculate rotation angle based on velocity direction
     // SVG bat is facing upward by default, so add 90 degrees to face right
@@ -63,7 +66,7 @@ const ProjectileRenderer = ({ now = Date.now(), projectile }: ProjectileRenderer
           transform: `rotate(${angle}deg)`,
         }}
       >
-        <div className="w-full h-full animate-pulse" data-arena-motion={motionKey.projectile(projectile.id)}>
+        <div className="w-full h-full animate-pulse" style={motion} data-arena-motion={motionKey.projectile(projectile.id)}>
           <BatArtwork className="w-full h-full drop-shadow-[0_0_12px_#312e81]" />
         </div>
       </div>
@@ -81,6 +84,7 @@ const ProjectileRenderer = ({ now = Date.now(), projectile }: ProjectileRenderer
         width: projectile.width,
         height: projectile.height,
         ...getProjectileStyle(projectile, now),
+        ...(projectile.type === 'electric-orb' ? motion : undefined),
       }}
     />
   );
