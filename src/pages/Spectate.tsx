@@ -310,7 +310,6 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
     ? timelineDuration : timelineIndex === liveRound - 1 ? Math.min(timelineDuration, liveTick) : 0;
   const timelinePercent = (tick: number) => Math.min(100, Math.max(0, tick / Math.max(1, timelineDuration) * 100));
   const recordedPercent = timelinePercent(recordedTicks);
-  const selectedPercent = timelinePercent(previewTick ?? position);
   const futureAvailable = recordedTicks < timelineDuration;
   const futurePlayback = replaySource === 'live' && !!replayFile &&
     (playback.index > liveRound - 1 || (playback.index === liveRound - 1 && playback.tick > liveTick));
@@ -486,7 +485,7 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
           </div>
           <div className="relative">
             {previewTick !== null && <output className="absolute bottom-full z-10 -translate-x-1/2 rounded bg-primary px-2 py-1 text-primary-foreground text-xs whitespace-nowrap tabular-nums pointer-events-none" style={{ left: 'clamp(5rem, ' + 100 * previewTick / Math.max(1, dragMax ?? duration) + '%, calc(100% - 5rem))' }}>목표 {(previewTick / 60).toFixed(1)}초 · {previewTick}틱</output>}
-          <input type="range" min={0} max={dragMax ?? duration} value={previewTick ?? position} aria-label="재생 위치" aria-valuetext={`${((previewTick ?? position) / 60).toFixed(1)}초 · ${previewTick ?? position}틱`} className="spectate-timeline block w-full h-7 cursor-pointer" style={{ '--current': `${selectedPercent}%`, '--recorded': `${Math.max(selectedPercent, recordedPercent)}%` } as CSSProperties} onPointerDown={e => {
+          <input type="range" min={0} max={dragMax ?? duration} value={previewTick ?? position} aria-label="재생 위치" aria-valuetext={`${((previewTick ?? position) / 60).toFixed(1)}초 · ${previewTick ?? position}틱`} className="spectate-timeline block w-full h-7 cursor-pointer" style={{ '--current': timelinePercent(previewTick ?? position) + '%', '--recorded': `${recordedPercent}%` } as CSSProperties} onPointerDown={e => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
             dragging.current = { round: replayFile ? playback.index : liveRound - 1, file: replayFile };
             setDragMax(Number(e.currentTarget.max));
@@ -507,7 +506,6 @@ const Spectate = ({ startInReplay = false }: { startInReplay?: boolean }) => {
             if (replayFile) playback.seek(tick);
             else watchRecording(liveRound - 1, tick);
           }}/>
-          {futureAvailable && recordedPercent > 0 && <span aria-hidden="true" title="실시간 기록 끝" className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-4 w-px bg-slate-600 dark:bg-slate-100" style={{ left: `clamp(7.5px, ${recordedPercent}%, calc(100% - 7.5px))` }}/>}
           </div>
         </div>
         <div role="group" aria-label="재생 조작" className="flex flex-wrap items-center justify-center sm:justify-between gap-2 w-full rounded-b-xl border bg-card px-3 py-2 shadow-sm">

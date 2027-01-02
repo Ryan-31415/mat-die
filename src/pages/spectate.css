@@ -10,6 +10,11 @@
 .spectate-timeline {
   --current: 0%;
   --recorded: 100%;
+  --track: linear-gradient(to right,
+    hsl(221 83% 53%) 0 min(var(--current), var(--recorded)),
+    hsl(215 20% 66%) min(var(--current), var(--recorded)) var(--recorded),
+    hsl(217 92% 65%) var(--recorded) max(var(--current), var(--recorded)),
+    hsl(217 92% 87%) max(var(--current), var(--recorded)) 100%);
   appearance: none;
   background: transparent;
   touch-action: pan-y;
@@ -17,12 +22,12 @@
 .spectate-timeline::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(to right, hsl(221 83% 53%) 0 var(--current), hsl(215 20% 66%) var(--current) var(--recorded), hsl(217 92% 87%) var(--recorded) 100%);
+  background: var(--track);
 }
 .spectate-timeline::-moz-range-track {
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(to right, hsl(221 83% 53%) 0 var(--current), hsl(215 20% 66%) var(--current) var(--recorded), hsl(217 92% 87%) var(--recorded) 100%);
+  background: var(--track);
 }
 .spectate-timeline::-webkit-slider-thumb {
   appearance: none;
